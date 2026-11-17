@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Lente AR · Pruébate accesorios con la cámara · VivaModa</title>
+<meta name="description" content="Pruébate gafas y collares en realidad aumentada desde el navegador: filtros de cara y accesorios 3D del catálogo VivaModa, sin subir tu imagen a ningún servidor." />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<meta name="theme-color" content="#fcf8fb" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="./lente.css" />
+<style>
+  .aislada a { color: var(--marca); font-weight: 700; text-decoration: none; }
+  .aislada a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="hoja">
+
+  <header class="cabecera">
+    <div class="marca" aria-label="Lente">
+      <svg viewBox="0 0 40 40" aria-hidden="true" class="marca-icono">
+        <circle cx="20" cy="20" r="15" fill="none" stroke="currentColor" stroke-width="3" />
+        <circle cx="20" cy="20" r="5.5" fill="currentColor" />
+        <path d="M32 8l4-4M35 12l4-2" stroke="currentColor" stroke-width="3" stroke-linecap="round" />
+      </svg>
+      <span>lente</span>
+    </div>
+    <p class="bajada">Filtros de cara y prendas que se pegan a tu cuerpo, todo en tu navegador. Ni apps, ni cuentas, ni subir tu imagen a un servidor.</p>
+    <p class="aislada"><a href="/catalogo-de-productos">← Volver a la tienda</a> · Pruébate gafas y collares sin salir de VivaModa</p>
+  </header>
+
+  <main class="disposicion">
+    <section class="panel" aria-label="Ajustes de la lente">
+      <div class="modos" role="tablist" aria-label="Qué quieres probar">
+        <button class="modo" id="modoCara" type="button" role="tab" aria-selected="true">Cara</button>
+        <button class="modo" id="modoRopa" type="button" role="tab" aria-selected="false">Ropa</button>
+      </div>
+
+      <p class="antetitulo" id="antetitulo">Lente activa</p>
+      <h1 id="nombreLente">Visor neón</h1>
+      <p class="nota" id="notaLente">Una banda de luz sobre los ojos, con barrido y esquinas de HUD.</p>
+
+      <div class="ajuste">
+        <label for="escala" id="etiquetaAjuste">Ajuste al rostro</label>
+        <div class="ajuste-fila">
+          <input id="escala" type="range" min="85" max="130" step="1" value="100" />
+          <output id="escalaValor" for="escala">100 %</output>
+        </div>
+      </div>
+
+      <ul class="pistas" id="pistasCara">
+        <li>Mueve la cabeza: la lente se pega a los puntos del rostro, no a la caja del video.</li>
+        <li>La foto sale ya recortada y espejada, como la ves aquí.</li>
+        <li>El clip graba hasta 8 segundos y se descarga en <code>.webm</code>.</li>
+      </ul>
+
+      <ul class="pistas" id="pistasRopa" hidden>
+        <li>Entra de frente, de la cabeza a la cintura: la prenda se pega a hombros y caderas.</li>
+        <li>Las mangas siguen tus brazos; si te giras, el torso se estrecha solo.</li>
+        <li>La prenda <strong>moldeable</strong> mide tu silueta real: se ciñe a tu cintura y se abre en tu cadera.</li>
+        <li>Mejor con ropa ajustada y luz pareja, para que el cuerpo se lea limpio.</li>
+      </ul>
+
+      <div class="estado" aria-live="polite">
+        <span class="punto" id="puntoEstado" aria-hidden="true"></span>
+        <span id="textoEstado">Cámara apagada</span>
+        <span class="medidor" id="medidorFps">—</span>
+      </div>
+
+      <button class="boton boton--principal" id="btnCamara" type="button">Encender cámara</button>
+      <button class="boton boton--secundario" id="btnRetrato" type="button">Probar con un retrato</button>
+      <p class="letra-pequena" id="notaModelo">Permiso de cámara sólo para esta pestaña. El modelo de rostro (~3,7 MB) y su WASM se descargan del CDN la primera vez.</p>
+    </section>
+
+    <section class="escenario" aria-label="Vista de la cámara">
+      <div class="caja" id="caja">
+        <canvas id="lienzo"></canvas>
+
+        <video id="video" playsinline muted autoplay aria-hidden="true"></video>
+
+        <div class="aviso" id="aviso">
+          <div class="aviso-circulo" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.2l1-1.6h6.6l1 1.6h1.2A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="12.4" r="3.4" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+          </div>
+          <p id="avisoTexto">Enciende la cámara para probarte la lente.</p>
+          <p class="aviso-nota" id="avisoNota">Nada se graba ni se envía hasta que pulses foto o clip.</p>
+        </div>
+
+        <div class="tira" id="tira" role="radiogroup" aria-label="Filtros"></div>
+
+        <div class="rail" aria-label="Captura">
+          <button class="rail-boton" id="btnFoto" type="button" title="Foto (F)" aria-label="Capturar foto" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.2" fill="currentColor"/></svg>
+          </button>
+          <button class="rail-boton rail-boton--grabar" id="btnGrabar" type="button" title="Grabar clip de 8 s (G)" aria-label="Grabar clip" disabled>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="2.5" fill="currentColor"/></svg>
+          </button>
+        </div>
+
+        <div class="grabando" id="grabando" hidden><span class="grabando-punto"></span><span id="grabandoTiempo">0,0 s</span></div>
+      </div>
+
+      <p class="pie">Atajos: <kbd>1</kbd>–<kbd>5</kbd> en Cara, <kbd>1</kbd>–<kbd>8</kbd> en Ropa · <kbd>F</kbd> foto · <kbd>G</kbd> clip</p>
+    </section>
+  </main>
+</div>
+
+<script src="./prenda2d.js"></script>
+<script type="module" src="./profundo.js"></script>
+<script src="./accesorio3d.js"></script>
+<script type="module" src="./lente.js"></script>
+</body>
+</html>
