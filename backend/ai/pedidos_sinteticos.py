@@ -17,13 +17,14 @@ NO toca el inventario: son pedidos históricos ya cerrados, así que descontar
 stock ahora dejaría las existencias actuales sin sentido.
 """
 import random
+import os
 import sys
 from datetime import date, datetime, timedelta
 
 import numpy as np
 import psycopg
 
-DSN = "postgresql://vivamoda:vivamoda_dev@localhost:5432/vivamoda"
+DSN = os.environ.get("DATABASE_URL", "postgresql://vivamoda:vivamoda_dev@localhost:5432/vivamoda")
 SEED = 20261008
 OBJETIVO_PEDIDOS = 1500
 MARCAS = ["[sintético]"]

@@ -1,0 +1,371 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm,top=2.4cm,bottom=2.4cm]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{textcomp}
+\usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{3em}
+% Modelo RGB y no HTML: xcolor guarda los colores HTML como texto con «#» y,
+% al usarlos dentro de una definición (titlesec), el «#» se duplica y falla.
+\definecolor{verde}{RGB}{46,125,50}
+\definecolor{ambar}{RGB}{249,168,37}
+\definecolor{rojo}{RGB}{198,40,40}
+\definecolor{gris}{RGB}{117,117,117}
+\definecolor{azul}{RGB}{21,101,192}
+\titleformat{\section}{\normalfont\Large\bfseries\color{azul}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing{\section}{0pt}{1.1\baselineskip}{0.5\baselineskip}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small VivaModa · Examen de simulación}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\begin{document}
+\begin{titlepage}\centering
+\vspace*{2.2cm}
+{\Huge\bfseries\color{azul} VivaModa\par}
+\vspace{0.4cm}
+{\LARGE Examen de simulación\par}
+\vspace{0.3cm}
+{\large 10 preguntas para marcar + 10 para exhibir\par}
+\vspace{1.6cm}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.32\textwidth}>{\raggedright\arraybackslash}p{0.56\textwidth}@{}}
+\toprule
+\textbf{\textbf{Asignatura}} & Inteligencia Artificial --- II (Mitad de ciclo) \\
+\textbf{\textbf{Modalidad}} & Simulación de examen: parte objetiva + parte oral de exhibición \\
+\textbf{\textbf{Tiempo sugerido}} & Parte A: 20 minutos \textperiodcentered{} Parte B: 45 minutos de exposición \\
+\textbf{\textbf{Puntaje}} & Parte A: 10 $\times$ 1 punto \textperiodcentered{} Parte B: 10 $\times$ 3 puntos \textperiodcentered{} Total 40 \\
+\textbf{\textbf{Base}} & Balotario oficial de 100 preguntas + proyecto \texttt{proyecto 1} (VivaModa) \\
+
+\bottomrule
+\end{tabular}
+\vfill
+{\small Generado desde \texttt{docs/informes/EXAMEN-SIMULACION-VIVAMODA.md}\par}
+\end{titlepage}
+\tableofcontents
+\clearpage
+
+
+
+\textbf{Instrucciones.} En la parte A marca \textbf{una sola} opción por pregunta; las incorrectas no restan, pero dos marcas anulan la pregunta. En la parte B no se pide teoría genérica: cada respuesta debe apoyarse en un archivo, una ruta o una cifra del proyecto. Al final están la clave comentada y la rúbrica.
+
+
+\section{PARTE A \textperiodcentered{} 10 preguntas para marcar}
+
+\textbf{A1.} En VivaModa, ¿qué impide que una inferencia de FashionCLIP bloquee el hilo de peticiones de Express?
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A)} Se ejecuta en un \texttt{worker\_\allowbreak threads} distinto por cada petición.
+\item \textbf{B)} Se sube \texttt{max\_\allowbreak tokens} para que la petición termine antes.
+\item \textbf{C)} Vive en un proceso Python aparte (sidecar en \texttt{127.0.0.1:8001}) y lo pesado pasa por la cola \texttt{ai\_\allowbreak jobs}.
+\item \textbf{D)} PostgreSQL reparte la carga entre conexiones del pool.
+\end{itemize}
+
+\textbf{A2.} El pipeline que va del catálogo a los vectores ---atributos por visión, texto enriquecido de hasta 260 caracteres, embeddings, índice--- es un ejemplo de:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A)} ELT puro, porque todo se transforma dentro de PostgreSQL.
+\item \textbf{B)} ETL, porque se transforma antes de cargar en el almacén vectorial.
+\item \textbf{C)} Streaming en tiempo real.
+\item \textbf{D)} Batch sin transformación.
+\end{itemize}
+
+\textbf{A3.} La métrica que reporta \texttt{validar\_\allowbreak fase1.mjs} como \guillemotleft{}100 \% (10/10 consultas sin invenciones)\guillemotright{} corresponde a:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A)} Precisión: productos citados que existen sobre el total citado.
+\item \textbf{B)} Recall.
+\item \textbf{C)} ROC-AUC.
+\item \textbf{D)} MAE.
+\end{itemize}
+
+\textbf{A4.} Para una clasificación multiclase con clases mutuamente excluyentes, la activación de salida adecuada es:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A)} ReLU.
+\item \textbf{B)} Sigmoide.
+\item \textbf{C)} Tangente hiperbólica.
+\item \textbf{D)} Softmax.
+\end{itemize}
+
+\textbf{A5.} La búsqueda vectorial del proyecto compara los embeddings de 512 dimensiones con:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A)} Distancia euclídea (L2).
+\item \textbf{B)} Similitud coseno, con vectores normalizados en L2.
+\item \textbf{C)} Distancia Manhattan.
+\item \textbf{D)} Índice de Jaccard.
+\end{itemize}
+
+\textbf{A6.} El formato que sirve la tienda VR para sus modelos 3D es:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A)} FBX.
+\item \textbf{B)} OBJ.
+\item \textbf{C)} GLB (glTF binario), con USDZ como complemento para iOS.
+\item \textbf{D)} STL.
+\end{itemize}
+
+\textbf{A7.} ¿Qué es lo que realmente reduce las alucinaciones de Aria?
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A)} El RAG con contexto acotado a los productos recuperados y la verificación posterior de los SKU citados.
+\item \textbf{B)} Subir la temperatura del modelo.
+\item \textbf{C)} Aumentar el número de tokens de salida.
+\item \textbf{D)} La caché de búsquedas web de 6 horas.
+\end{itemize}
+
+\textbf{A8.} El historial de demanda tiene un 43,8 \% de filas con cero ventas. ¿Qué métrica resulta engañosa en ese escenario?
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A)} ROC-AUC.
+\item \textbf{B)} MAE.
+\item \textbf{C)} Accuracy (exactitud).
+\item \textbf{D)} Pinball loss.
+\end{itemize}
+
+\textbf{A9.} Si un frontend en otro origen debe llamar a \texttt{/\allowbreak api/\allowbreak ai/\allowbreak *}, el backend tiene que configurar:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A)} \texttt{Set-Cookie} con \texttt{SameSite=None}.
+\item \textbf{B)} \texttt{Content-Encoding: gzip}.
+\item \textbf{C)} \texttt{X-Frame-Options: DENY}.
+\item \textbf{D)} \texttt{Access-Control-Allow-Origin} con el origen permitido (lista blanca \texttt{CORS\_\allowbreak ORIGINS}).
+\end{itemize}
+
+\textbf{A10.} El chatbot del hub ejecuta el TTS local \textbf{en el navegador} gracias a:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A)} TensorRT en el servidor.
+\item \textbf{B)} ONNX Runtime Web a través de Transformers.js, con el modelo servido desde \texttt{/\allowbreak vendor/\allowbreak voz-local/\allowbreak }.
+\item \textbf{C)} WebRTC con un servidor de voz.
+\item \textbf{D)} La GPU del backend con CUDA.
+\end{itemize}
+
+
+
+
+
+\section{PARTE B \textperiodcentered{} 10 preguntas para exhibir}
+
+\begin{quote}Cada pregunta se responde en 4-6 minutos. Abajo de cada una está lo que el jurado espera oír, la evidencia en el repositorio y el error típico que conviene evitar.\end{quote}
+
+\medskip\noindent\textbf{\textcolor{azul}{B1. Recorra el camino completo de una consulta a Aria, desde que el cliente escribe hasta que ve la respuesta.}}\par\nopagebreak
+
+\emph{Debe cubrir:} endpoint \texttt{POST /\allowbreak api/\allowbreak ai/\allowbreak chat/\allowbreak stream} $\rightarrow$ validación con Zod $\rightarrow$ moderación determinista $\rightarrow$ armado de contexto (perfil, carrito, pedidos, stock, memoria) $\rightarrow$ decisión de herramientas (catálogo, memoria, web, text-to-SQL) $\rightarrow$ streaming SSE con eventos \texttt{start}, \texttt{delta}, \texttt{done} $\rightarrow$ persistencia en \texttt{ai\_\allowbreak sessions}.
+
+\emph{Evidencia:} \texttt{backend/\allowbreak src/\allowbreak routes/\allowbreak ai.js}, \texttt{services/\allowbreak chat-context.js}, \texttt{middleware/\allowbreak validate.js}, \texttt{services/\allowbreak moderation.js}.
+
+\emph{Error típico:} describirlo como \guillemotleft{}el LLM responde\guillemotright{} sin mencionar el contexto de negocio ni el streaming.
+
+
+\medskip\noindent\textbf{\textcolor{azul}{B2. Defienda pgvector frente a Qdrant o Pinecone con los números de su proyecto.}}\par\nopagebreak
+
+\emph{Debe cubrir:} 354 productos / 353 SKU, vectores de 512-d, tres espacios (imagen, texto, fusión), HNSW con coseno; 353 filas no justifican otro motor; ventaja de filtrar por talla y stock en el mismo \texttt{WHERE}; coste: menos escala y funciones ANN avanzadas.
+
+\emph{Evidencia:} \texttt{db/\allowbreak migrations/\allowbreak 001\_\allowbreak ai\_\allowbreak core.sql}, \texttt{services/\allowbreak vector-search.js}, \texttt{ai/\allowbreak README.md} (p95 215 ms, cobertura 100 \%).
+
+\emph{Error típico:} decir que pgvector \guillemotleft{}es más rápido\guillemotright{} sin cifras; lo correcto es que es \emph{suficiente} y elimina sincronización.
+
+
+\medskip\noindent\textbf{\textcolor{azul}{B3. Su backend no usa ORM. Justifique la decisión y explique cómo evita la inyección SQL.}}\par\nopagebreak
+
+\emph{Debe cubrir:} SQL parametrizado con \texttt{pg} (\texttt{\$1, \$2}), migraciones numeradas idempotentes, \texttt{vector(512)} y \texttt{JSONB} mal encajados en un ORM; validación de entrada con Zod; text-to-SQL en transacción \texttt{READ ONLY}.
+
+\emph{Evidencia:} \texttt{src/\allowbreak db.js}, \texttt{db/\allowbreak migrations/\allowbreak 001…005}, \texttt{middleware/\allowbreak validate.js}, \texttt{routes/\allowbreak admin-ia.js}.
+
+\emph{Error típico:} afirmar que \guillemotleft{}sin ORM no hay validación\guillemotright{}: la validación está en Zod y en los tipos de la base.
+
+
+\medskip\noindent\textbf{\textcolor{azul}{B4. Explique dónde puede aparecer fuga de información en su pipeline y cómo lo evita.}}\par\nopagebreak
+
+\emph{Debe cubrir:} el escalador se ajusta solo con productos antiguos (\texttt{new\_\allowbreak products.py}), \texttt{feature\_\allowbreak registry} marca qué features pueden usar el futuro, validación rodante y holdout en demanda, y split separado en el fine-tuning (298/36).
+
+\emph{Evidencia:} \texttt{ai/\allowbreak new\_\allowbreak products.py:103-105}, \texttt{ai/\allowbreak features.py}, \texttt{ai/\allowbreak train\_\allowbreak two\_\allowbreak stage.py}, \texttt{ai/\allowbreak finetune\_\allowbreak text.py}.
+
+\emph{Error típico:} hablar de fuga solo como \guillemotleft{}overfitting\guillemotright{}; son problemas distintos.
+
+
+\medskip\noindent\textbf{\textcolor{azul}{B5. Su pronóstico se apoya en historial sintético. ¿Qué demuestra entonces y qué no?}}\par\nopagebreak
+
+\emph{Debe cubrir:} AUC 0,951 y MAE/MAPE validan el \emph{pipeline}, no la demanda real; el 43,8 \% de ceros hace que la media simple sesgue el inventario; la UI y el README lo advierten; solo 18 celdas son reales; el paso siguiente es instrumentar ventas y un piloto en sombra.
+
+\emph{Evidencia:} \texttt{ai/\allowbreak README-FASE4.md}, \texttt{ai/\allowbreak informe-fase4.json} y la advertencia de la figura 2.10 del informe v1.2.
+
+\emph{Error típico:} presentar el AUC como prueba de calidad del negocio.
+
+
+\medskip\noindent\textbf{\textcolor{azul}{B6. Entrenó la torre de texto de FashionCLIP y no la adoptó. Explique la decisión.}}\par\nopagebreak
+
+\emph{Debe cubrir:} subió en validación (0,5455 $\rightarrow$ 0,6364 de recall) pero en test quedó igual que la base (0,9284, mejora 0,0); el checkpoint es \emph{opt-in} (\texttt{EMBED\_\allowbreak TEXT\_\allowbreak WEIGHTS}); adoptar un modelo que no mejora una métrica medible contradice el criterio del proyecto.
+
+\emph{Evidencia:} \texttt{ai/\allowbreak models/\allowbreak text-finetuned.json}, \texttt{ai/\allowbreak finetune\_\allowbreak text.py}, \texttt{ai/\allowbreak embed\_\allowbreak server.py}.
+
+\emph{Error típico:} decir que \guillemotleft{}falló el entrenamiento\guillemotright{}: el entrenamiento funcionó; lo que no hubo fue mejora medible.
+
+
+\medskip\noindent\textbf{\textcolor{azul}{B7. Del vídeo de 100 s salieron 79 fotos y el modelo de perfil dio R\textsuperscript{2} = $-$0,04. Explique el embudo y qué cambiaría.}}\par\nopagebreak
+
+\emph{Debe cubrir:} 3.028 fotogramas $\rightarrow$ 379 candidatos a 4 fps $\rightarrow$ 79 guardados (56 borrosos, 244 repetidos) $\rightarrow$ 57 con pose $\rightarrow$ 23 con máscara utilizable; brillo medio 46, cámara en mano, giro máximo 71\textdegree{}, sin espalda; R\textsuperscript{2} negativo = peor que la media, así que no se integró; con trípode, luz difusa y giro de 360\textdegree{} el rango y la máscara mejorarían.
+
+\emph{Evidencia:} \texttt{backend/\allowbreak tools/\allowbreak dataset-camisetas/\allowbreak \{desde-video,etiquetar,entrenar-perfil\}.py}, \texttt{datasets/\allowbreak polo-video/\allowbreak perfil-prenda.json}.
+
+\emph{Error típico:} culpar al algoritmo; el límite fue la calidad y cobertura de los datos.
+
+
+\medskip\noindent\textbf{\textcolor{azul}{B8. Demuestre que las claves de los proveedores no pueden llegar al navegador.}}\par\nopagebreak
+
+\emph{Debe cubrir:} claves solo en \texttt{backend/\allowbreak .env} leídas por \texttt{config.js}; el frontend habla con \texttt{/\allowbreak api/\allowbreak ai/\allowbreak *}; \texttt{moderation.js} redacta patrones de clave en las respuestas; las imágenes del probador se envían a Hugging Face y no se almacenan.
+
+\emph{Evidencia:} \texttt{src/\allowbreak config.js}, \texttt{services/\allowbreak moderation.js}, \texttt{services/\allowbreak idm-vton.js}, \texttt{middleware/\allowbreak security.js} (CSP).
+
+\emph{Error típico:} contestar \guillemotleft{}están en \texttt{.env}\guillemotright{} sin explicar cómo se impide que salgan en una respuesta del modelo.
+
+
+\medskip\noindent\textbf{\textcolor{azul}{B9. Señale la capa más débil de su arquitectura de 10 capas y defiéndala como decisión.}}\par\nopagebreak
+
+\emph{Debe cubrir:} la capa de avatar y voz (sin visemas ni lip-sync) y la de MLOps (sin MLflow/DVC/CI-CD completo); justificar por coste y alcance (RTX 3050 de 4 GB, proyecto académico); qué falta exactamente y en qué orden se haría.
+
+\emph{Evidencia:} informe v1.2, Anexo C.2; \texttt{ai/\allowbreak README.md}; \texttt{ar-lens/\allowbreak README.md}.
+
+\emph{Error típico:} negar la brecha o disfrazarla; el jurado premia el diagnóstico honesto con plan.
+
+
+\medskip\noindent\textbf{\textcolor{azul}{B10. ¿Qué demuestra su recorrido catálogo $\rightarrow$ POS $\rightarrow$ almacén $\rightarrow$ VR/AR como integración completa, y qué falta para producción?}}\par\nopagebreak
+
+\emph{Debe cubrir:} una sola API con JWT y roles, PostgreSQL 16 + pgvector, datos sembrados, prueba de humo en CI que recorre salud, seguridad, catálogo, carrito, validación, moderación y admin; falta CI/CD de despliegue, \emph{staging}, A/B testing, registro formal de modelos y visemas.
+
+\emph{Evidencia:} \texttt{backend/\allowbreak test/\allowbreak smoke.mjs}, \texttt{.github/\allowbreak }, \texttt{deploy/\allowbreak DESPLIEGUE.md}, \texttt{docs/\allowbreak informes/\allowbreak INFORME-BALOTARIO-100-PREGUNTAS-VIVAMODA.md}.
+
+\emph{Error típico:} enumerar pantallas sin explicar el contrato único que las sostiene.
+
+
+\section{Rúbrica de evaluación}
+
+\begingroup\footnotesize\sloppy
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.3233\textwidth}>{\raggedright\arraybackslash}p{0.3233\textwidth}>{\raggedright\arraybackslash}p{0.3233\textwidth}@{}}
+\toprule
+\textbf{Criterio} & \textbf{Puntos} & \textbf{Qué se mira} \\
+\midrule
+\endhead
+Parte A & 10 & Una opción correcta por pregunta (1 punto cada una). \\
+Precisión técnica & 10 & Vocabulario correcto, sin inventar métricas ni rutas. \\
+Evidencia en el proyecto & 10 & Cada respuesta nombra archivo, ruta o cifra real. \\
+Honestidad sobre límites & 5 & Reconoce brechas (visemas, A/B, datos sintéticos) sin excusas. \\
+Claridad expositiva & 5 & Respuesta ordenada, con cierre que responde la pregunta. \\
+\textbf{Total} & \textbf{40} & -- \\
+\bottomrule
+\end{longtable}
+\endgroup\par\medskip
+
+\textbf{Reparto sugerido del tiempo en la parte B:} 1 minuto para la tesis, 3 minutos de desarrollo con evidencia, 1 minuto de límites y cierre.
+
+
+\section{Cómo usar este simulacro}
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+\item Resuelve la parte A \textbf{sin mirar la clave} y anota las dudas, no solo los fallos.
+\item Para la parte B, escríbete tres palabras por pregunta (tesis, evidencia, límite) y expón en voz alta cronometrando.
+\item Si una respuesta no menciona un archivo concreto, considérala incompleta: es el criterio que separa \guillemotleft{}lo estudié\guillemotright{} de \guillemotleft{}lo construí\guillemotright{}.
+\end{enumerate}
+
+\clearpage
+\section*{Hoja de respuestas}
+\addcontentsline{toc}{section}{Hoja de respuestas}
+\noindent\begin{tabular}{@{}p{0.52\textwidth}p{0.40\textwidth}@{}}
+Apellidos y nombres: \hrulefill & Fecha: \hrulefill \\
+\end{tabular}
+\vspace{0.8cm}
+\noindent\textbf{PARTE A · marcar una sola opción por pregunta}\par\smallskip
+\noindent{\footnotesize Una marca por fila; dos marcas anulan la pregunta. Las incorrectas no restan.}\par\medskip
+\begin{center}\renewcommand{\arraystretch}{1.20}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\textbf{N.\textsuperscript{o}} & \textbf{A} & \textbf{B} & \textbf{C} & \textbf{D} \\
+\hline
+1 & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ \\ \hline
+2 & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ \\ \hline
+3 & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ \\ \hline
+4 & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ \\ \hline
+5 & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ \\ \hline
+6 & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ \\ \hline
+7 & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ \\ \hline
+8 & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ \\ \hline
+9 & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ \\ \hline
+10 & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ \\ \hline
+\end{tabular}
+\end{center}
+\vspace{0.5cm}
+\noindent Parte A: \framebox[1.7cm]{\rule{0pt}{1.0ex}} / 10 \hfill Parte B (docente): \framebox[1.7cm]{\rule{0pt}{1.0ex}} / 30 \hfill Total: \framebox[1.7cm]{\rule{0pt}{1.0ex}} / 40\par
+\vspace{0.6cm}
+\noindent\textbf{PARTE B · una línea por respuesta: tesis, evidencia y límite}\par\medskip
+\begin{enumerate}[leftmargin=1.9em,itemsep=0.5em,topsep=2pt]
+\item \hrulefill
+\item \hrulefill
+\item \hrulefill
+\item \hrulefill
+\item \hrulefill
+\item \hrulefill
+\item \hrulefill
+\item \hrulefill
+\item \hrulefill
+\item \hrulefill
+\end{enumerate}
+\section{Clave comentada (parte A)}
+
+\begingroup\footnotesize\sloppy
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.3233\textwidth}>{\raggedright\arraybackslash}p{0.3233\textwidth}>{\raggedright\arraybackslash}p{0.3233\textwidth}@{}}
+\toprule
+\textbf{\#} & \textbf{Respuesta} & \textbf{Por qué} \\
+\midrule
+\endhead
+A1 & \textbf{C} & El backend Node no ejecuta la inferencia: \texttt{ai/\allowbreak embed\_\allowbreak server.py} es un proceso aparte y la cola \texttt{ai\_\allowbreak jobs} absorbe lo que tarda minutos (\texttt{src/\allowbreak jobs/\allowbreak worker.js}). \\
+A2 & \textbf{B} & Transforma antes de cargar: \texttt{extract\_\allowbreak attrs.py} $\rightarrow$ texto enriquecido $\rightarrow$ \texttt{build\_\allowbreak embeddings.py} $\rightarrow$ \texttt{product\_\allowbreak embeddings}. \\
+A3 & \textbf{A} & \texttt{validar\_\allowbreak fase1.mjs:98} calcula \texttt{citados /\allowbreak  (citados + inventados)}, que es precisión, no recall. \\
+A4 & \textbf{D} & Softmax normaliza las salidas a una distribución que suma 1; sigmoide se usa cuando las clases no son excluyentes. \\
+A5 & \textbf{B} & \texttt{1 - (vec <=> \$1)} con \texttt{vector\_\allowbreak cosine\_\allowbreak ops} y vectores normalizados en el sidecar. \\
+A6 & \textbf{C} & Blender exporta GLB y USDZ opcional; el servidor declara los MIME exactos (\texttt{model/\allowbreak gltf-binary}, \texttt{model/\allowbreak vnd.usdz+zip}). \\
+A7 & \textbf{A} & Contexto acotado a 5 productos + \texttt{verificarCitados()}: 100 \% de los citados existen. \\
+A8 & \textbf{C} & Un modelo que siempre predice \guillemotleft{}no vende\guillemotright{} acierta el 56,2 \%; por eso se evalúa con AUC (0,951), MAE y MAPE. \\
+A9 & \textbf{D} & CORS cerrado por defecto con lista blanca; los modelos 3D abren \texttt{*} solo para lectura. \\
+A10 & \textbf{B} & \texttt{Xenova/\allowbreak mms-tts-spa} en WASM con ONNX Runtime Web; el importmap se inyecta desde \texttt{server.js}. \\
+\bottomrule
+\end{longtable}
+\endgroup\par\medskip
+
+
+
+\clearpage
+\section*{Clave y puntaje · recortar antes de aplicar}
+\addcontentsline{toc}{section}{Clave y puntaje}
+\noindent\textbf{Parte A · 1 punto por acierto}\par\medskip
+\begin{center}\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}
+\hline
+\textbf{A1} & \textbf{A2} & \textbf{A3} & \textbf{A4} & \textbf{A5} & \textbf{A6} & \textbf{A7} & \textbf{A8} & \textbf{A9} & \textbf{A10} \\
+\hline
+\textbf{C} & \textbf{B} & \textbf{A} & \textbf{D} & \textbf{B} & \textbf{C} & \textbf{A} & \textbf{C} & \textbf{D} & \textbf{B} \\
+\hline
+\end{tabular}
+\end{center}
+\medskip
+\noindent\textbf{Parte B · 3 puntos por pregunta}\par\smallskip
+\noindent 1 punto por la tesis correcta, 1 por la evidencia en un archivo del proyecto y 1 por reconocer el límite o la decisión tomada. Una respuesta sin archivo citado no pasa de 1 punto.
+\vspace{1.2cm}
+\noindent\begin{tabular}{@{}p{0.45\textwidth}p{0.45\textwidth}@{}}
+Docente: \hrulefill & Fecha: \hrulefill \\
+\end{tabular}
+\end{document}

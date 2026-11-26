@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://vivamoda.local/esquemas/dataset-chat-sft.schema.json",
+  "title": "Fila de dataset de chat (SFT)",
+  "description": "Una conversación por línea en formato JSONL. Es el formato que consumen SFTTrainer de TRL, el Modelfile de Ollama y el generador del proyecto.",
+  "type": "object",
+  "required": ["messages"],
+  "additionalProperties": false,
+  "properties": {
+    "messages": {
+      "type": "array",
+      "minItems": 2,
+      "description": "Turnos en orden cronológico. El último debe ser del asistente: es el objetivo a predecir.",
+      "items": {
+        "type": "object",
+        "required": ["role", "content"],
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": ["system", "user", "assistant"],
+            "description": "system = persona y reglas; user = pregunta; assistant = respuesta ideal."
+          },
+          "content": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 4000,
+            "description": "Texto plano. Sin markdown roto, sin HTML, sin saltos de línea triples."
+          }
+        }
+      }
+    },
+    "kind": {
+      "type": "string",
+      "maxLength": 40,
+      "description": "Etiqueta interna del tipo de pregunta (producto_precio, producto_tallas, retiro...). Se usa para estratificar el split; no se envía al modelo."
+    },
+    "synthetic": {
+      "type": "boolean",
+      "description": "true si la redacción la generó un script sobre datos reales. Sirve para auditar el origen del dato."
+    },
+    "source": {
+      "type": "string",
+      "maxLength": 120,
+      "description": "Origen opcional y verificable: tabla, SKU o documento del que salió la respuesta."
+    }
+  },
+  "examples": [
+    {
+      "kind": "producto_precio",
+      "synthetic": true,
+      "messages": [
+        { "role": "system", "content": "Eres Aria, la estilista virtual de VivaModa." },
+        { "role": "user", "content": "¿Cuánto cuesta Chaqueta Lluvia Mujer Rompevientos?" },
+        { "role": "assistant", "content": "**Chaqueta Lluvia Mujer Rompevientos** cuesta $39.99." }
+      ]
+    }
+  ]
+}

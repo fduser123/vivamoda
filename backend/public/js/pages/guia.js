@@ -4,8 +4,52 @@
 // su prenda. Fuente de verdad: GET /api/products/:sku (details reales).
 // =====================================================================
 (() => {
-  const { api, esc, fmtUSD } = window.VM;
+  // La página puede abrirse servida por Express o directamente desde el disco
+  // (file://) para revisar el diseño: en ese caso no hay /api y se pinta una
+  // ficha de demostración en lugar de quedarse en el spinner para siempre.
+  const VM = window.VM || {};
+  const api = VM.api || (async () => { throw new Error('API no disponible fuera del servidor'); });
+  const esc = VM.esc || ((s) => String(s ?? ''));
+  const fmtMoney = VM.fmtMoney || ((n) => '$' + Number(n || 0).toFixed(2));
+  const DEMO = location.protocol === 'file:';
   const $ = (id) => document.getElementById(id);
+
+  const DEMO_PRODUCTO = {
+    sku: 'VM-DAM-001',
+    name: 'Vestido midi plisado',
+    gender: 'damas',
+    category: 'Vestidos',
+    price: 59,
+    compareAt: 79,
+    stockTotal: 4,
+    image: '',
+    details: {
+      fitNote: 'Corte recto con caída fluida. Queda a la altura de la rodilla y combina con sandalia plana o botín bajo.',
+      occasions: ['Boda de día', 'Oficina', 'Cena informal'],
+      care: ['Lavar a máquina en frío (30 °C)', 'No usar blanqueador', 'Secar en sombra', 'Planchar a baja temperatura'],
+      composition: [
+        { name: 'Poliéster reciclado', pct: '70', note: 'Le da la caída y evita las arrugas' },
+        { name: 'Viscosa', pct: '30', note: 'Aporta suavidad y transpirabilidad' },
+      ],
+      logistics: 'Envío express gratis desde $49.99 · devolución en 30 días',
+    },
+  };
+
+  const ESTADO_SIN_SKU = `
+    <div class="bg-white rounded-3xl shadow-lg p-5 text-center vm-tip">
+      <span class="material-symbols-outlined text-5xl text-[#b60055]">qr_code_scanner</span>
+      <h1 class="font-extrabold text-lg mt-2">Escanea el QR de tu prenda</h1>
+      <p class="text-sm text-gray-500 mt-1.5">Cada etiqueta VivaModa trae un código que abre esta guía. Si no la tienes a mano, escribe el SKU de la prenda.</p>
+      <form class="mt-4 flex gap-2" onsubmit="return vmGuiaIr(event)">
+        <input id="vm-guia-sku" name="sku" type="text" autocomplete="off" placeholder="VM-DAM-001"
+               class="flex-1 text-sm rounded-xl border border-[#eadfe6] px-3 py-2.5 outline-none focus:border-[#b60055]"/>
+        <button type="submit" class="rounded-xl bg-[#b60055] hover:bg-[#e4006c] text-white font-bold text-sm px-3.5">Abrir</button>
+      </form>
+      <div class="mt-3 flex flex-col gap-1.5 text-[11px]">
+        <a class="font-bold text-[#b60055] underline" href="/catalogo-de-productos">Ver el catálogo completo</a>
+        <a class="text-gray-500 underline" href="/asesor-estilo">O pregunta al estilista IA qué te queda mejor</a>
+      </div>
+    </div>`;
   const CARE_ICONS = {
     lavar: 'local_laundry_service', planchar: 'iron', secar: 'dry',
     blanqueador: 'block', lavarseco: 'dry_cleaning', general: 'checkroom',
@@ -46,25 +90,27 @@
     const use = d.fitNote || 'Prenda de la colección VivaModa. Revisa la guía de tallas en la ficha del producto para tu calce ideal.';
 
     $('vm-guia-root').innerHTML = `
-      <header class="flex items-center justify-between mb-4">
-        <a href="/" class="flex items-center gap-1.5 font-extrabold text-[#b60055] text-lg">VM <span class="text-[#1c1b1d]">VivaModa</span></a>
+      <div class="flex items-center justify-between mb-3">
+        <a href="/catalogo-de-productos" class="text-[11px] font-bold text-gray-500 hover:text-[#b60055]">← Seguir comprando</a>
         <span class="text-[10px] font-bold px-2 py-1 rounded-full bg-[#fde7f1] text-[#b60055]">escaneado ✓</span>
-      </header>
+      </div>
 
       <div class="bg-white rounded-3xl shadow-lg overflow-hidden">
-        <div class="aspect-square bg-[#f6f2f5]">
-          <img src="${esc(p.image || '')}" alt="${esc(p.name)}" class="w-full h-full object-cover" onerror="this.style.display='none'"/>
+        <div class="aspect-square bg-[#f6f2f5] flex items-center justify-center">
+          ${p.image
+            ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" class="w-full h-full object-cover" onerror="this.style.display='none'"/>`
+            : '<span class="material-symbols-outlined text-6xl text-[#d9ccd5]" aria-hidden="true">checkroom</span>'}
         </div>
         <div class="p-4">
           <div class="text-[11px] font-bold tracking-wide text-[#b60055] uppercase">${esc(p.gender === 'damas' ? 'Damas' : p.gender === 'caballeros' ? 'Caballeros' : p.gender === 'ninos' ? 'Niños' : 'Unisex')} · ${esc(p.category)}</div>
           <h1 class="text-xl font-extrabold leading-tight mt-0.5">${esc(p.name)}</h1>
           <div class="flex items-center gap-2 mt-1">
-            <span class="text-lg font-extrabold">${fmtUSD(p.price)}</span>
-            ${p.compareAt ? `<span class="text-sm text-gray-400 line-through">${fmtUSD(p.compareAt)}</span>` : ''}
+            <span class="text-lg font-extrabold">${fmtMoney(p.price)}</span>
+            ${p.compareAt ? `<span class="text-sm text-gray-400 line-through">${fmtMoney(p.compareAt)}</span>` : ''}
             ${p.stockTotal > 0 ? '<span class="text-[10px] font-bold text-green-700 bg-green-50 px-1.5 py-0.5 rounded">✓ disponible</span>' : '<span class="text-[10px] font-bold text-gray-500 bg-gray-100 px-1.5 py-0.5 rounded">sin stock</span>'}
           </div>
           <div class="flex gap-2 mt-3">
-            <a href="/ver-en-tu-espacio?sku=${encodeURIComponent(p.sku)}" class="flex-1 text-center bg-[#b60055] text-white font-bold text-sm rounded-xl py-2.5">📱 Verla en 3D / AR</a>
+            <a href="/ver-en-tu-espacio?sku=${encodeURIComponent(p.sku)}" class="flex-1 text-center bg-[#b60055] text-white font-bold text-sm rounded-xl py-2.5">Verla en 3D / AR</a>
             <a href="/detalle-de-producto?sku=${encodeURIComponent(p.sku)}" class="flex-1 text-center border-2 border-[#b60055] text-[#b60055] font-bold text-sm rounded-xl py-2.5">Comprar</a>
           </div>
         </div>
@@ -98,12 +144,22 @@
         <div id="vm-guia-combos" class="mt-3"><div class="text-sm text-gray-400 py-3 text-center"><span class="material-symbols-outlined animate-spin inline align-middle mr-1">progress_activity</span>Buscando prendas que combinan…</div></div>
       </section>
 
+      <a href="/asesor-estilo?q=${encodeURIComponent('¿Cómo combino ' + p.name + '?')}"
+         class="mt-3 flex items-center justify-center gap-2 rounded-2xl bg-[#f5f4ff] border border-[#e0ddff] text-[#4b41e1] font-bold text-xs py-2.5">
+        <span class="material-symbols-outlined text-base">auto_awesome</span>Preguntar al estilista IA por esta prenda
+      </a>
+
       <footer class="text-center text-[10px] text-gray-400 mt-6 space-y-2">
-        <div><a class="underline hover:text-[#b60052]" href="/api/products/${encodeURIComponent(p.sku)}/label" target="_blank" rel="noopener">🏷️ Imprimir etiqueta con el QR</a></div>
+        <div><a class="underline hover:text-[#b60052]" href="/api/products/${encodeURIComponent(p.sku)}/label" target="_blank" rel="noopener">Imprimir etiqueta con el QR</a></div>
         <div>SKU ${esc(p.sku)} · VivaModa omnichannel</div>
       </footer>`;
 
-    loadCombos(p);
+    if (DEMO) {
+      const box = $('vm-guia-combos');
+      if (box) box.innerHTML = '<p class="text-sm text-gray-400">Vista de demostración: las combinaciones reales se calculan cuando la página se abre desde el servidor.</p>';
+    } else {
+      loadCombos(p);
+    }
   }
 
   /** Recomendaciones reales del estilista IA (mismo motor que el hub) */
@@ -122,7 +178,7 @@
             <a href="/detalle-de-producto?sku=${encodeURIComponent(x.sku)}" class="rounded-xl overflow-hidden bg-[#f6f2f5]">
               <div class="aspect-square"><img src="${esc(x.image_url || '')}" class="w-full h-full object-cover" onerror="this.style.display='none'"/></div>
               <div class="p-1.5"><div class="text-[10px] font-bold leading-tight line-clamp-2">${esc(x.name)}</div>
-              <div class="text-[10px] text-[#b60055] font-extrabold">${fmtUSD(x.price)}</div></div>
+              <div class="text-[10px] text-[#b60055] font-extrabold">${fmtMoney(x.price)}</div></div>
             </a>`).join('')}
         </div>
         <div class="text-[10px] text-gray-400 mt-1.5 flex items-center gap-1"><span class="material-symbols-outlined text-xs">auto_awesome</span>Sugerido por la IA estilista de VivaModa</div>`
@@ -133,10 +189,15 @@
   }
 
   async function init() {
-    const sku = new URLSearchParams(location.search).get('sku');
+    const sku = (new URLSearchParams(location.search).get('sku') || '').trim().toUpperCase();
     const root = $('vm-guia-root');
     if (!sku) {
-      root.innerHTML = '<div class="text-center py-16"><span class="material-symbols-outlined text-5xl text-gray-300">qr_code_scanner</span><h1 class="font-extrabold text-lg mt-3">Escanea el QR de tu prenda</h1><p class="text-sm text-gray-500 mt-1">Cada etiqueta VivaModa trae un código que abre esta guía.</p></div>';
+      root.innerHTML = ESTADO_SIN_SKU;
+      return;
+    }
+    if (DEMO) {
+      document.title = `VivaModa · ${DEMO_PRODUCTO.name}`;
+      render({ ...DEMO_PRODUCTO, sku });
       return;
     }
     try {

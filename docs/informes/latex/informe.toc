@@ -1,0 +1,15 @@
+\babel@toc {spanish}{}\relax 
+\contentsline {section}{\numberline {1}0. Veredicto sobre el informe anterior}{2}{section.1}%
+\contentsline {section}{Resumen gráfico}{2}{Item.2}%
+\contentsline {section}{\numberline {2}MÓDULO 1 \textperiodcentered {} ARQUITECTURA DE SOFTWARE Y FRAMEWORKS WEB DE IA}{5}{section.2}%
+\contentsline {section}{\numberline {3}MÓDULO 2 \textperiodcentered {} PIPELINES DE DATOS (ETL / ELT)}{6}{section.3}%
+\contentsline {section}{\numberline {4}MÓDULO 3 \textperiodcentered {} MACHINE LEARNING SUPERVISADO Y NO SUPERVISADO}{8}{section.4}%
+\contentsline {section}{\numberline {5}MÓDULO 4 \textperiodcentered {} DEEP LEARNING}{10}{section.5}%
+\contentsline {section}{\numberline {6}MÓDULO 5 \textperiodcentered {} BASES DE DATOS (RELACIONALES, NOSQL, VECTORIALES)}{11}{section.6}%
+\contentsline {section}{\numberline {7}MÓDULO 6 \textperiodcentered {} AVATARES 3D E INTERFACES INTERACTIVAS}{13}{section.7}%
+\contentsline {section}{\numberline {8}MÓDULO 7 \textperiodcentered {} ASISTENTES INTELIGENTES Y SISTEMAS PREDICTIVOS}{14}{section.8}%
+\contentsline {section}{\numberline {9}MÓDULO 8 \textperiodcentered {} MLOPS Y EVALUACIÓN DE MODELOS}{16}{section.9}%
+\contentsline {section}{\numberline {10}MÓDULO 9 \textperiodcentered {} INTEGRACIÓN PRÁCTICA BACKEND Y FRONTEND}{17}{section.10}%
+\contentsline {section}{\numberline {11}MÓDULO 10 \textperiodcentered {} CASOS INTEGRALES, EVALUACIÓN CUALITATIVA Y PRODUCCIÓN}{19}{section.11}%
+\contentsline {section}{\numberline {12}ANEXO \textperiodcentered {} Brechas detectadas y su cierre}{20}{section.12}%
+\contentsline {section}{\numberline {13}ANEXO \textperiodcentered {} Evidencia usada}{21}{section.13}%

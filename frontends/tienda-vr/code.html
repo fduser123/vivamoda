@@ -84,6 +84,9 @@
       <button id="fsBtn" class="glass chip rounded-full px-3 py-2 text-xs font-bold text-white/90 flex items-center gap-1.5" title="Pantalla completa">
         <span class="material-symbols-outlined text-base">fullscreen</span><span class="hidden md:inline">Fullscreen</span>
       </button>
+        <a href="/ambientes-tienda" class="glass chip rounded-full px-3.5 py-2 text-xs font-bold text-white flex items-center gap-1.5" title="Tienda por cubículos">
+        <span class="material-symbols-outlined text-base">grid_view</span><span class="hidden md:inline">Cubículos</span>
+      </a>
         <a href="/catalogo-de-productos" class="glass chip rounded-full px-3.5 py-2 text-xs font-bold text-white flex items-center gap-1.5">
         <span class="material-symbols-outlined text-base">storefront</span><span class="hidden md:inline">Volver a la tienda</span>
       </a>
@@ -274,6 +277,7 @@
       <button id="tryonTabAvatar" class="chip active glass rounded-full px-3 py-1.5 text-[11px] font-bold text-white/85 border border-white/15">En mi avatar</button>
       <button id="tryonTabPhoto" class="chip glass rounded-full px-3 py-1.5 text-[11px] font-bold text-white/85 border border-white/15">Con mi foto (IA)</button>
       <button id="tryonTabLive" class="chip glass rounded-full px-3 py-1.5 text-[11px] font-bold text-white/85 border border-white/15">En vivo (AR)</button>
+      <button id="tryonTabMedidas" class="chip glass rounded-full px-3 py-1.5 text-[11px] font-bold text-white/85 border border-white/15">Medidas (AR)</button>
     </div>
 
     <!-- Modo 1 · vestir al avatar 3D de la tienda -->
@@ -334,12 +338,25 @@
         <span class="material-symbols-outlined text-base">photo_camera_front</span>Abrir cámara con la prenda
       </button>
     </div>
+
+    <!-- Modo 4 · espejo de medidas con la cámara (RA) -->
+    <div id="tryonMedidasPane" class="hidden mt-3">
+      <p class="text-[12px] text-white/75">Mide tu cuerpo con la cámara: busto, cintura, cadera y hombros en cm, más un volumen aproximado del tronco.</p>
+      <div class="mt-2.5 rounded-xl bg-white/5 border border-white/10 p-3 text-[11px] text-white/60 leading-snug">
+        Necesitas decir tu estatura y verte de cuerpo entero. La escala sale de tu altura y la silueta se lee en tu dispositivo:
+        no se sube ni se guarda ninguna imagen. Estimación orientativa (±3–6 cm).
+      </div>
+      <button id="tryonMedidasGo" class="w-full mt-3 rounded-xl bg-[#4b41e1] hover:bg-[#6c63ff] text-white font-extrabold py-3 flex items-center justify-center gap-2 transition-colors">
+        <span class="material-symbols-outlined text-base">straighten</span>Abrir espejo de medidas
+      </button>
+    </div>
   </div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="/js/modelos-prendas.js"></script>
 
 <!-- ═══════════ Partes de la tienda (módulos) ═══════════ -->
 <!-- Escenario MK IT + prendas interactivas (las partes constructivas
@@ -347,10 +364,12 @@
      quedan archivadas: el interior real viene del modelo CC-BY) -->
 <!-- ═══════════ Utilidades compartidas de la tienda (api, toast, sesión) ═══════════ -->
 <script src="/js/common.js"></script>
+<script src="/js/exhibidores-data.js"></script>
 
 <script src="/js/pages/vr-store/core.js"></script>
 <script src="/js/pages/vr-store/mk-scenario.js"></script>
 <script src="/js/pages/vr-store/mk-ropa.js"></script>
+<script src="/js/pages/vr-store/exhibidor.js"></script>
 <script src="/js/pages/vr-store/interaccion.js"></script>
 <script src="/js/pages/vr-store/carrito.js"></script>
 <script src="/js/pages/vr-store/probador.js"></script>
@@ -362,9 +381,12 @@
      Plan y alcance en docs/PLAN-REALIDAD-AUMENTADA.md. El orden importa:
      capacidades → lanzadores nativos → sesión WebXR → espejo → interfaz. -->
 <script src="/js/pages/vr-store/ar/capacidades.js"></script>
+<script src="/js/pages/vr-store/ar/camara.js"></script>
+<script src="/js/pages/vr-store/ar/cuerpo.js"></script>
 <script src="/js/pages/vr-store/ar/quicklook.js"></script>
 <script src="/js/pages/vr-store/ar/sesion.js"></script>
 <script src="/js/pages/vr-store/ar/espejo.js"></script>
+<script src="/js/pages/vr-store/ar/medidas.js"></script>
 <script src="/js/pages/vr-store/ar/ui.js"></script>
 <script>VRStore.init();</script>
 </body>

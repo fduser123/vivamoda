@@ -20,9 +20,9 @@ import { config } from '../config.js';
 const WINDOW_MS = 60_000;
 
 /** Rutas con coste alto (imagen/visión/generación). */
-const HEAVY = /^\/(tryon|analyze-outfit|visual-search|style-match)\b/;
+const HEAVY = /^\/(tryon|analyze-outfit|visual-search|recognize-image|style-match|text-to-image)\b/;
 /** Rutas que gastan presupuesto de LLM (las de lectura no cuentan). */
-const GENERATION = /^\/(chat|chat\/stream|tryon|analyze-outfit|style-match|style-chat|visual-search)\b/;
+const GENERATION = /^\/(chat|chat\/stream|tryon|analyze-outfit|style-match|style-chat|visual-search|text-to-image)\b/;
 
 const buckets = new Map();
 let nextSweep = 0;

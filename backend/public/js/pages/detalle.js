@@ -1,6 +1,6 @@
 /* Detalle de producto en vivo + estilista IA conectado */
 (function () {
-  const { api, fmtUSD, esc, toast, addToCart, refreshCartBadge, paintUserChip, getUser, modelChipHtml, aiChat, aiExtrasHtml, aiTypingHtml } = window.VM;
+  const { api, fmtMoney, esc, toast, addToCart, refreshCartBadge, paintUserChip, getUser, modelChipHtml, aiChat, aiExtrasHtml, aiTypingHtml } = window.VM;
 
   const MOCK_NAME = 'Vestido Asimétrico Magenta Atelier';
   let product = null;
@@ -40,9 +40,9 @@
 
     // precio
     const priceEl = findElByText(/^\$[\d.,]+$/, true) || findElByText('$48.00', true);
-    if (priceEl) priceEl.textContent = fmtUSD(p.price);
+    if (priceEl) priceEl.textContent = fmtMoney(p.price);
     const oldEl = findElByText(/^\$[\d.,]+$/, true, 1);
-    if (oldEl && p.compareAt) oldEl.textContent = fmtUSD(p.compareAt);
+    if (oldEl && p.compareAt) oldEl.textContent = fmtMoney(p.compareAt);
     if (!p.compareAt) {
       const saveEl = findElByText('Ahorras');
       if (saveEl) saveEl.closest('div') && saveEl.parentElement && (saveEl.parentElement.style.display = 'none');
@@ -51,7 +51,7 @@
       patchTextNodes(document.body, /Ahorras \d+%/, `Ahorras ${pct}%`);
     }
     const priceChip = [...document.querySelectorAll('*')].find((el) => el.children.length === 0 && /^\$\d/.test(el.textContent.trim()) && el.textContent.includes('$189.900'));
-    if (priceChip) priceChip.textContent = fmtUSD(p.price);
+    if (priceChip) priceChip.textContent = fmtMoney(p.price);
 
     // inventario omnicanal
     const stockLine = [...document.querySelectorAll('*')].find((el) => el.children.length === 0 && /unidades en tu centro de distribución/.test(el.textContent));
@@ -73,17 +73,17 @@
     // En productos sin companions (mockup estático) se muestran los valores demo ya convertidos a USD.
     const comps = p.companions || [];
     const COMP_STATIC = { '$79.900': 0, '$49.900': 1, '$129.900': 2 };
-    const FALLBACK_USD = ['$19.99', '$12.49', '$32.99'];
+    const FALLBACK_USD = [19.99, 12.49, 32.99];
     [...document.querySelectorAll('*')].forEach((el) => {
       if (el.children.length !== 0) return;
       const idx = COMP_STATIC[el.textContent.trim()];
       if (idx === undefined) return;
-      el.textContent = comps[idx] ? fmtUSD(comps[idx].price) : FALLBACK_USD[idx];
+      el.textContent = comps[idx] ? fmtMoney(comps[idx].price) : fmtMoney(FALLBACK_USD[idx]);
     });
     const compNames = [...document.querySelectorAll('*')].filter((el) => el.children.length === 0 && /Stiletto|Clutch Geom|Blazer Cropped/.test(el.textContent));
     compNames.forEach((el, i) => { if (comps[i]) el.textContent = comps[i].name; });
     const totalEl = [...document.querySelectorAll('*')].find((el) => el.children.length === 0 && /^\$419\.600$/.test(el.textContent.trim()));
-    if (totalEl) totalEl.textContent = comps.length ? fmtUSD(comps.reduce((s, c) => s + Number(c.price), 0) + Number(p.price)) : '$113.46';
+    if (totalEl) totalEl.textContent = comps.length ? fmtMoney(comps.reduce((s, c) => s + Number(c.price), 0) + Number(p.price)) : fmtMoney(113.46);
 
     // tallas
     const sizeBox = $('size-options');
@@ -121,6 +121,26 @@
       const anchor = descEl.closest('p, span, div');
       if (anchor) anchor.textContent = p.description;
     }
+    enlaceAR(p);
+  }
+
+  // Enlace al entorno AR: solo si la prenda tiene modelo 3D en la vitrina.
+  // Se cuelga del bloque de CTAs, debajo de «Añadir al Carrito».
+  function enlaceAR(p) {
+    document.querySelectorAll('[data-vm-ar]').forEach((n) => n.remove());
+    const ar = window.VM.arDeSku ? window.VM.arDeSku(p.sku) : null;
+    if (!ar) return;
+    const addBtn = [...document.querySelectorAll('button')].find((b) => /Añadir al Carrito/i.test(b.textContent));
+    const fila = addBtn && addBtn.parentElement;
+    const caja = fila && fila.parentElement;
+    if (!caja) return;
+    const a = document.createElement('a');
+    a.href = '/ar-vitrina.html?pieza=' + encodeURIComponent(ar.id);
+    a.dataset.vmAr = '1';
+    a.className = 'w-full flex items-center justify-center gap-2 py-space-sm px-space-md rounded-xl border border-secondary/40 text-secondary font-label-lg text-label-lg font-bold hover:bg-secondary hover:text-on-secondary transition-all';
+    a.innerHTML = '<span class="material-symbols-outlined text-[18px]">view_in_ar</span>' +
+      '<span>Ver ' + esc(ar.nombre) + ' en realidad aumentada</span>';
+    caja.insertBefore(a, fila.nextSibling);
   }
 
   // funciones globales usadas por el markup original
@@ -199,12 +219,22 @@
     }
     const favBtn = [...document.querySelectorAll('button')].find((b) => b.querySelector('.material-symbols-outlined')?.textContent === 'favorite');
     if (favBtn) {
-      favBtn.addEventListener('click', () => {
+      // Mismo `vm_wishlist` que el catálogo: la lista de deseos refleja lo que
+      // se guarde desde aquí y viceversa.
+      const wish = window.VM.wishlist;
+      const sku = product && product.sku ? String(product.sku) : null;
+      const marcar = (on) => {
         const icon = favBtn.querySelector('.material-symbols-outlined');
-        const active = icon.style.fontVariationSettings && icon.style.fontVariationSettings.includes("'FILL' 1");
-        icon.style.fontVariationSettings = active ? "'FILL' 0" : "'FILL' 1";
-        favBtn.classList.toggle('text-primary', !active);
-        toast(active ? 'Quitado de favoritos' : 'Guardado en favoritos', 'favorite');
+        if (icon) icon.style.fontVariationSettings = on ? "'FILL' 1" : "'FILL' 0";
+        favBtn.classList.toggle('text-primary', on);
+        favBtn.setAttribute('aria-pressed', String(on));
+      };
+      marcar(Boolean(sku && wish && wish.has(sku)));
+      favBtn.addEventListener('click', () => {
+        if (!sku || !wish) return;
+        const on = wish.toggle(sku);
+        marcar(on);
+        toast(on ? 'Guardado en favoritos' : 'Quitado de favoritos', 'favorite');
       });
     }
   }
@@ -237,7 +267,7 @@
         a.href = `/detalle-de-producto?sku=${encodeURIComponent(p.sku)}`;
         a.setAttribute('data-vm-sku', p.sku);
         if (p.reason) a.title = `Sugerida porque ${p.reason}`;
-        a.textContent = `${p.name} · ${fmtUSD(p.price)}`;
+        a.textContent = `${p.name} · ${fmtMoney(p.price)}`;
         a.style.cssText = 'font:600 11px/1.2 "Plus Jakarta Sans";padding:6px 10px;border-radius:10px;border:1px solid #f0c1cd;color:#8f0041;text-decoration:none;background:#fff';
         wrap.appendChild(a);
       });

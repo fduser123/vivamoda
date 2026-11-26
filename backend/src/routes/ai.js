@@ -6,9 +6,16 @@ import { stylistReply, recommendSize } from '../services/stylist.js';
 import { llmStatus } from '../services/llm.js';
 import { loadMemory, recordEvent } from '../services/memory.js';
 import { analyzeOutfitImage, personalizedRecommendations } from '../services/vision-stylist.js';
-import { describePhotoForTryOn, generateTryOnImage, imagegenStatus } from '../services/imagegen.js';
+import { recomendar } from '../services/recommender.js';
+import { describePhotoForTryOn, generateTryOnImage, generateTextToImage, imagegenStatus } from '../services/imagegen.js';
+import { generateIdmVton } from '../services/idm-vton.js';
+import { config } from '../config.js';
 import { normalizeImageInput, sendImageError } from '../services/image-input.js';
+import { recognizeImage, recognizerStatus } from '../services/image-recognizer.js';
 import { aiBudgetStatus } from '../middleware/ai-guard.js';
+import { revisarEntrada, sanearSalida, responderModeracion } from '../services/moderation.js';
+import { validar } from '../middleware/validate.js';
+import { chatSchema, feedbackSchema, sizeSchema } from '../schemas/ai.js';
 
 // Estado del motor LLM con caché de 60 s (evita pings repetidos al proveedor)
 let engineCache = { at: 0, data: null };
@@ -91,10 +98,13 @@ async function persistSession({ key, userId, productContext, message, result, hi
  * body: { message, productContext? (sku), sessionKey?, history? }
  * Responde con la IA estilista (memoria + contexto de BD + internet).
  */
-router.post('/chat', async (req, res) => {
+router.post('/chat', validar(chatSchema), async (req, res) => {
   try {
     const { message, productContext, sessionKey, history = [] } = req.body || {};
     if (!message?.trim()) return res.status(400).json({ error: 'Escribe un mensaje' });
+
+    const revision = revisarEntrada(message);
+    if (!revision.ok) return responderModeracion(res, revision);
 
     const key = sessionKey || `web-${crypto.randomUUID().slice(0, 8)}`;
     const pastHistory = await loadHistory(key, history);
@@ -108,6 +118,7 @@ router.post('/chat', async (req, res) => {
       userId,
     });
     result.sessionKey = key;
+    result.reply = sanearSalida(result.reply);
 
     await persistSession({ key, userId, productContext, message, result, history: pastHistory });
     res.json(result);
@@ -123,9 +134,12 @@ router.post('/chat', async (req, res) => {
  * fragmento (fluidez percibida) y al final un evento `done` con todo el
  * payload (sugerencias, memoria, fuentes, motor…).
  */
-router.post('/chat/stream', async (req, res) => {
+router.post('/chat/stream', validar(chatSchema), async (req, res) => {
   const { message, productContext, sessionKey, history = [] } = req.body || {};
   if (!message?.trim()) return res.status(400).json({ error: 'Escribe un mensaje' });
+
+  const revision = revisarEntrada(message);
+  if (!revision.ok) return responderModeracion(res, revision);
 
   res.set({
     'Content-Type': 'text/event-stream; charset=utf-8',
@@ -148,9 +162,10 @@ router.post('/chat/stream', async (req, res) => {
       productContext,
       sessionKey: key,
       userId,
-      onDelta: (text) => send('delta', { text }),
+      onDelta: (text) => send('delta', { text: sanearSalida(text) }),
     });
     result.sessionKey = key;
+    result.reply = sanearSalida(result.reply);
     await persistSession({ key, userId, productContext, message, result, history: pastHistory });
     send('done', result);
   } catch (err) {
@@ -166,7 +181,7 @@ router.post('/chat/stream', async (req, res) => {
  * body: { sku, event: 'clicked' | 'added_to_cart' | 'purchased', sessionKey? }
  * Aria lo usa para priorizar lo que el cliente ya miró o compró.
  */
-router.post('/feedback', async (req, res) => {
+router.post('/feedback', validar(feedbackSchema), async (req, res) => {
   try {
     const { sku, event = 'clicked', sessionKey } = req.body || {};
     const row = await recordEvent({ userId: req.user?.id || null, sessionKey, sku, event });
@@ -189,10 +204,30 @@ router.get('/memory', soloAdmin, async (req, res) => {
 });
 
 /**
+ * GET /api/ai/recommendations?limit=8&sessionKey=…
+ * Ranking del recomendador de dos torres entrenado en ai/train_two_tower.py.
+ * Personalizado por cliente o sesión; sin historial degrada a popularidad.
+ */
+router.get('/recommendations', async (req, res) => {
+  try {
+    const limit = Math.min(Math.max(Number(req.query.limit) || 8, 1), 20);
+    const sessionKey = typeof req.query.sessionKey === 'string'
+      ? req.query.sessionKey.slice(0, 80) : null;
+    const data = await recomendar({ userId: req.user?.id || null, sessionKey, limit });
+    // Ranking personalizado: no puede quedar en cachés compartidas.
+    res.set('Cache-Control', 'private, no-store');
+    res.json({ ok: true, ...data });
+  } catch (err) {
+    console.error('[ai/recommendations]', err);
+    res.status(500).json({ ok: false, error: 'Error generando recomendaciones' });
+  }
+});
+
+/**
  * POST /api/ai/size — calculadora de tallas
  * body: { height, weight, bust, hips }
  */
-router.post('/size', async (req, res) => {
+router.post('/size', validar(sizeSchema), async (req, res) => {
   try {
     const { height, weight, bust, hips } = req.body || {};
     const r = recommendSize({ height, weight, bust, hips });
@@ -202,6 +237,27 @@ router.post('/size', async (req, res) => {
     console.error('[ai/size]', err);
     res.status(500).json({ error: 'Error calculando la talla' });
   }
+});
+
+/**
+ * POST /api/ai/recognize-image — reconocedor propio de VivaModa.
+ * Cabezas de clasificación (tipo, género y color) entrenadas sobre los
+ * embeddings de imagen de FashionCLIP. No usa ninguna API externa.
+ */
+router.post('/recognize-image', async (req, res) => {
+  try {
+    const photo = normalizeImageInput(req.body?.image);
+    const reconocido = await recognizeImage(photo.base64);
+    res.json({ ok: true, ...reconocido });
+  } catch (err) {
+    if (sendImageError(res, err)) return;
+    console.error('[ai/recognize-image]', err.message);
+    res.status(err.status || 500).json({ ok: false, error: err.message, code: 'RECOGNIZE_FAILED' });
+  }
+});
+
+router.get('/recognize-image/status', (_req, res) => {
+  res.json({ ok: true, ...recognizerStatus() });
 });
 
 /**
@@ -359,26 +415,58 @@ router.get('/stats', soloAdmin, async (_req, res) => {
 
 /**
  * POST /api/ai/tryon — vista previa "¿cómo me quedaría?"
- * body: { image (dataURL ≤450KB), garment: { name, category, description? } }
- * 1) LLM de visión describe la foto (cuerpo/cabello/tono/pose)
- * 2) FLUX.1-schnell genera la foto con la prenda recomendada
+ * body: { image (dataURL ≤AI_IMAGE_MAX_KB), garment: { name, sku?, image?, category?, description? } }
+ *
+ * Motor por defecto: IDM-VTON. La prenda viaja como imagen (la que manda el
+ * cliente o la del catálogo por SKU) y el modelo la injerta en la foto; no se
+ * describe con el LLM ni se inventa con un prompt.
+ * TRYON_ENGINE=flux conserva el generador anterior (texto→imagen) y
+ * TRYON_FALLBACK_FLUX=true lo usa solo si IDM-VTON falla.
  * Respuesta: { ok, image (dataURL), latencyMs, engine } | { ok: false, error }
  */
 router.post('/tryon', async (req, res) => {
   try {
     const { image, garment } = req.body || {};
-    if (!garment?.name) return res.status(422).json({ ok: false, error: 'Falta garment.name', code: 'GARMENT_MISSING' });
+    if (!garment?.name && !garment?.sku) {
+      return res.status(422).json({ ok: false, error: 'Falta garment.name o garment.sku', code: 'GARMENT_MISSING' });
+    }
     const photo = normalizeImageInput(image);
+    const prenda = {
+      name: String(garment.name || '').slice(0, 120),
+      category: String(garment.category || '').slice(0, 60),
+      description: String(garment.description || '').slice(0, 200),
+      sku: garment.sku ? String(garment.sku).slice(0, 40) : null,
+      // La imagen del cliente es una URL de catálogo o un data URL ya reducido.
+      image: typeof garment.image === 'string' && garment.image.trim().length <= 900_000
+        ? garment.image.trim()
+        : null,
+    };
 
+    if (config.tryonEngine !== 'flux') {
+      const idm = await generateIdmVton({
+        person: { buffer: Buffer.from(photo.base64, 'base64'), mime: photo.mime },
+        garment: prenda,
+      });
+      if (idm.ok) {
+        return res.json({
+          ok: true,
+          image: idm.image,
+          latencyMs: idm.latencyMs,
+          engine: 'IDM-VTON',
+          space: idm.space,
+          garmentSource: idm.garmentSource,
+          steps: idm.steps,
+        });
+      }
+      console.warn('[ai/tryon] IDM-VTON:', idm.error);
+      if (!config.tryonFallbackFlux) {
+        return res.status(502).json({ ok: false, error: idm.error, code: 'TRYON_FAILED', engine: 'IDM-VTON' });
+      }
+    }
+
+    // Motor anterior (FLUX): describe la foto con visión y genera desde texto.
     const { text: photoDescription, engine: descEngine } = await describePhotoForTryOn(photo.dataUrl);
-    const result = await generateTryOnImage({
-      photoDescription,
-      garment: {
-        name: String(garment.name).slice(0, 120),
-        category: String(garment.category || '').slice(0, 60),
-        description: String(garment.description || '').slice(0, 200),
-      },
-    });
+    const result = await generateTryOnImage({ photoDescription, garment: prenda });
     if (!result.ok) {
       console.warn('[ai/tryon]', result.error);
       return res.status(502).json({ ok: false, error: result.error });
@@ -388,6 +476,27 @@ router.post('/tryon', async (req, res) => {
     if (sendImageError(res, err)) return;
     console.error('[ai/tryon]', err);
     res.status(500).json({ ok: false, error: err.message || 'Error generando la vista previa' });
+  }
+});
+
+/**
+ * POST /api/ai/text-to-image — generador texto→imagen del Asesor IA.
+ * body: { prompt (1..500), style?: estudio | editorial | calle | pasarela }
+ * Motor: Cloudflare Workers AI FLUX.1-schnell (mismo que el try-on).
+ * Respuesta: { ok, image (dataURL), latencyMs, engine } | { ok: false, error }
+ */
+router.post('/text-to-image', async (req, res) => {
+  try {
+    const prompt = String(req.body?.prompt || '').trim();
+    const style = String(req.body?.style || 'estudio').trim().toLowerCase().slice(0, 20);
+    if (!prompt) return res.status(422).json({ ok: false, error: 'Describe el look que quieres generar', code: 'PROMPT_MISSING' });
+    if (prompt.length > 500) return res.status(422).json({ ok: false, error: 'La descripción no puede superar 500 caracteres', code: 'PROMPT_TOO_LONG' });
+    const result = await generateTextToImage({ prompt, style });
+    if (!result.ok) return res.status(502).json({ ok: false, error: result.error, code: 'T2I_FAILED' });
+    res.json({ ok: true, image: result.image, latencyMs: result.latencyMs, engine: result.engine });
+  } catch (err) {
+    console.error('[ai/text-to-image]', err);
+    res.status(500).json({ ok: false, error: err.message || 'Error generando la imagen' });
   }
 });
 

@@ -49,6 +49,12 @@
 </button>
 </div>
 </header>
+<!-- Admin tabs -->
+<nav class="admin-tabs flex gap-2 border-b border-outline-variant/40" role="tablist">
+<button type="button" role="tab" aria-selected="true" data-tab="almacen" class="admin-tab is-active px-4 py-2 text-sm font-semibold border-b-2 border-primary text-primary">Almacén y Ventas</button>
+<button type="button" role="tab" aria-selected="false" data-tab="ia" class="admin-tab px-4 py-2 text-sm font-semibold border-b-2 border-transparent text-on-surface-variant hover:text-on-surface">Inteligencia Artificial</button>
+</nav>
+<div id="tab-almacen" class="admin-tab-panel flex flex-col gap-space-xl">
 <!-- Live KPI Matrix -->
 <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-space-md">
 <!-- Card 1: Ingresos Totales -->
@@ -726,6 +732,369 @@
     </div>
   </div>
 </section>
-</div></main></div><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+</div></div>
+<!-- Tab: Inteligencia Artificial (bloques movidos desde Asesor IA) -->
+<section id="tab-ia" class="admin-tab-panel hidden flex flex-col gap-space-xl">
+<p id="ia-metricas-estado" class="font-label-sm text-label-sm text-error"></p><p id="ia-conocimiento-estado" class="font-label-sm text-label-sm text-error"></p>
+<div class="grid grid-cols-1 xl:grid-cols-2 gap-space-xl items-start">
+<div class="bg-surface-container-lowest rounded-xl p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between"><h3 class="font-headline-sm text-headline-sm text-on-surface">Motor de IA</h3><span id="ia-en-vigor" class="font-label-sm text-label-sm text-on-surface-variant">—</span></div>
+<label class="flex flex-col gap-1 font-label-md text-label-md text-on-surface-variant">Proveedor
+<select id="ia-proveedor" class="px-space-sm py-2 bg-surface-container-low rounded-xl text-on-surface"><option value="">Motor local</option><option value="gemini">Gemini</option><option value="deepseek">DeepSeek</option><option value="openrouter">OpenRouter</option></select></label>
+<label class="flex flex-col gap-1 font-label-md text-label-md text-on-surface-variant">Modelo
+<input id="ia-modelo" type="text" class="px-space-sm py-2 bg-surface-container-low rounded-xl text-on-surface" placeholder="ej. gemini-2.5-flash"/></label>
+<label class="flex flex-col gap-1 font-label-md text-label-md text-on-surface-variant">Temperatura <span id="ia-temperatura-val2" class="text-primary">0.70</span>
+<input id="ia-temperatura" type="range" min="0" max="2" step="0.05" value="0.7" class="w-full accent-primary"/></label>
+<div class="flex items-center gap-space-sm"><button id="ia-guardar-ajustes" type="button" class="px-space-md py-2 bg-primary text-on-primary rounded-xl font-label-md">Guardar motor</button><span id="ia-ajustes-estado" class="font-label-sm text-label-sm text-on-surface-variant"></span></div>
+</div>
+
+<!-- Section 1: Personality & Voice Engine -->
+<div class="rounded-2xl bg-surface-container-lowest p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-2xl">tune</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Personalidad y Voz del Agente</h2>
+</div>
+<span class="px-space-xs py-0.5 rounded-full bg-secondary/10 text-secondary font-label-sm text-label-sm font-bold">Afinación LLM</span>
+</div>
+<!-- Agent Identity Block -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md items-center pt-space-xs">
+<div class="flex items-center gap-space-sm p-space-sm bg-surface-container-low rounded-xl">
+<img class="w-12 h-12 rounded-xl object-cover shadow-sm" data-alt="Futuristic sleek digital fashion stylist avatar named Aria, wearing glowing neo-couture magenta lapels on a crisp lilac studio background with studio rim light, high-fashion render, 8k" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBvyVDrZjJgpTpodNJdFJAvuhVgh5b1XjVVedT2cMck808MrtGbmmngQHuwZytqugRfwuTlFkIFnUur7A5ebg8HIv41voRo36st3U9Gzt0vsBrx0VAqRlDOSGH7sCpEibafTjbHfuW-OY2dh19tof3qgZf-jms41vZc57cArOg_3swnIYZjq67KkVHZsXx1IRzc8oyBq37nz86_GbKYiR1A48G64RwvhZSYEEQGgYu1xCf8dj84tFY2cg"/>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Nombre del Modelo Activo</span>
+<span class="font-label-lg text-label-lg text-primary font-bold">Aria - Estilista Personal VivaModa</span>
+</div>
+</div>
+<div class="flex flex-col gap-1">
+<label class="font-label-sm text-label-sm text-on-surface-variant">Prefijo de Prompt de Sistema</label>
+<div class="p-space-xs bg-surface-container-low rounded-xl font-label-sm text-label-sm text-on-surface truncate">
+                  "Actúa como una personal shopper cosmopolita, empática y vanguardista..."
+                </div>
+</div>
+</div>
+<!-- Tone Tone Slider -->
+<div class="flex flex-col gap-space-xs mt-space-xs p-space-sm bg-surface-container-low rounded-xl">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface">Tono de Voz Dinámico</span>
+<span class="font-label-md text-label-md text-primary font-bold" id="tone-indicator">Chic &amp; Vibrante</span>
+</div>
+<input class="w-full h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" id="tone-slider" max="4" min="1" type="range" value="2"/>
+<div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant px-1 pt-1">
+<span class="cursor-pointer hover:text-on-surface" onclick="setTone(1)">Profesional</span>
+<span class="cursor-pointer hover:text-on-surface font-bold text-primary" onclick="setTone(2)">Chic / Vibrante</span>
+<span class="cursor-pointer hover:text-on-surface" onclick="setTone(3)">Casual &amp; Cercano</span>
+<span class="cursor-pointer hover:text-on-surface" onclick="setTone(4)">Conciso / Directo</span>
+</div>
+</div>
+<!-- Active Operational Capabilities -->
+<div class="flex flex-col gap-space-xs mt-space-xs">
+<span class="font-label-md text-label-md text-on-surface">Módulos Operativos Activos</span>
+<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-xs">
+<label class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-xl">styler</span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Recomendador de Outfits</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Genera looks completos 3-piezas</span>
+</div>
+</div>
+<input checked="" class="w-5 h-5 rounded-md text-primary accent-primary cursor-pointer" type="checkbox"/>
+</label>
+<label class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-xl">straighten</span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Soporte de Tallas</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Inferencia según altura/peso</span>
+</div>
+</div>
+<input checked="" class="w-5 h-5 rounded-md text-primary accent-primary cursor-pointer" type="checkbox"/>
+</label>
+<label class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-emerald-600 text-xl">local_shipping</span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Rastreo de Envíos</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Integración API Courier Viva</span>
+</div>
+</div>
+<input checked="" class="w-5 h-5 rounded-md text-primary accent-primary cursor-pointer" type="checkbox"/>
+</label>
+<label class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-tertiary-container text-xl">shopping_cart_checkout</span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface">Venta Cruzada Inteligente</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Upsell complementario (+35% AOV)</span>
+</div>
+</div>
+<input checked="" class="w-5 h-5 rounded-md text-primary accent-primary cursor-pointer" type="checkbox"/>
+</label>
+</div>
+</div>
+</div>
+<!-- Section 2: Catalog Knowledge Base & Inventory Rules -->
+<div class="rounded-2xl bg-surface-container-lowest p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary text-2xl">inventory_2</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Base de Conocimiento y Reglas de Negocio</h2>
+</div>
+<span class="flex items-center gap-1 font-label-sm text-label-sm text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
+<span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> Live Sync
+              </span>
+</div>
+<!-- Categories Sync Monitor -->
+<div class="grid grid-cols-2 sm:grid-cols-3 gap-space-xs text-center">
+<div class="p-space-sm bg-surface-container-low rounded-xl flex flex-col items-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Damas</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold"><span id="ia-conteo-damas">8.420</span></span>
+<span class="font-label-sm text-label-sm text-emerald-600">100% Indexado</span>
+</div>
+<div class="p-space-sm bg-surface-container-low rounded-xl flex flex-col items-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Caballeros</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">4.190</span>
+<span class="font-label-sm text-label-sm text-emerald-600">100% Indexado</span>
+</div>
+<div class="p-space-sm bg-surface-container-low rounded-xl flex flex-col items-center">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Niños &amp; Bebés</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold">2.210</span>
+<span class="font-label-sm text-label-sm text-emerald-600">100% Indexado</span>
+</div>
+</div>
+<!-- Heuristic Switches & Business Rules -->
+<div class="flex flex-col gap-space-sm pt-space-xs">
+<!-- Switch: Auto drop soldout -->
+<div class="flex items-center justify-between p-space-sm bg-surface-container-low rounded-xl">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-on-surface-variant">remove_shopping_cart</span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Auto-descarte de productos agotados</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">El agente nunca sugerirá prendas con inventario omnicanal en 0</span>
+</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+<!-- Rule 1: Warehouse Priority -->
+<div class="flex items-center justify-between p-space-sm bg-surface-container-low rounded-xl">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary">warehouse</span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Priorizar Stock Excedente (&gt;20 u.)</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Aumenta en un +40% el peso de recomendación para acelerar rotación</span>
+</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+<!-- Rule 2: Margin booster -->
+<div class="flex items-center justify-between p-space-sm bg-surface-container-low rounded-xl">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-primary">percent</span>
+<div class="flex flex-col">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Accesorios con Margen Neto &gt; 40%</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Insertar como complemento de remate en cada look generado</span>
+</div>
+</div>
+<label class="relative inline-flex items-center cursor-pointer">
+<input checked="" class="sr-only peer" type="checkbox"/>
+<div class="w-11 h-6 bg-surface-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
+</label>
+</div>
+</div>
+<!-- Custom Context Knowledge Ingestion -->
+<div class="flex flex-col gap-space-xs mt-space-xs">
+<span class="font-label-md text-label-md text-on-surface">Instrucción Temporal / Colección Activa</span>
+<div class="flex gap-space-xs">
+<input id="ia-instruccion" class="flex-1 px-space-sm py-2 bg-surface-container-low rounded-xl font-body-sm text-body-sm text-on-surface focus:outline-none" type="text" value="Colección 'Gala de Primavera': Enfatizar tonalidades magenta, seda y vestidos midi sin hombro."/>
+<button id="ia-guardar-instruccion" class="px-space-md py-2 bg-secondary text-on-secondary rounded-xl font-label-md text-label-md hover:bg-secondary-container transition-all">Guardar</button>
+</div>
+</div>
+</div>
+<!-- Section 4: Performance & Conversion Analytics -->
+<div class="rounded-2xl bg-surface-container-lowest p-space-lg shadow-sm flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-xs">
+<span class="material-symbols-outlined text-secondary text-2xl">insights</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Métricas de Rendimiento IA</h2>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Últimos 30 días</span>
+</div>
+<!-- 4 Grid Stat Counters -->
+<div class="grid grid-cols-2 gap-space-sm">
+<!-- Metric 1 -->
+<div class="p-space-sm rounded-xl bg-surface-container-low flex flex-col">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="font-label-sm text-label-sm">Conv. Asistida</span>
+<span class="material-symbols-outlined text-emerald-600 text-sm">trending_up</span>
+</div>
+<span id="ia-llamadas" class="font-headline-lg text-headline-lg text-primary mt-1">+24.8%</span>
+<span class="font-label-sm text-label-sm text-emerald-600 font-semibold">+3.2% vs mes anterior</span>
+</div>
+<!-- Metric 2 -->
+<div class="p-space-sm rounded-xl bg-surface-container-low flex flex-col">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="font-label-sm text-label-sm">Satisfacción CSAT</span>
+<span class="material-symbols-outlined text-amber-500 text-sm">star</span>
+</div>
+<span id="ia-latencia" class="font-headline-lg text-headline-lg text-on-surface mt-1">4.8 <span class="text-label-lg font-normal text-on-surface-variant">/ 5.0</span></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Basado en 4.290 valoraciones</span>
+</div>
+<!-- Metric 3 -->
+<div class="p-space-sm rounded-xl bg-surface-container-low flex flex-col">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="font-label-sm text-label-sm">Tiempo Respuesta</span>
+<span class="material-symbols-outlined text-secondary text-sm">speed</span>
+</div>
+<span class="font-headline-lg text-headline-lg text-secondary mt-1">0.8s</span>
+<span class="font-label-sm text-label-sm text-emerald-600 font-semibold">100% SLA cumplido</span>
+</div>
+<!-- Metric 4 -->
+<div class="p-space-sm rounded-xl bg-surface-container-low flex flex-col">
+<div class="flex items-center justify-between text-on-surface-variant">
+<span class="font-label-sm text-label-sm">Resolución Bot</span>
+<span class="material-symbols-outlined text-primary text-sm">task_alt</span>
+</div>
+<span class="font-headline-lg text-headline-lg text-on-surface mt-1">89.4%</span>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Sin derivación a humano</span>
+</div>
+</div>
+<!-- FAQ Distribution Breakdown -->
+<div class="flex flex-col gap-space-xs pt-space-xs">
+<span class="font-label-md text-label-md text-on-surface font-semibold">Temas Más Frecuentes en Sesión</span>
+<!-- Topic 1 -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface">Guías y sugerencias de Tallas</span>
+<span class="text-primary font-bold">42%</span>
+</div>
+<div class="w-full bg-surface-container-high h-2 rounded-full overflow-hidden">
+<div class="bg-primary h-full rounded-full" style="width: 42%;"></div>
+</div>
+</div>
+<!-- Topic 2 -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface">Outfits y recomendaciones para eventos</span>
+<span class="text-secondary font-bold">34%</span>
+</div>
+<div class="w-full bg-surface-container-high h-2 rounded-full overflow-hidden">
+<div class="bg-secondary h-full rounded-full" style="width: 34%;"></div>
+</div>
+</div>
+<!-- Topic 3 -->
+<div class="flex flex-col gap-1">
+<div class="flex justify-between font-label-sm text-label-sm">
+<span class="text-on-surface">Tiempos de entrega y tracking de orden</span>
+<span class="text-on-surface font-bold">24%</span>
+</div>
+<div class="w-full bg-surface-container-high h-2 rounded-full overflow-hidden">
+<div class="bg-surface-variant h-full rounded-full" style="width: 24%;"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+</main></div><script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+/* Pestaña IA del panel de administración: métricas, ajustes y conocimiento
+   conectados a /api/admin/ia (requieren rol admin; VM.api envía el token). */
+(function () {
+  var tabs = document.querySelectorAll('.admin-tab[data-tab]');
+  var secciones = { almacen: document.getElementById('tab-almacen'), ia: document.getElementById('tab-ia') };
+  function mostrar(nombre) {
+    tabs.forEach(function (b) {
+      var on = b.dataset.tab === nombre;
+      b.setAttribute('aria-selected', on);
+      b.classList.toggle('border-primary', on);
+      b.classList.toggle('text-primary', on);
+      b.classList.toggle('border-transparent', !on);
+      b.classList.toggle('text-on-surface-variant', !on);
+    });
+    Object.keys(secciones).forEach(function (k) { secciones[k].classList.toggle('hidden', k !== nombre); });
+    if (nombre === 'ia') cargarIA();
+  }
+  tabs.forEach(function (b) { b.addEventListener('click', function () { mostrar(b.dataset.tab); }); });
+
+  function txt(id, v) { var el = document.getElementById(id); if (el) el.textContent = v; }
+  function fmtPct(n) { return (n >= 0 ? '+' : '') + Number(n).toFixed(1) + '%'; }
+
+  async function cargarMetricas() {
+    try {
+      var m = await VM.api('/admin/ia/metricas?dias=30');
+      txt('ia-llamadas', Number(m.llamadas || 0).toLocaleString('es'));
+      txt('ia-latencia', (m.latencia_media || 0) + ' ms');
+      txt('ia-errores', Number(m.errores || 0).toLocaleString('es'));
+      txt('ia-coste', '$' + Number(m.coste || 0).toFixed(2));
+    } catch (e) { txt('ia-metricas-estado', 'No se pudieron cargar las métricas: ' + e.message); }
+  }
+
+  async function cargarAjustes() {
+    try {
+      var r = await VM.api('/admin/ia/ajustes');
+      var a = r.ajustes || {};
+      var sel = document.getElementById('ia-proveedor');
+      if (sel && a.llm_provider !== undefined) sel.value = a.llm_provider || '';
+      var t = document.getElementById('ia-temperatura');
+      if (t && a.temperature !== undefined) { t.value = a.temperature; txt("ia-temperatura-val2", Number(a.temperature).toFixed(2)); }
+      var mod = document.getElementById('ia-modelo');
+      if (mod && a.llm_model !== undefined) mod.value = a.llm_model || '';
+      txt('ia-en-vigor', r.en_vigor && r.en_vigor.modelo ? 'En vigor: ' + r.en_vigor.modelo : 'Motor local');
+    } catch (e) { txt('ia-ajustes-estado', 'No se pudieron cargar los ajustes: ' + e.message); }
+  }
+
+  async function guardarAjustes() {
+    var cambios = {
+      llm_provider: (document.getElementById('ia-proveedor') || {}).value || '',
+      llm_model: (document.getElementById('ia-modelo') || {}).value || '',
+      temperature: Number((document.getElementById('ia-temperatura') || {}).value || 0.7)
+    };
+    try {
+      await VM.api('/admin/ia/ajustes', { method: 'PUT', body: cambios });
+      txt('ia-ajustes-estado', 'Ajustes guardados.');
+      cargarAjustes();
+    } catch (e) { txt('ia-ajustes-estado', 'Error al guardar: ' + e.message); }
+  }
+
+  var conocimiento = [];
+  async function cargarConocimiento() {
+    try {
+      var r = await VM.api('/admin/ia/conocimiento');
+      conocimiento = r.items || [];
+      var conteo = {};
+      conocimiento.forEach(function (i) { if (i.active) conteo[i.category] = (conteo[i.category] || 0) + 1; });
+      txt('ia-conteo-damas', conteo.producto || 0);
+      txt('ia-conteo-total', conocimiento.length);
+    } catch (e) { txt('ia-conocimiento-estado', 'No se pudo cargar el conocimiento: ' + e.message); }
+  }
+
+  async function guardarInstruccion() {
+    var texto = (document.getElementById('ia-instruccion') || {}).value || '';
+    if (!texto.trim()) return;
+    try {
+      await VM.api('/admin/ia/conocimiento', { method: 'POST', body: { category: 'operacion', title: 'Instrucción temporal', content: texto, active: true, priority: 10 } });
+      txt('ia-conocimiento-estado', 'Instrucción guardada.');
+      cargarConocimiento();
+    } catch (e) { txt('ia-conocimiento-estado', 'Error: ' + e.message); }
+  }
+
+  function cargarIA() { cargarMetricas(); cargarAjustes(); cargarConocimiento(); }
+
+  var guardarIA = document.getElementById('ia-guardar-instruccion');
+  if (guardarIA) guardarIA.addEventListener('click', guardarInstruccion);
+  var guardarAj = document.getElementById('ia-guardar-ajustes');
+  if (guardarAj) guardarAj.addEventListener('click', guardarAjustes);
+  var temp = document.getElementById('ia-temperatura');
+  if (temp) temp.addEventListener('input', function () { txt("ia-temperatura-val2", Number(temp.value).toFixed(2)); });
+})();
+</script>
+
 <script src="/js/pages/admin-demanda.js"></script>
 </body></html>

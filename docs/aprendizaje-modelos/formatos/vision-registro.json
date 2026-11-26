@@ -1,0 +1,16 @@
+{
+  "_nota": "Plantilla de un registro de entrenamiento visual. El vector real tiene 512 dimensiones; aquí se muestran solo las 8 primeras para que el archivo sea legible.",
+  "sku": "VM-ACC-EXT139",
+  "name": "Guante de Béisbol",
+  "imagen": "backend/ai/datos/imagenes/VM-ACC-EXT139.jpg",
+  "dimension": 512,
+  "vector": [0.0142, -0.0871, 0.2033, 0.0004, -0.1165, 0.0448, 0.0917, -0.0221],
+  "etiquetas": {
+    "tipo": "accesorio",
+    "genero": "unisex",
+    "color": "marron"
+  },
+  "origen_etiqueta": "product_ai_attrs + products.gender",
+  "verificado_por": "humano",
+  "fecha": "2026-11-20"
+}

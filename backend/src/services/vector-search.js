@@ -46,7 +46,11 @@ export async function estadoEmbeddings() {
     const res = await fetch(`${config.embedServiceUrl}/health`, { signal: AbortSignal.timeout(4000) });
     if (!res.ok) return { ok: false, reason: `HTTP ${res.status}` };
     const j = await res.json();
-    return { ok: Boolean(j.ok), model: j.model, dim: j.dim, device: j.device };
+    return {
+      ok: Boolean(j.ok), model: j.model, dim: j.dim, device: j.device,
+      // 'base' o el nombre del checkpoint de fine-tuning activo.
+      textWeights: j.text_weights || 'base',
+    };
   } catch (err) {
     return { ok: false, reason: `sidecar no disponible en ${config.embedServiceUrl}: ${err.message}` };
   }

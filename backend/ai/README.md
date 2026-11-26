@@ -150,6 +150,47 @@ CREATE EXTENSION IF NOT EXISTS vector;
 > que los scripts `npm run db:up` / `db:down` del proyecto no funcionan. El
 > contenedor se levanta con `docker start vivamoda-postgres`.
 
+## Evaluación y fine-tuning
+
+```bash
+npm run ai:embed       # sidecar (necesario para evaluar)
+npm run ai:gold        # regenera las 200 consultas desde product_ai_attrs
+npm run ai:eval:check  # valida la estructura (lo ejecuta el CI, sin base)
+npm run ai:eval        # Recall@10 y MRR contra ai/eval/gold_set.json
+npm run ai:finetune    # ajusta la torre de texto; no se activa solo
+```
+
+- **Gold set**: 200 consultas generadas desde tipo de prenda, color y ocasión
+  de `product_ai_attrs`; 25 tipos y 12 ocasiones. Mide regresiones, no
+  relevancia percibida. Base medida con el sidecar: **Recall@10 90,8 % ·
+  MRR 0,737 · acierto 93,5 %**. El MRR no es comparable con las 9 consultas
+  originales porque el conjunto nuevo cubre todas las categorías.
+- **CI**: `.github/workflows/ci.yml` valida la estructura del gold set y ejecuta
+  7 pruebas de humo contra PostgreSQL con pgvector; la recuperación completa
+  sigue siendo una prueba manual porque necesita el sidecar.
+- **Fine-tuning**: `ai/finetune_text.py` entrena la torre de texto con la torre
+  visual congelada y deja los SKU del gold set fuera. Guarda
+  `ai/models/text-finetuned.pt` y `text-finetuned.json` con el protocolo y las
+  métricas. El sidecar solo lo carga con `EMBED_TEXT_WEIGHTS`; el valor por
+  defecto sigue siendo el modelo base.
+
+  La primera corrida (298 productos, 3 épocas, LR 5e-6) mejoró el MRR de 0,944
+  a 1,000 sin subir el recall; en el espacio mixto de producción el recall baja
+  de 90,4 % a 87,0 %. Es un intercambio, no una mejora gratuita: actívalo solo
+  después de revisar `text-finetuned.json`.
+
+## Recomendador de dos torres (deep learning)
+
+El ranking personalizado tiene su propio modelo entrenado en el proyecto:
+`ai/train_two_tower.py` (PyTorch, CPU) y `src/services/recommender.js` (servicio
+y endpoint `GET /api/ai/recommendations`). Detalle, métricas y protocolo en
+[`README-RECOMENDADOR.md`](README-RECOMENDADOR.md).
+
+```bash
+npm run ai:sim-eventos -- --users=29 --sessions=12 --anonimos=400 --force
+npm run ai:twotower
+```
+
 ## Privacidad
 
 - Las imágenes que sube el usuario **no se almacenan**: se vectorizan en memoria,

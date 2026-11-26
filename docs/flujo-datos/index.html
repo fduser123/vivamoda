@@ -1,0 +1,1313 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>El recorrido del dato · VivaModa</title>
+<meta name="description" content="Cómo viaja un dato en VivaModa: el recorrido de una petición (interacción) y el recorrido que entrena a los modelos (aprendizaje), con las tecnologías de cada tramo.">
+<style>
+  /* ---------- sistema ---------- */
+  :root {
+    --papel: #e8ecf1;
+    --papel-alto: #f6f8fa;
+    --tinta: #16202e;
+    --tinta-media: #48596d;
+    --tinta-tenue: #6c7d90;
+    --linea: #c2ccd9;
+    --linea-fuerte: #96a6b8;
+    --hilo: #b3262c;
+    --hilo-suave: #f3dfe0;
+    --senal: #1d6b73;
+    --senal-suave: #dcebed;
+    --sombra: 0 1px 0 rgba(22, 32, 46, .06);
+
+    --display: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --texto: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+    --radio: 2px;
+    --ancho: 1160px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    margin: 0;
+    background-color: var(--papel);
+    background-image:
+      repeating-linear-gradient(to right, rgba(22, 32, 46, .045) 0 1px, transparent 1px 32px),
+      repeating-linear-gradient(to bottom, rgba(22, 32, 46, .045) 0 1px, transparent 1px 32px);
+    color: var(--tinta);
+    font-family: var(--texto);
+    font-size: 17px;
+    line-height: 1.62;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1, h2, h3 { font-family: var(--display); font-weight: 400; letter-spacing: -.012em; margin: 0; }
+  p { margin: 0; max-width: 68ch; }
+  a { color: var(--hilo); text-underline-offset: .18em; text-decoration-thickness: 1px; }
+  a:hover { text-decoration-thickness: 2px; }
+  a:focus-visible, summary:focus-visible, .logo:focus-visible {
+    outline: 2px solid var(--hilo);
+    outline-offset: 3px;
+  }
+
+  code, .mono { font-family: var(--mono); font-size: .86em; letter-spacing: -.01em; }
+  code {
+    background: var(--papel-alto);
+    border: 1px solid var(--linea);
+    border-radius: var(--radio);
+    padding: .08em .34em;
+    white-space: nowrap;
+  }
+
+  .marco { width: min(100% - 2.5rem, var(--ancho)); margin-inline: auto; }
+
+  /* ---------- cabecera ---------- */
+  .cabecera {
+    position: sticky; top: 0; z-index: 20;
+    background: color-mix(in srgb, var(--papel) 88%, transparent);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--linea);
+  }
+  .cabecera .marco {
+    display: flex; align-items: baseline; gap: 1.4rem;
+    padding: .85rem 0;
+    flex-wrap: wrap;
+  }
+  .marca {
+    font-family: var(--display); font-size: 1.06rem; letter-spacing: .01em;
+    display: flex; align-items: baseline; gap: .55rem;
+  }
+  .marca span {
+    font-family: var(--mono); font-size: .66rem; color: var(--tinta-tenue);
+    letter-spacing: .04em;
+  }
+  .cabecera nav { margin-left: auto; display: flex; gap: 1.2rem; flex-wrap: wrap; }
+  .cabecera nav a {
+    color: var(--tinta-media); text-decoration: none; font-size: .88rem;
+    padding-bottom: .1rem; border-bottom: 1px solid transparent;
+  }
+  .cabecera nav a:hover { color: var(--tinta); border-bottom-color: var(--hilo); }
+
+  /* ---------- portada ---------- */
+  .portada { padding: clamp(3rem, 8vw, 5.5rem) 0 0; }
+  .portada .marco { display: grid; gap: 2.6rem; }
+
+  .sello {
+    font-family: var(--mono); font-size: .72rem; color: var(--tinta-tenue);
+    display: flex; align-items: center; gap: .6rem;
+  }
+  .sello::before { content: ""; width: 2.6rem; height: 1px; background: var(--linea-fuerte); }
+
+  .portada h1 {
+    font-size: clamp(2.5rem, 6.4vw, 4.6rem);
+    line-height: 1.02;
+    max-width: 20ch;
+    text-wrap: balance;
+  }
+  .portada .entrada {
+    font-size: clamp(1.02rem, 1.5vw, 1.18rem);
+    color: var(--tinta-media);
+    max-width: 58ch;
+  }
+
+  /* hilo de la portada: tres nodos con cotas */
+  .hilo {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    align-items: center;
+    gap: 0;
+    border-top: 1px solid var(--linea-fuerte);
+    border-bottom: 1px solid var(--linea-fuerte);
+    padding: 1.5rem 0;
+  }
+  .hilo .nodo { padding: 0 .2rem; }
+  .hilo .nodo b {
+    display: block; font-family: var(--mono); font-size: .72rem;
+    color: var(--tinta-tenue); font-weight: 400; margin-bottom: .25rem;
+  }
+  .hilo .nodo p { font-size: .95rem; line-height: 1.4; }
+  .hilo .tramo {
+    height: 1px; background: var(--hilo); position: relative; min-width: 2.4rem;
+  }
+  .hilo .tramo::after {
+    content: ""; position: absolute; right: -1px; top: -3px;
+    border-left: 6px solid var(--hilo);
+    border-block: 3.5px solid transparent;
+  }
+  .hilo .tramo i {
+    position: absolute; top: -1.55rem; left: 50%; transform: translateX(-50%);
+    font-family: var(--mono); font-size: .64rem; font-style: normal;
+    color: var(--hilo); white-space: nowrap;
+  }
+
+  /* ---------- índice ---------- */
+  .indice {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    border-top: 1px solid var(--linea);
+    margin-top: .5rem;
+  }
+  .indice a {
+    display: grid; gap: .2rem;
+    padding: 1.1rem 1.2rem 1.2rem 0;
+    color: inherit; text-decoration: none;
+    border-bottom: 1px solid transparent;
+    transition: background .18s ease, padding-left .18s ease;
+  }
+  .indice a:hover, .indice a:focus-visible {
+    background: var(--papel-alto); padding-left: 1rem;
+    border-bottom-color: var(--linea);
+  }
+  .indice a .clave { font-family: var(--mono); font-size: .68rem; color: var(--hilo); }
+  .indice a .titulo { font-family: var(--display); font-size: 1.16rem; }
+  .indice a .pie { font-size: .84rem; color: var(--tinta-tenue); line-height: 1.45; }
+
+  /* ---------- secciones ---------- */
+  section { padding: clamp(3.2rem, 7vw, 5.5rem) 0 0; }
+  .titular {
+    display: grid; gap: .9rem;
+    border-top: 2px solid var(--tinta);
+    padding-top: 1.3rem;
+    margin-bottom: 2.6rem;
+  }
+  .titular h2 { font-size: clamp(1.9rem, 3.6vw, 2.7rem); line-height: 1.1; }
+  .titular .nota {
+    font-family: var(--mono); font-size: .74rem; color: var(--tinta-tenue);
+  }
+  .titular p { color: var(--tinta-media); max-width: 62ch; }
+
+  /* ---------- ruta de interacción ---------- */
+  .ruta { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+  .paso {
+    display: grid;
+    grid-template-columns: 3.4rem minmax(0, 1fr) 15rem;
+    gap: 1.5rem;
+    padding: 1.5rem 0;
+    border-top: 1px solid var(--linea);
+    align-items: start;
+  }
+  .paso:last-child { border-bottom: 1px solid var(--linea); }
+  .paso .num {
+    font-family: var(--mono); font-size: .82rem; color: var(--hilo);
+    padding-top: .15rem;
+  }
+  .paso h3 { font-size: 1.28rem; margin-bottom: .35rem; }
+  .paso p { font-size: .97rem; color: var(--tinta-media); }
+  .paso .ficha {
+    font-family: var(--mono); font-size: .74rem; color: var(--tinta-tenue);
+    display: grid; gap: .3rem; padding-top: .2rem;
+  }
+  .paso .ficha span { display: block; }
+  .paso .ficha b { color: var(--tinta-media); font-weight: 400; }
+
+  .tec { display: flex; flex-wrap: wrap; gap: .35rem; margin-top: .8rem; list-style: none; padding: 0; }
+  .tec li {
+    font-family: var(--mono); font-size: .68rem; letter-spacing: .01em;
+    color: var(--tinta-media);
+    border: 1px solid var(--linea);
+    background: var(--papel-alto);
+    border-radius: var(--radio);
+    padding: .12rem .42rem;
+  }
+
+  /* ---------- ramas de IA ---------- */
+  .ramas {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(255px, 1fr));
+    gap: 0;
+    border-top: 1px solid var(--tinta);
+    margin-top: 2.4rem;
+  }
+  .rama {
+    padding: 1.4rem 1.5rem 1.5rem 0;
+    border-bottom: 1px solid var(--linea);
+  }
+  .rama + .rama { border-left: 1px solid var(--linea); padding-left: 1.5rem; }
+  .rama h3 { font-size: 1.1rem; margin-bottom: .4rem; }
+  .rama p { font-size: .9rem; color: var(--tinta-media); }
+  .rama .dato {
+    display: block; margin-top: .7rem;
+    font-family: var(--mono); font-size: .72rem; color: var(--senal);
+  }
+
+  /* ---------- etapas de aprendizaje ---------- */
+  .etapas { display: grid; gap: 0; counter-reset: etapa; }
+  .etapa {
+    border-top: 1px solid var(--linea);
+    padding: 1.35rem 0 1.45rem;
+  }
+  .etapa:last-child { border-bottom: 1px solid var(--linea); }
+  .etapa summary {
+    cursor: pointer; list-style: none;
+    display: grid; grid-template-columns: 3.4rem minmax(0, 1fr) auto;
+    gap: 1.5rem; align-items: baseline;
+  }
+  .etapa summary::-webkit-details-marker { display: none; }
+  .etapa summary .num { font-family: var(--mono); font-size: .82rem; color: var(--senal); }
+  .etapa summary h3 { font-size: 1.24rem; }
+  .etapa summary .abrir {
+    font-family: var(--mono); font-size: .68rem; color: var(--tinta-tenue);
+    border: 1px solid var(--linea); border-radius: var(--radio);
+    padding: .1rem .4rem; white-space: nowrap;
+  }
+  .etapa[open] summary .abrir { color: var(--papel-alto); background: var(--senal); border-color: var(--senal); }
+  .etapa[open] summary .abrir::after { content: "cerrar"; }
+  .etapa summary .abrir::after { content: "ver detalle"; }
+  .etapa summary .abrir { font-size: 0; }
+  .etapa summary .abrir::after { font-size: .68rem; }
+  .etapa .cuerpo {
+    display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 2.5rem; padding: .9rem 0 0 4.9rem;
+  }
+  .etapa .cuerpo p { font-size: .94rem; color: var(--tinta-media); }
+  .etapa dl { margin: 0; display: grid; gap: .55rem; }
+  .etapa dt {
+    font-family: var(--mono); font-size: .68rem; color: var(--tinta-tenue);
+  }
+  .etapa dd {
+    margin: 0 0 .3rem; font-size: .9rem; color: var(--tinta);
+    padding-bottom: .3rem; border-bottom: 1px dotted var(--linea);
+  }
+
+  /* ---------- cruce ---------- */
+  .tabla-marco { overflow-x: auto; border-top: 1px solid var(--tinta); }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; min-width: 620px; }
+  caption {
+    text-align: left; font-family: var(--mono); font-size: .72rem;
+    color: var(--tinta-tenue); padding: .7rem 0;
+  }
+  th, td { text-align: left; padding: .8rem .9rem .8rem 0; border-bottom: 1px solid var(--linea); vertical-align: top; }
+  th {
+    font-family: var(--mono); font-size: .7rem; font-weight: 400;
+    color: var(--tinta-tenue); letter-spacing: .02em;
+    border-bottom-color: var(--linea-fuerte);
+  }
+  td code { white-space: normal; }
+  tbody tr:hover { background: var(--papel-alto); }
+  .flecha { color: var(--linea-fuerte); padding-inline: .55rem; }
+
+  /* ---------- logos ---------- */
+  .grupo { margin-top: 2.2rem; }
+  .grupo > h3 {
+    font-size: .95rem; font-family: var(--mono); color: var(--tinta-media);
+    border-bottom: 1px solid var(--linea-fuerte); padding-bottom: .45rem;
+    margin-bottom: 1.1rem;
+  }
+  .logos {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+    gap: 1px; background: var(--linea);
+    border: 1px solid var(--linea);
+  }
+  .logo {
+    background: var(--papel-alto);
+    padding: 1.1rem .9rem 1rem;
+    display: grid; gap: .55rem; align-content: start;
+    min-height: 8.4rem;
+  }
+  .logo img { width: 30px; height: 30px; object-fit: contain; }
+  .logo .iniciales {
+    display: none; width: 30px; height: 30px; place-items: center;
+    font-family: var(--mono); font-size: .72rem;
+    background: var(--tinta); color: var(--papel-alto);
+    border-radius: var(--radio);
+  }
+  .logo.sin-logo img { display: none; }
+  .logo.sin-logo .iniciales { display: grid; }
+  .logo b { font-weight: 400; font-size: .88rem; line-height: 1.25; }
+  .logo small { font-family: var(--mono); font-size: .66rem; color: var(--tinta-tenue); line-height: 1.4; }
+
+  /* ---------- cierre ---------- */
+  .cierre {
+    margin-top: clamp(3rem, 7vw, 5rem);
+    border-top: 2px solid var(--tinta);
+    padding: 1.6rem 0 3.5rem;
+    display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 3rem;
+  }
+  .cierre h2 { font-size: 1.5rem; margin-bottom: .6rem; }
+  .cierre p { font-size: .94rem; color: var(--tinta-media); }
+  .cierre ul { margin: 0; padding-left: 1.1rem; font-size: .9rem; color: var(--tinta-media); }
+  .cierre li { margin-bottom: .35rem; }
+
+  /* ---------- pestañas ---------- */
+  .pestanas {
+    display: flex; gap: .15rem; flex-wrap: wrap;
+    margin-top: 2.4rem;
+    border-bottom: 1px solid var(--linea-fuerte);
+  }
+  .pestanas button {
+    appearance: none; background: none; border: 0;
+    border-bottom: 2px solid transparent; margin-bottom: -1px;
+    font: inherit; font-size: .92rem; color: var(--tinta-tenue);
+    padding: .7rem .95rem; cursor: pointer;
+    border-radius: var(--radio) var(--radio) 0 0;
+  }
+  .pestanas button:hover { color: var(--tinta); background: var(--papel-alto); }
+  .pestanas button[aria-selected="true"] { color: var(--tinta); border-bottom-color: var(--hilo); }
+  .panel:focus-visible { outline: 2px solid var(--hilo); outline-offset: 4px; }
+  /* la cabecera es fija: deja respiro al desplazarse a una sección o pestaña */
+  section[id], #panel-detalle, .pestanas button { scroll-margin-top: 4.5rem; }
+  .indice-marco { padding-top: 2.2rem; }
+
+  /* ---------- escena animada ---------- */
+  .escena { padding-top: clamp(1.8rem, 4vw, 2.8rem); }
+  .escena-cabecera { display: grid; gap: .7rem; margin-bottom: 1.7rem; }
+  .escena-cabecera h2 { font-size: clamp(1.7rem, 3.4vw, 2.4rem); line-height: 1.12; }
+  .escena-cabecera p { color: var(--tinta-media); font-size: .97rem; }
+
+  .conmutador { display: flex; gap: .4rem; flex-wrap: wrap; margin-bottom: 2.6rem; }
+  .conmutador button {
+    appearance: none; font: inherit; font-size: .84rem; cursor: pointer;
+    color: var(--tinta-media); background: var(--papel-alto);
+    border: 1px solid var(--linea); border-radius: 999px;
+    padding: .36rem .95rem;
+    transition: background .18s ease, color .18s ease, border-color .18s ease;
+  }
+  .conmutador button:hover { border-color: var(--linea-fuerte); color: var(--tinta); }
+  .conmutador button[aria-pressed="true"] {
+    background: var(--tinta); border-color: var(--tinta); color: var(--papel-alto);
+  }
+
+  .pista { position: relative; padding: 0 0 .4rem; }
+  .riel {
+    position: absolute; top: 6px; left: 0; right: 0; height: 2px;
+    background: var(--linea);
+  }
+  .avance {
+    position: absolute; inset: 0 auto 0 0; width: 10%;
+    background: var(--hilo);
+    transition: width .7s cubic-bezier(.4, 0, .2, 1);
+  }
+  .estaciones {
+    position: relative; margin: 0; padding: 0; list-style: none;
+    display: grid; grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .estaciones li {
+    position: relative; display: grid; gap: .5rem; justify-items: center;
+    padding-top: 2.2rem; text-align: center;
+  }
+  .estaciones li .punto {
+    position: absolute; top: 0; left: 50%; margin-left: -6px;
+    width: 12px; height: 12px; border-radius: 50%;
+    background: var(--papel); border: 2px solid var(--linea-fuerte);
+    transition: background .3s ease, border-color .3s ease, transform .3s ease;
+  }
+  .estaciones li.hecha .punto { background: var(--hilo); border-color: var(--hilo); }
+  .estaciones li.activa .punto { border-color: var(--hilo); transform: scale(1.3); }
+  .estaciones li small {
+    font-family: var(--mono); font-size: .67rem; line-height: 1.35;
+    color: var(--tinta-tenue);
+  }
+  .estaciones li.activa small { color: var(--tinta); }
+  .token {
+    position: absolute; top: 0; left: 10%; margin-left: -7px;
+    width: 14px; height: 14px; border-radius: 50%;
+    background: var(--hilo);
+    box-shadow: 0 0 0 4px var(--hilo-suave);
+    transition: left .7s cubic-bezier(.4, 0, .2, 1);
+  }
+
+  .guion {
+    display: grid; gap: .5rem; align-content: start;
+    min-height: 9.2rem; margin-top: 1.6rem;
+    border-top: 1px solid var(--linea); padding-top: 1.5rem;
+  }
+  .guion-num { font-family: var(--mono); font-size: .7rem; color: var(--hilo); }
+  .guion h3 { font-size: clamp(1.25rem, 2.6vw, 1.65rem); line-height: 1.2; }
+  .guion p { color: var(--tinta-media); font-size: .97rem; max-width: 60ch; }
+  .guion.entra-cambio > * { animation: sube .34s cubic-bezier(.22, .61, .36, 1) both; }
+  .guion.entra-cambio > *:nth-child(2) { animation-delay: .05s; }
+  .guion.entra-cambio > *:nth-child(3) { animation-delay: .1s; }
+  @keyframes sube {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+
+  .mandos { display: flex; gap: .5rem; flex-wrap: wrap; margin-top: 1.5rem; }
+  .mandos button {
+    appearance: none; font: inherit; font-size: .86rem; cursor: pointer;
+    background: var(--papel-alto); color: var(--tinta);
+    border: 1px solid var(--linea-fuerte); border-radius: var(--radio);
+    padding: .45rem 1rem;
+  }
+  .mandos button:hover { background: var(--tinta); color: var(--papel-alto); border-color: var(--tinta); }
+  .mandos button[aria-pressed="true"] { background: var(--hilo-suave); border-color: var(--hilo); color: var(--hilo); }
+
+  /* ---------- movimiento ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    .entra { animation: entra .55s cubic-bezier(.22, .61, .36, 1) both; }
+    .entra:nth-child(2) { animation-delay: .08s; }
+    .entra:nth-child(3) { animation-delay: .16s; }
+  }
+  @keyframes entra {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    * { animation: none !important; transition: none !important; }
+  }
+
+  /* ---------- responsive ---------- */
+  @media (max-width: 900px) {
+    .paso { grid-template-columns: 2.4rem minmax(0, 1fr); }
+    .paso .ficha { grid-column: 2; padding-top: .5rem; }
+    .etapa .cuerpo { grid-template-columns: 1fr; gap: 1.2rem; padding-left: 2.4rem; }
+    .etapa summary { grid-template-columns: 2.4rem minmax(0, 1fr) auto; gap: .9rem; }
+    .cierre { grid-template-columns: 1fr; gap: 1.6rem; }
+    .hilo { grid-template-columns: 1fr; gap: 1.1rem; }
+    .hilo .tramo { width: 1px; height: 1.4rem; min-width: 0; justify-self: start; margin-left: 2px; }
+    .hilo .tramo::after { right: -3px; top: auto; bottom: -1px; border-left: 3.5px solid transparent; border-right: 3.5px solid transparent; border-top: none; border-bottom: 6px solid var(--hilo); }
+    .hilo .tramo i { top: -1.4rem; left: .9rem; transform: none; }
+  }
+  @media (max-width: 560px) {
+    body { font-size: 16px; }
+    .rama + .rama { border-left: 0; padding-left: 0; }
+    .cabecera nav { gap: .9rem; font-size: .82rem; }
+  }
+</style>
+</head>
+<body>
+
+<header class="cabecera">
+  <div class="marco">
+    <span class="marca">VivaModa <span>documento de arquitectura</span></span>
+    <nav aria-label="Secciones">
+      <a href="#interaccion">Interacción</a>
+      <a href="#aprendizaje">Aprendizaje</a>
+      <a href="#cruce">Cruce</a>
+      <a href="#tecnologias">Tecnologías</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+
+  <!-- ============ PORTADA ============ -->
+  <section class="portada" aria-labelledby="titulo">
+    <div class="marco">
+      <p class="sello entra">Un dato, dos recorridos</p>
+      <h1 id="titulo" class="entra">Cómo viaja un dato en VivaModa</h1>
+      <p class="entrada entra">
+        La misma información —un catálogo, una sesión, una venta— se mueve por dos caminos
+        distintos. Uno ocurre mientras alguien usa la tienda y debe responder en segundos.
+        El otro ocurre de noche, sin nadie mirando, y tarda minutos porque está enseñando a
+        los modelos. Esta página sigue los dos, tramo por tramo.
+      </p>
+
+      <div class="hilo entra" role="img" aria-label="El catálogo alimenta a los modelos, que a su vez responden a la tienda">
+        <div class="nodo">
+          <b>origen</b>
+          <p>Catálogo, sesiones y ventas en PostgreSQL</p>
+        </div>
+        <div class="tramo"><i>entrena</i></div>
+        <div class="nodo">
+          <b>modelo</b>
+          <p>Vectores, atributos y adaptadores LoRA</p>
+        </div>
+        <div class="tramo"><i>consulta</i></div>
+        <div class="nodo">
+          <b>uso</b>
+          <p>Chat, búsqueda visual y probador en la tienda</p>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============ PESTAÑAS ============ -->
+  <div class="marco">
+    <div class="pestanas" role="tablist" aria-label="Cómo quieres ver el recorrido">
+      <button type="button" role="tab" id="tab-animado" aria-controls="panel-animado" aria-selected="true" tabindex="0">Explicación animada</button>
+      <button type="button" role="tab" id="tab-detalle" aria-controls="panel-detalle" aria-selected="false" tabindex="-1">Recorrido detallado</button>
+    </div>
+  </div>
+
+  <!-- ============ PANEL ANIMADO ============ -->
+  <section id="panel-animado" class="panel" role="tabpanel" aria-labelledby="tab-animado" tabindex="0">
+    <div class="marco escena">
+      <div class="escena-cabecera">
+        <p class="nota">versión corta · cinco pasos</p>
+        <h2>El mismo camino, en cinco pasos</h2>
+        <p>Elige un recorrido y deja que avance solo: cada paso se queda en pantalla el tiempo justo para leerlo. Puedes pausarlo, volver atrás o saltar.</p>
+      </div>
+
+      <div class="conmutador" role="group" aria-label="Elige el recorrido">
+        <button type="button" data-flujo="interaccion" aria-pressed="true">Cuando alguien usa la tienda</button>
+        <button type="button" data-flujo="aprendizaje" aria-pressed="false">Cuando el sistema aprende</button>
+      </div>
+
+      <div class="pista">
+        <div class="riel" aria-hidden="true"><span class="avance" id="avance"></span></div>
+        <ol class="estaciones" id="estaciones" aria-hidden="true"></ol>
+        <span class="token" id="token" aria-hidden="true"></span>
+      </div>
+
+      <div class="guion" id="guion" aria-live="polite">
+        <p class="guion-num" id="guionNum">1 de 5</p>
+        <h3 id="guionTitulo"></h3>
+        <p id="guionTexto"></p>
+      </div>
+
+      <div class="mandos">
+        <button type="button" id="atras">Atrás</button>
+        <button type="button" id="pausa" aria-pressed="false">Pausar</button>
+        <button type="button" id="siguiente">Siguiente</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ PANEL DETALLE ============ -->
+  <div id="panel-detalle" class="panel" role="tabpanel" aria-labelledby="tab-detalle" hidden>
+    <div class="marco indice-marco">
+      <nav class="indice" aria-label="Contenido del recorrido">
+        <a href="#interaccion">
+          <span class="clave">1 · interacción</span>
+          <span class="titulo">La petición que responde</span>
+          <span class="pie">Seis saltos entre el navegador y la base de datos, con las ramas de IA.</span>
+        </a>
+        <a href="#aprendizaje">
+          <span class="clave">2 · aprendizaje</span>
+          <span class="titulo">El dato que enseña</span>
+          <span class="pie">De la captura a la publicación: cinco etapas que producen los modelos.</span>
+        </a>
+        <a href="#cruce">
+          <span class="clave">3 · cruce</span>
+          <span class="titulo">Dónde se encuentran</span>
+          <span class="pie">Los artefactos que un flujo escribe y el otro lee.</span>
+        </a>
+        <a href="#tecnologias">
+          <span class="clave">4 · stack</span>
+          <span class="titulo">Con qué está hecho</span>
+          <span class="pie">Cada pieza del recorrido y su función concreta.</span>
+        </a>
+      </nav>
+    </div>
+
+  <!-- ============ INTERACCIÓN ============ -->
+  <section id="interaccion" aria-labelledby="t-interaccion">
+    <div class="marco">
+      <div class="titular">
+        <p class="nota">flujo 1 · se ejecuta en cada clic</p>
+        <h2 id="t-interaccion">La petición que responde</h2>
+        <p>
+          Todo empieza con un <code>fetch</code> del navegador y termina con un JSON.
+          El servidor no guarda sesión: viaja un JWT firmado y el estado vive en
+          <code>localStorage</code>. En medio hay seis tramos, y cada uno puede rechazar
+          la petición antes de llegar al siguiente.
+        </p>
+      </div>
+
+      <ol class="ruta">
+        <li class="paso">
+          <span class="num">01</span>
+          <div>
+            <h3>Navegador</h3>
+            <p>
+              Los mockups HTML se sirven tal cual, sin compilación. <code>common.js</code>
+              inyecta cabecera, carrito y guards; cada página añade su propio script. El token
+              y el contador del carrito se leen de <code>localStorage</code> antes de pintar
+              nada, para que la interfaz no parpadee.
+            </p>
+            <ul class="tec">
+              <li>HTML</li><li>Tailwind CDN</li><li>JavaScript</li><li>three.js r128</li><li>MediaPipe</li>
+            </ul>
+          </div>
+          <div class="ficha">
+            <span><b>entra</b> clic / ruta</span>
+            <span><b>sale</b> HTTP + JSON</span>
+            <span><b>guarda</b> vm_token, vm_cart_guest</span>
+          </div>
+        </li>
+
+        <li class="paso">
+          <span class="num">02</span>
+          <div>
+            <h3>Express</h3>
+            <p>
+              <code>server.js</code> monta CORS, cabeceras de seguridad, un límite de
+              1 MB para el cuerpo JSON y <code>attachUser</code>, que descifra el token si
+              viene y deja la petición pasar aunque no haya sesión. Es autenticación
+              opcional: el catálogo se ve sin cuenta.
+            </p>
+            <ul class="tec">
+              <li>Node.js 20</li><li>Express 4</li><li>Helmet</li><li>CORS</li><li>jsonwebtoken</li>
+            </ul>
+          </div>
+          <div class="ficha">
+            <span><b>entra</b> req con o sin Bearer</span>
+            <span><b>sale</b> req.user</span>
+          </div>
+        </li>
+
+        <li class="paso">
+          <span class="num">03</span>
+          <div>
+            <h3>Ruta y permisos</h3>
+            <p>
+              Cada router declara su nivel: público, <code>client</code>, <code>staff</code>
+              o <code>admin</code>. Los cuerpos se validan con un esquema antes de tocar la
+              base, así que un precio con letras muere aquí y no en una consulta.
+            </p>
+            <ul class="tec">
+              <li>Express Router</li><li>JWT</li><li>Zod</li><li>bcrypt</li>
+            </ul>
+          </div>
+          <div class="ficha">
+            <span><b>entra</b> body sin validar</span>
+            <span><b>sale</b> datos tipados o 400</span>
+          </div>
+        </li>
+
+        <li class="paso">
+          <span class="num">04</span>
+          <div>
+            <h3>Servicio</h3>
+            <p>
+              Aquí vive la lógica: filtrar el catálogo, calcular un descuento, montar el
+              contexto de Aria o pedir una imagen a un proveedor externo. Los servicios son
+              los únicos que hablan con la IA de fuera, y siempre con tiempo límite.
+            </p>
+            <ul class="tec">
+              <li>services/*.js</li><li>DeepSeek</li><li>Cloudflare FLUX</li><li>HF Space</li>
+            </ul>
+          </div>
+          <div class="ficha">
+            <span><b>entra</b> parámetros validados</span>
+            <span><b>sale</b> filas + decisiones</span>
+          </div>
+        </li>
+
+        <li class="paso">
+          <span class="num">05</span>
+          <div>
+            <h3>PostgreSQL</h3>
+            <p>
+              Un pool de diez conexiones y SQL siempre parametrizado
+              (<code>$1…$n</code>), nunca concatenado. Las escrituras que tocan inventario y
+              pedido van dentro de <code>tx()</code>: o se descuenta el stock y se crea la
+              línea, o no pasa nada. El esquema se aplica solo al arrancar.
+            </p>
+            <ul class="tec">
+              <li>PostgreSQL 16</li><li>pgvector</li><li>HNSW</li><li>Docker</li><li>Supabase</li>
+            </ul>
+          </div>
+          <div class="ficha">
+            <span><b>entra</b> consulta con $n</span>
+            <span><b>sale</b> filas / commit</span>
+            <span><b>13 tablas</b></span>
+          </div>
+        </li>
+
+        <li class="paso">
+          <span class="num">06</span>
+          <div>
+            <h3>Respuesta</h3>
+            <p>
+              El JSON vuelve al navegador, que repinta solo la zona afectada —el badge del
+              carrito, una fila del kanban, la tarjeta de un producto—. Si algo falló, el
+              código de estado lo dice y la interfaz explica qué pasó, sin inventarse un
+              mensaje genérico.
+            </p>
+            <ul class="tec">
+              <li>JSON</li><li>fetch</li><li>DOM</li>
+            </ul>
+          </div>
+          <div class="ficha">
+            <span><b>entra</b> filas</span>
+            <span><b>sale</b> 200 · 4xx con motivo</span>
+          </div>
+        </li>
+      </ol>
+
+      <div class="ramas">
+        <article class="rama">
+          <h3>Aria, el asesor</h3>
+          <p>
+            La consulta se convierte en filtros, se buscan veinte prendas por similitud
+            vectorial, un re-ranker deja cinco y solo entonces el modelo de lenguaje escribe.
+            Si cita algo que no estaba en el contexto, la verificación lo marca.
+          </p>
+          <span class="dato">p95 2.890 ms · 0 invenciones en 10 consultas</span>
+        </article>
+        <article class="rama">
+          <h3>Búsqueda visual</h3>
+          <p>
+            La foto se manda en base64, un sidecar en Python la convierte en un vector de
+            512 dimensiones y pgvector devuelve las prendas más cercanas. No hay texto de
+            por medio, así que no hay nada que alucinar.
+          </p>
+          <span class="dato">p95 215 ms · top-3 95,5 %</span>
+        </article>
+        <article class="rama">
+          <h3>Probador virtual</h3>
+          <p>
+            La prenda y la persona se envían a un modelo de difusión que viste la foto.
+            Es la ruta más lenta y la única con proveedor externo en el camino crítico,
+            por eso no bloquea el resto de la página.
+          </p>
+          <span class="dato">FLUX.1-schnell · IDM-VTON</span>
+        </article>
+        <article class="rama">
+          <h3>Lente AR</h3>
+          <p>
+            MediaPipe encuentra 478 puntos de la cara en el propio navegador y three.js
+            coloca el modelo 3D encima. Nada de esto sale del dispositivo: no hay petición,
+            no hay servidor, no hay espera.
+          </p>
+          <span class="dato">0 peticiones · modelo .glb local</span>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ APRENDIZAJE ============ -->
+  <section id="aprendizaje" aria-labelledby="t-aprendizaje">
+    <div class="marco">
+      <div class="titular">
+        <p class="nota">flujo 2 · se ejecuta por lotes</p>
+        <h2 id="t-aprendizaje">El dato que enseña</h2>
+        <p>
+          Antes de que la tienda pueda recomendar algo, alguien tuvo que convertir el
+          catálogo en vectores y el histórico de ventas en ejemplos. Cinco etapas, cada una
+          con su entrada y su salida; si una métrica no mejora, se vuelve a la etapa
+          anterior en lugar de tocar la siguiente.
+        </p>
+      </div>
+
+      <div class="etapas">
+        <details class="etapa" open>
+          <summary>
+            <span class="num">01</span>
+            <h3>Captura</h3>
+            <span class="abrir" aria-hidden="true"></span>
+          </summary>
+          <div class="cuerpo">
+            <p>
+              Se parte del catálogo real y de la actividad que genera la tienda: visitas,
+              añadidos al carrito, pedidos. Como el histórico es corto, se complementa con
+              series sintéticas que reproducen estacionalidad y devoluciones; el simulador
+              deja claro qué es sintético y qué no.
+            </p>
+            <dl>
+              <dt>entra</dt>
+              <dd>353 SKUs activos, imágenes, conversaciones de Aria</dd>
+              <dt>sale</dt>
+              <dd><code>dataset.jsonl</code>, pares de preferencia, eventos de venta</dd>
+              <dt>herramienta</dt>
+              <dd><code>ai:aria:dataset</code> · <code>f4:synthetic</code></dd>
+            </dl>
+          </div>
+        </details>
+
+        <details class="etapa">
+          <summary>
+            <span class="num">02</span>
+            <h3>Preparación</h3>
+            <span class="abrir" aria-hidden="true"></span>
+          </summary>
+          <div class="cuerpo">
+            <p>
+              Cada prenda recibe tres vectores —imagen, texto y la fusión de ambos— para
+              poder medir cuál funciona en cada consulta en vez de suponerlo. Los atributos
+              que el catálogo no tenía (material, largo, cuello, manga, temporada) los
+              extrae un modelo de visión sobre la foto del producto.
+            </p>
+            <dl>
+              <dt>entra</dt>
+              <dd>imágenes y fichas de producto</dd>
+              <dt>sale</dt>
+              <dd>512 dimensiones por prenda + atributos estructurados</dd>
+              <dt>coste</dt>
+              <dd>~16 min de visión · ~1,2 min de embeddings</dd>
+            </dl>
+          </div>
+        </details>
+
+        <details class="etapa">
+          <summary>
+            <span class="num">03</span>
+            <h3>Entrenamiento</h3>
+            <span class="abrir" aria-hidden="true"></span>
+          </summary>
+          <div class="cuerpo">
+            <p>
+              No se entrena un modelo desde cero: se adapta. Un LoRA sobre el modelo de chat
+              de 3B aprende el tono de Aria, y tres cabezas de clasificación sobre los
+              embeddings de FashionCLIP aprenden a reconocer categoría, color y ocasión.
+              El recomendador se entrena aparte, con dos torres que se comparan al final.
+            </p>
+            <dl>
+              <dt>entra</dt>
+              <dd>dataset dividido en <code>train</code> y <code>val</code></dd>
+              <dt>sale</dt>
+              <dd>adaptador LoRA, cabezas de clasificación, modelo exportado a ONNX</dd>
+              <dt>herramienta</dt>
+              <dd><code>ai:finetune</code> · <code>ai:vision</code> · <code>ai:twotower</code></dd>
+            </dl>
+          </div>
+        </details>
+
+        <details class="etapa">
+          <summary>
+            <span class="num">04</span>
+            <h3>Evaluación</h3>
+            <span class="abrir" aria-hidden="true"></span>
+          </summary>
+          <div class="cuerpo">
+            <p>
+              Se mide contra un conjunto de referencia y contra el objetivo de producto, no
+              contra la pérdida de entrenamiento. Además se vigila la deriva: si el catálogo
+              cambia de temporada y los vectores dejan de separar bien, el informe lo dice
+              antes de que lo note un cliente.
+            </p>
+            <dl>
+              <dt>entra</dt>
+              <dd>modelo candidato + gold set</dd>
+              <dt>sale</dt>
+              <dd><code>informe-validacion.json</code> con las cifras reproducibles</dd>
+              <dt>criterio</dt>
+              <dd>grounding 100 % · top-3 ≥ 80 % · chat p95 &lt; 3 s</dd>
+            </dl>
+          </div>
+        </details>
+
+        <details class="etapa">
+          <summary>
+            <span class="num">05</span>
+            <h3>Publicación</h3>
+            <span class="abrir" aria-hidden="true"></span>
+          </summary>
+          <div class="cuerpo">
+            <p>
+              Los vectores se escriben en la misma base que el catálogo, con un índice HNSW
+              para que la búsqueda no recorra las 353 filas una por una. Los modelos quedan
+              en disco y se sirven por HTTP desde el sidecar, de modo que el backend Node no
+              necesita cargarlos ni sabe en qué lenguaje están escritos.
+            </p>
+            <dl>
+              <dt>entra</dt>
+              <dd>modelo aprobado</dd>
+              <dt>sale</dt>
+              <dd>tabla de embeddings lista para <code>/api/ai/*</code></dd>
+              <dt>peso final</dt>
+              <dd>imagen 0,7 · texto 0,3, decidido midiendo</dd>
+            </dl>
+          </div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CRUCE ============ -->
+  <section id="cruce" aria-labelledby="t-cruce">
+    <div class="marco">
+      <div class="titular">
+        <p class="nota">flujo 3 · el punto de encuentro</p>
+        <h2 id="t-cruce">Dónde se encuentran</h2>
+        <p>
+          Los dos recorridos no se tocan: se comunican por artefactos. Uno escribe en un
+          sitio concreto y el otro lee de ahí, casi siempre con horas de diferencia. Ese
+          desfase es la razón por la que el catálogo puede cambiar sin que el chat deje de
+          funcionar.
+        </p>
+      </div>
+
+      <div class="tabla-marco">
+        <table>
+          <caption>Quién escribe cada dato y quién lo consume</caption>
+          <thead>
+            <tr><th scope="col">Artefacto</th><th scope="col">Lo escribe</th><th scope="col">Lo lee</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><code>embeddings</code> (512 d)</td>
+              <td>preparación, por lotes</td>
+              <td>búsqueda visual y Aria, en cada consulta</td>
+            </tr>
+            <tr>
+              <td><code>products.details</code></td>
+              <td>extracción por visión</td>
+              <td>filtros del planner y re-ranker</td>
+            </tr>
+            <tr>
+              <td>adaptador LoRA</td>
+              <td>entrenamiento del chat</td>
+              <td>servidor de inferencia que responde a Aria</td>
+            </tr>
+            <tr>
+              <td><code>sales_events</code></td>
+              <td>POS, tienda web y simulador</td>
+              <td>features del recomendador y del informe de deriva</td>
+            </tr>
+            <tr>
+              <td>modelos <code>.glb</code></td>
+              <td>catálogo 3D exportado</td>
+              <td>three.js en la lente, sin red</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TECNOLOGÍAS ============ -->
+  <section id="tecnologias" aria-labelledby="t-tecnologias">
+    <div class="marco">
+      <div class="titular">
+        <p class="nota">stack · por tramo del recorrido</p>
+        <h2 id="t-tecnologias">Con qué está hecho</h2>
+        <p>
+          Cada tecnología está aquí porque resuelve un tramo concreto del recorrido, no
+          porque esté de moda. Los logotipos se cargan desde un CDN; si no hay red, queda
+          la inicial y el nombre, que es la información que importa.
+        </p>
+      </div>
+
+      <div class="grupo">
+        <h3>Interacción · navegador</h3>
+        <div class="logos">
+          <div class="logo">
+            <img src="https://cdn.simpleicons.org/javascript/16202e" alt="" loading="lazy" onerror="this.parentElement.classList.add('sin-logo')">
+            <span class="iniciales" aria-hidden="true">JS</span>
+            <b>JavaScript</b><small>sin build: scripts servidos tal cual</small>
+          </div>
+          <div class="logo">
+            <img src="https://cdn.simpleicons.org/tailwindcss/16202e" alt="" loading="lazy" onerror="this.parentElement.classList.add('sin-logo')">
+            <span class="iniciales" aria-hidden="true">TW</span>
+            <b>Tailwind CSS</b><small>estilos por CDN en los mockups</small>
+          </div>
+          <div class="logo">
+            <img src="https://cdn.simpleicons.org/threedotjs/16202e" alt="" loading="lazy" onerror="this.parentElement.classList.add('sin-logo')">
+            <span class="iniciales" aria-hidden="true">3</span>
+            <b>three.js r128</b><small>compone los accesorios 3D de la lente</small>
+          </div>
+          <div class="logo">
+            <img src="https://cdn.simpleicons.org/google/16202e" alt="" loading="lazy" onerror="this.parentElement.classList.add('sin-logo')">
+            <span class="iniciales" aria-hidden="true">MP</span>
+            <b>MediaPipe</b><small>de Google · 478 puntos de la cara en el dispositivo</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="grupo">
+        <h3>Servidor y datos</h3>
+        <div class="logos">
+          <div class="logo">
+            <img src="https://cdn.simpleicons.org/nodedotjs/16202e" alt="" loading="lazy" onerror="this.parentElement.classList.add('sin-logo')">
+            <span class="iniciales" aria-hidden="true">N</span>
+            <b>Node.js 20</b><small>ejecuta la API y los trabajos por lotes</small>
+          </div>
+          <div class="logo">
+            <img src="https://cdn.simpleicons.org/express/16202e" alt="" loading="lazy" onerror="this.parentElement.classList.add('sin-logo')">
+            <span class="iniciales" aria-hidden="true">ex</span>
+            <b>Express 4</b><small>rutas, middlewares y servido de páginas</small>
+          </div>
+          <div class="logo">
+            <img src="https://cdn.simpleicons.org/postgresql/16202e" alt="" loading="lazy" onerror="this.parentElement.classList.add('sin-logo')">
+            <span class="iniciales" aria-hidden="true">PG</span>
+            <b>PostgreSQL 16</b><small>13 tablas, transacciones y SQL parametrizado</small>
+          </div>
+          <div class="logo">
+            <img src="https://cdn.simpleicons.org/docker/16202e" alt="" loading="lazy" onerror="this.parentElement.classList.add('sin-logo')">
+            <span class="iniciales" aria-hidden="true">D</span>
+            <b>Docker</b><small>la base de datos local en un contenedor</small>
+          </div>
+          <div class="logo">
+            <img src="https://cdn.simpleicons.org/supabase/16202e" alt="" loading="lazy" onerror="this.parentElement.classList.add('sin-logo')">
+            <span class="iniciales" aria-hidden="true">SB</span>
+            <b>Supabase</b><small>PostgreSQL gestionado en producción</small>
+          </div>
+          <div class="logo">
+            <img src="https://cdn.simpleicons.org/render/16202e" alt="" loading="lazy" onerror="this.parentElement.classList.add('sin-logo')">
+            <span class="iniciales" aria-hidden="true">R</span>
+            <b>Render</b><small>despliegue del backend con health check</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="grupo">
+        <h3>Aprendizaje automático</h3>
+        <div class="logos">
+          <div class="logo">
+            <img src="https://cdn.simpleicons.org/python/16202e" alt="" loading="lazy" onerror="this.parentElement.classList.add('sin-logo')">
+            <span class="iniciales" aria-hidden="true">Py</span>
+            <b>Python</b><small>entrenamiento, visión y sidecar de embeddings</small>
+          </div>
+          <div class="logo">
+            <img src="https://cdn.simpleicons.org/huggingface/16202e" alt="" loading="lazy" onerror="this.parentElement.classList.add('sin-logo')">
+            <span class="iniciales" aria-hidden="true">HF</span>
+            <b>FashionCLIP</b><small>convierte foto y ficha en un vector de 512 d</small>
+          </div>
+          <div class="logo">
+            <img src="https://cdn.simpleicons.org/ollama/16202e" alt="" loading="lazy" onerror="this.parentElement.classList.add('sin-logo')">
+            <span class="iniciales" aria-hidden="true">O</span>
+            <b>Ollama</b><small>sirve el modelo de chat de 3B con el LoRA</small>
+          </div>
+          <div class="logo">
+            <img src="https://cdn.simpleicons.org/onnx/16202e" alt="" loading="lazy" onerror="this.parentElement.classList.add('sin-logo')">
+            <span class="iniciales" aria-hidden="true">OX</span>
+            <b>ONNX</b><small>exporta el modelo para servirlo ligero</small>
+          </div>
+          <div class="logo">
+            <img src="https://cdn.simpleicons.org/blender/16202e" alt="" loading="lazy" onerror="this.parentElement.classList.add('sin-logo')">
+            <span class="iniciales" aria-hidden="true">B</span>
+            <b>Blender</b><small>genera los modelos 3D del catálogo</small>
+          </div>
+          <div class="logo">
+            <img src="https://cdn.simpleicons.org/scikitlearn/16202e" alt="" loading="lazy" onerror="this.parentElement.classList.add('sin-logo')">
+            <span class="iniciales" aria-hidden="true">sk</span>
+            <b>scikit-learn</b><small>features, métricas y línea base</small>
+          </div>
+        </div>
+      </div>
+
+      <div class="grupo">
+        <h3>Modelos externos</h3>
+        <div class="logos">
+          <div class="logo">
+            <img src="https://cdn.simpleicons.org/cloudflare/16202e" alt="" loading="lazy" onerror="this.parentElement.classList.add('sin-logo')">
+            <span class="iniciales" aria-hidden="true">CF</span>
+            <b>Cloudflare AI</b><small>FLUX.1-schnell para probador y generación</small>
+          </div>
+          <div class="logo">
+            <img src="https://cdn.simpleicons.org/deepseek/16202e" alt="" loading="lazy" onerror="this.parentElement.classList.add('sin-logo')">
+            <span class="iniciales" aria-hidden="true">DS</span>
+            <b>DeepSeek</b><small>redacta la respuesta de Aria con el contexto</small>
+          </div>
+          <div class="logo">
+            <img src="https://cdn.simpleicons.org/huggingface/16202e" alt="" loading="lazy" onerror="this.parentElement.classList.add('sin-logo')">
+            <span class="iniciales" aria-hidden="true">SP</span>
+            <b>HF Space</b><small>sidecar HTTP del motor de embeddings</small>
+          </div>
+          <div class="logo sin-logo">
+            <span class="iniciales" aria-hidden="true">DJ</span>
+            <b>DummyJSON</b><small>catálogo externo para ampliar el seed</small>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="marco">
+    <div class="cierre">
+      <div>
+        <h2>Comprobar el recorrido</h2>
+        <p>
+          Todo lo que aparece en esta página se puede reproducir. Las cifras salen de
+          <code>ai/informe-validacion.json</code> y de los informes de fase; los comandos
+          están en el README de <code>backend/ai</code>.
+        </p>
+      </div>
+      <div>
+        <ul>
+          <li><code>npm start</code> — API y tienda en un proceso</li>
+          <li><code>npm run ai:embed</code> — sidecar de vectores</li>
+          <li><code>npm run ai:validar</code> — criterios de aceptación</li>
+          <li><code>npm run ai:attrs</code> — atributos por visión</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  </div><!-- /panel-detalle -->
+
+</main>
+
+<script>
+(() => {
+  /* ---------------- pestañas ---------------- */
+  const tabs = [...document.querySelectorAll('.pestanas [role="tab"]')];
+  const paneles = {
+    'tab-animado': document.getElementById('panel-animado'),
+    'tab-detalle': document.getElementById('panel-detalle')
+  };
+
+  function activar(id, foco) {
+    for (const t of tabs) {
+      const sel = t.id === id;
+      t.setAttribute('aria-selected', String(sel));
+      t.tabIndex = sel ? 0 : -1;
+      paneles[t.id].hidden = !sel;
+      if (sel && foco) t.focus();
+    }
+    detener();
+    if (id === 'tab-animado' && !pausado) arrancar();
+  }
+
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => activar(t.id, false));
+    t.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      const j = (i + (e.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length;
+      activar(tabs[j].id, true);
+    });
+  });
+
+  /* el menú superior apunta a secciones del panel detallado */
+  document.querySelectorAll('.cabecera nav a').forEach((a) => {
+    a.addEventListener('click', () => {
+      if (paneles['tab-detalle'].hidden) activar('tab-detalle', false);
+    });
+  });
+
+  if (location.hash && location.hash !== '#animado') activar('tab-detalle', false);
+
+  /* ---------------- guion de la animación ---------------- */
+  const GUION = {
+    interaccion: {
+      estaciones: ['Pide', 'Viaja', 'Se comprueba', 'Se busca', 'Vuelve'],
+      pasos: [
+        {
+          t: 'Alguien abre la tienda',
+          d: 'Entra al catálogo o pregunta «¿qué me pongo para una boda en la playa?». En este punto no ha pasado nada en el servidor: solo hay una persona mirando una pantalla.'
+        },
+        {
+          t: 'La petición sale del navegador',
+          d: 'Viaja con la sesión firmada que el navegador guarda. Es lo único que identifica a la persona: el servidor no recuerda nada de la visita anterior.'
+        },
+        {
+          t: 'El servidor comprueba el permiso',
+          d: '¿Está identificada? ¿Puede ver esto un cliente o solo un administrador? Si la respuesta es no, el recorrido termina aquí y la consulta ni siquiera llega a la base de datos.'
+        },
+        {
+          t: 'Se busca el dato real',
+          d: 'Una consulta trae productos que existen, con su precio, su talla y el stock de cada tienda. Si toca inventario, va dentro de una transacción: se descuenta todo o no se descuenta nada.'
+        },
+        {
+          t: 'La respuesta vuelve a la pantalla',
+          d: 'El navegador repinta solo la parte que cambió. Tarda milisegundos y lo que aparece es el catálogo de verdad, no una copia guardada en el móvil.'
+        }
+      ]
+    },
+    aprendizaje: {
+      estaciones: ['Se recoge', 'Se ordena', 'Se entrena', 'Se examina', 'Se publica'],
+      pasos: [
+        {
+          t: 'Todo empieza con ejemplos',
+          d: 'Cada visita, cada búsqueda y cada compra dejan un rastro. El catálogo también es un ejemplo: fotos, nombres, precios, categorías. De ahí sale el material con el que se aprende.'
+        },
+        {
+          t: 'Los datos se ordenan',
+          d: 'El rastro se limpia y se convierte en algo que un modelo puede leer: un vector de 512 números por prenda, más atributos como material, largo o temporada.'
+        },
+        {
+          t: 'El modelo se entrena',
+          d: 'Ajusta sus números internos para acertar más en la siguiente pasada. No memoriza el catálogo: aprende el patrón que se repite entre prendas parecidas.'
+        },
+        {
+          t: 'Se examina con casos que no vio',
+          d: 'Se mide con preguntas reservadas, sacadas antes de entrenar. Si solo acierta con lo que ya había visto, no ha aprendido: ha memorizado.'
+        },
+        {
+          t: 'Se publica',
+          d: 'Si mejora lo que había, entra en la tienda: los vectores se guardan junto al catálogo y el chat empieza a usarlos. Si no mejora, se vuelve al paso tres.'
+        }
+      ]
+    }
+  };
+
+  const estaciones = document.getElementById('estaciones');
+  const avance = document.getElementById('avance');
+  const token = document.getElementById('token');
+  const guion = document.getElementById('guion');
+  const guionNum = document.getElementById('guionNum');
+  const guionTitulo = document.getElementById('guionTitulo');
+  const guionTexto = document.getElementById('guionTexto');
+  const btnPausa = document.getElementById('pausa');
+  const botonesFlujo = [...document.querySelectorAll('.conmutador [data-flujo]')];
+  const reducido = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  let flujo = 'interaccion';
+  let paso = 0;
+  let temporizador = null;
+  let pausado = reducido.matches;
+
+  function pintar() {
+    const datos = GUION[flujo];
+    const n = datos.pasos.length;
+
+    estaciones.replaceChildren(...datos.estaciones.map((nombre, i) => {
+      const li = document.createElement('li');
+      if (i < paso) li.className = 'hecha';
+      else if (i === paso) li.className = 'activa';
+      const punto = document.createElement('span');
+      punto.className = 'punto';
+      const etiqueta = document.createElement('small');
+      etiqueta.textContent = nombre;
+      li.append(punto, etiqueta);
+      return li;
+    }));
+
+    const centro = ((paso + 0.5) / n) * 100;
+    token.style.left = centro + '%';
+    avance.style.width = centro + '%';
+
+    guionNum.textContent = (paso + 1) + ' de ' + n;
+    guionTitulo.textContent = datos.pasos[paso].t;
+    guionTexto.textContent = datos.pasos[paso].d;
+    guion.classList.remove('entra-cambio');
+    void guion.offsetWidth;
+    guion.classList.add('entra-cambio');
+  }
+
+  function detener() {
+    if (temporizador) {
+      clearInterval(temporizador);
+      temporizador = null;
+    }
+  }
+
+  function arrancar() {
+    detener();
+    if (pausado || paneles['tab-animado'].hidden) return;
+    temporizador = setInterval(() => avanzar(1, false), 4800);
+  }
+
+  function sincronizarPausa() {
+    btnPausa.setAttribute('aria-pressed', String(pausado));
+    btnPausa.textContent = pausado ? 'Reproducir' : 'Pausar';
+  }
+
+  function avanzar(dir, manual) {
+    const n = GUION[flujo].pasos.length;
+    paso = (paso + dir + n) % n;
+    pintar();
+    if (manual) {
+      pausado = true;
+      sincronizarPausa();
+      detener();
+    }
+  }
+
+  document.getElementById('siguiente').addEventListener('click', () => avanzar(1, true));
+  document.getElementById('atras').addEventListener('click', () => avanzar(-1, true));
+  btnPausa.addEventListener('click', () => {
+    pausado = !pausado;
+    sincronizarPausa();
+    if (pausado) detener();
+    else arrancar();
+  });
+
+  botonesFlujo.forEach((b) => b.addEventListener('click', () => {
+    flujo = b.dataset.flujo;
+    botonesFlujo.forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+    paso = 0;
+    pintar();
+    if (!pausado) arrancar();
+  }));
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) detener();
+    else if (!pausado) arrancar();
+  });
+
+  pintar();
+  sincronizarPausa();
+  if (!pausado) arrancar();
+})();
+</script>
+</body>
+</html>

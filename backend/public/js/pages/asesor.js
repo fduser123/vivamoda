@@ -8,10 +8,14 @@
 // IA que ya tiene el proyecto (VM.aiChat).
 // =====================================================================
 (() => {
-  const { api, esc, fmtUSD, aiChat, modelChipHtml, aiExtrasHtml, aiTypingHtml, toast } = window.VM;
+  const { api, esc, fmtMoney, aiChat, modelChipHtml, aiExtrasHtml, aiTypingHtml, toast } = window.VM;
   const $ = (id) => document.getElementById(id);
 
-  const MODEL_URL = '/models/asesor/asesor-vivamoda.glb';
+  // Servida por Express la ruta es absoluta; abierta desde disco (file://) el
+  // modelo se busca relativo a backend/public para que el visor no quede vacío.
+  const MODEL_URL = location.protocol === 'file:'
+    ? '../../backend/public/models/asesor/asesor-vivamoda.glb'
+    : '/models/asesor/asesor-vivamoda.glb';
   const IDLE = 'Idle_Neutral';
   // Clips que se repiten (locomoción) mientras Nova "actúa"
   const LOOPING = new Set(['Idle', 'Idle_Neutral', 'Idle_Gun', 'Idle_Sword', 'Walk', 'Run', 'Run_Back', 'Run_Left', 'Run_Right', 'Idle_Gun_Pointing']);
@@ -20,41 +24,10 @@
   // Punch, Kick, Sword_Slash, HitRecieve…). Enseñarlas en una asesora de moda
   // no tiene sentido, así que el selector solo ofrece las que encajan.
   const ASESOR_CLIPS = [IDLE, 'Idle', 'Wave', 'Interact', 'Walk', 'Run'];
-  // Opción sintética del selector: no es un clip del GLB, es el gesto que se
-  // genera por código mientras Nova habla.
-  const EXPLICANDO = '__explicando';
-
-  // ── Gesto "explicando" (generado por código) ─────────────────────────
-  // Ni el GLB ni Mixamo traen un clip de "explicar": los 24 del modelo son de
-  // combate y locomoción. Y como cada explicación dura lo que dura su locución,
-  // un clip de duración fija no sirve. Por eso el gesto se calcula aquí y se
-  // superpone al reposo: se estira o se encoge con el audio.
-  //
-  // Las rotaciones se definen sobre EJES DEL MUNDO y se convierten al espacio
-  // local de cada hueso con el cuórum de su padre, así no hay que adivinar la
-  // orientación interna del rig (que cambia entre exports).
-  //   +X = derecha de pantalla · +Y = arriba · +Z = hacia la cámara
-  // La modelo mira a cámara, de modo que girar un brazo en X NEGATIVO lo lleva
-  // hacia delante: la dirección natural de "explicar".
-  //   pose → postura de partida (rad)   ·   wave → oscilación encima
-  const GESTO = {
-    Chest:      { pose: { x: 0.02 }, wave: [{ a: 'x', amp: 0.025, hz: 0.24 }] },
-    Neck:       { pose: {}, wave: [{ a: 'x', amp: 0.05, hz: 0.55, ph: 0.3 }] },
-    Head:       { pose: { x: 0.03 }, wave: [{ a: 'x', amp: 0.085, hz: 0.52, ph: 0.3 }, { a: 'y', amp: 0.10, hz: 0.21, ph: 1.4 }] },
-    'Shoulder.R': { pose: { x: -0.02 }, wave: [{ a: 'x', amp: 0.02, hz: 0.42 }] },
-    'UpperArm.R': { pose: { x: -0.08, z: 0.06 }, wave: [{ a: 'x', amp: 0.06, hz: 0.34, ph: 0.2 }, { a: 'z', amp: 0.05, hz: 0.21, ph: 1.1 }] },
-    'LowerArm.R': { pose: { x: -0.40 }, wave: [{ a: 'x', amp: 0.13, hz: 0.46, ph: 0.5 }, { a: 'y', amp: 0.08, hz: 0.33, ph: 2.0 }] },
-    'Wrist.R':    { pose: { x: -0.05 }, wave: [{ a: 'x', amp: 0.10, hz: 0.58, ph: 1.0 }] },
-    'Shoulder.L': { pose: { x: -0.015 }, wave: [{ a: 'x', amp: 0.02, hz: 0.38 }] },
-    'UpperArm.L': { pose: { x: -0.05, z: -0.04 }, wave: [{ a: 'x', amp: 0.04, hz: 0.29, ph: 1.7 }] },
-    'LowerArm.L': { pose: { x: -0.26 }, wave: [{ a: 'x', amp: 0.08, hz: 0.40, ph: 2.4 }] },
-    Hips:       { pose: {}, wave: [{ a: 'y', amp: 0.035, hz: 0.16 }] },
-  };
 
   // ── Voz de Nova ──────────────────────────────────────────────────────
-  // Sin archivos de audio: se usa la síntesis de voz del navegador. El gesto
-  // arranca con la locución y se apaga al terminar, así que la animación y el
-  // audio quedan sincronizados sin necesidad de medir duraciones.
+  // Sin archivos de audio: se usa la síntesis de voz del navegador para locutar
+  // el texto de cada familia y responder en voz alta.
   const VOZ = { habilitada: true, hablando: false, voces: [], elegida: null };
   const VOZ_STORAGE = 'vm-asesor-voz';
 
@@ -155,14 +128,11 @@
     three: null, renderer: null, camera: null, controls: null, mixer: null,
     clips: new Map(), actions: new Map(), current: null, suitMats: [], model: null,
     stage: null, ready: false, autoRotate: true, returnToIdle: false, returnTimer: null,
-    // Gesto "explicando": huesos resueltos, reloj propio y nivel 0..1 que sube
-    // y baja suave para entrar y salir del gesto sin saltos.
-    gesto: { bones: new Map(), t: 0, nivel: 0, objetivo: 0, tmp: null },
   };
 
   // ── Arranque ─────────────────────────────────────────────────────────
   // OJO: init() se invoca al FINAL del archivo, no aquí. Varias piezas que usa
-  // (voz, gesto, QR) son `const` y todavía estarían en zona muerta temporal.
+  // (voz, QR) son `const` y todavía estarían en zona muerta temporal.
 
   async function init() {
     buildStage();
@@ -193,10 +163,6 @@
     } else {
       await selectFamily(FAMILIES[0], { silent: true });
     }
-
-    // ?gesto=1 deja a Nova explicando en bucle, sin locución ni interacción:
-    // sirve para un modo kiosco (o para comprobar el gesto sin tocar nada).
-    if (paramUrl('gesto') === '1') gestoExplicando(true);
   }
 
   /** Lee un parámetro de la URL (?sku=…). VM.qs construye, no lee. */
@@ -306,6 +272,16 @@
     ring.position.y = 0.002;
     scene.root.add(ring);
 
+    // La plataforma acompaña al tema: blanca de día, grafito de noche. Sin
+    // esto, en tema oscuro el suelo quemaba y cortaba las piernas del modelo.
+    function applyStageTheme() {
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+      floor.material.color.setHex(dark ? 0x241f28 : 0xf7f2f6);
+      ring.material.opacity = dark ? 0.5 : 0.28;
+    }
+    applyStageTheme();
+    window.addEventListener('vm:theme', applyStageTheme);
+
     resize();
     if (window.ResizeObserver) new ResizeObserver(resize).observe(stage);
     else window.addEventListener('resize', resize);
@@ -317,91 +293,20 @@
       let last = performance.now();
       (function frame(now) {
         requestAnimationFrame(frame);
-        // dt real (acotado): el gesto depende del tiempo, no de los FPS
+        // dt real (acotado): la animación depende del tiempo, no de los FPS
         const dt = Math.min((now - last) / 1000, 0.1);
         last = now;
-        if (scene.mixer) { scene.mixer.update(dt); aplicarGesto(dt); }
+        if (scene.mixer) scene.mixer.update(dt);
         if (scene.controls) scene.controls.update();
         if (scene.renderer && scene.camera && scene.three) scene.renderer.render(scene.three, scene.camera);
       })(last);
     })();
   }
 
-  // ── Motor del gesto "explicando" ─────────────────────────────────────
-  /** Resuelve los huesos del rig por nombre (una sola vez, tras cargar). */
-  function recogerHuesos() {
-    // three.js sanea los nombres de nodo del glTF y elimina los caracteres
-    // reservados, entre ellos el punto: "UpperArm.R" llega como "UpperArmR".
-    // Comparando en crudo solo enganchaban los huesos sin punto (Chest, Neck,
-    // Head, Hips) y los brazos se quedaban quietos.
-    const norm = (s) => String(s || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    const porNombre = new Map();
-    scene.model.traverse((o) => { if (o.isBone) porNombre.set(norm(o.name), o); });
-    for (const nombre of Object.keys(GESTO)) {
-      const hueso = porNombre.get(norm(nombre));
-      if (hueso) scene.gesto.bones.set(nombre, hueso);
-    }
-    if (!scene.gesto.tmp) {
-      scene.gesto.tmp = {
-        q: new THREE.Quaternion(), off: new THREE.Quaternion(),
-        padre: new THREE.Quaternion(), world: new THREE.Quaternion(),
-        eje: new THREE.Vector3(),
-      };
-    }
-    return scene.gesto.bones.size;
-  }
-
-  /**
-   * Aplica el gesto encima del clip que esté sonando. Se llama SIEMPRE después
-   * de mixer.update(), que reescribe el cuórum de los 62 huesos en cada
-   * fotograma; por eso multiplicar el offset no se acumula entre frames.
-   */
-  function aplicarGesto(dt) {
-    const g = scene.gesto;
-    if (!g.bones.size) return;
-    g.t += dt;
-    // rampa suave hacia el objetivo (0 = reposo, 1 = explicando)
-    g.nivel += (g.objetivo - g.nivel) * Math.min(1, dt * 3.2);
-    if (g.nivel < 0.001 && g.objetivo === 0) { g.nivel = 0; return; }
-
-    const T = g.tmp;
-    for (const [nombre, spec] of Object.entries(GESTO)) {
-      const hueso = g.bones.get(nombre);
-      if (!hueso || !hueso.parent) continue;
-
-      T.q.identity();
-      for (const [eje, ang] of Object.entries(spec.pose || {})) {
-        T.eje.set(eje === 'x' ? 1 : 0, eje === 'y' ? 1 : 0, eje === 'z' ? 1 : 0);
-        T.q.multiply(T.off.setFromAxisAngle(T.eje, ang * g.nivel));
-      }
-      for (const w of spec.wave || []) {
-        const fase = g.t * w.hz * Math.PI * 2 + (w.ph || 0);
-        // dos armónicos: el segundo quita la sensación de péndulo perfecto
-        const ang = (w.amp * Math.sin(fase) + (w.amp2 || 0) * Math.sin(fase * 2.3)) * g.nivel;
-        T.eje.set(w.a === 'x' ? 1 : 0, w.a === 'y' ? 1 : 0, w.a === 'z' ? 1 : 0);
-        T.q.multiply(T.off.setFromAxisAngle(T.eje, ang));
-      }
-
-      // Del espacio del padre al local del hueso: local' = P⁻¹ · R · P · local
-      hueso.parent.getWorldQuaternion(T.padre);
-      T.world.copy(T.padre).invert().multiply(T.q).multiply(T.padre);
-      hueso.quaternion.premultiply(T.world);
-    }
-  }
-
-  /** Enciende o apaga el gesto (con rampa, nunca de golpe). */
-  function gestoExplicando(on) {
-    scene.gesto.objetivo = on ? 1 : 0;
-    if (on && // el reloj arranca de cero para que el gesto empiece por el principio
-      scene.gesto.nivel < 0.05) scene.gesto.t = 0;
-    const chip = $('vm-now');
-    if (chip && on) chip.textContent = 'Explicando…';
-  }
-
   // ── Voz de Nova (síntesis de voz del navegador) ──────────────────────
   // Sin archivos de audio: el texto de cada familia ya existe, así que Nova lo
   // locuta con la voz del dispositivo. Si el navegador no la soporta, la página
-  // sigue funcionando: solo se queda sin sonido y con el gesto.
+  // sigue funcionando: solo se queda sin sonido.
   const vozSoportada = () => 'speechSynthesis' in window && 'SpeechSynthesisUtterance' in window;
 
   /** Elige la mejor voz en español disponible (prefiere femeninas). */
@@ -432,11 +337,7 @@
 
   const sinHtml = (t) => String(t || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
 
-  /**
-   * Locuta un texto y sincroniza el gesto: arranca al hablar y se apaga al
-   * terminar. El gesto se enciende también antes del evento `start` porque en
-   * algunos navegadores tarda en llegar.
-   */
+  /** Locuta un texto con la voz del dispositivo. */
   function hablar(texto) {
     if (!VOZ.habilitada || !vozSoportada()) return false;
     const synth = window.speechSynthesis;
@@ -445,11 +346,10 @@
     u.lang = (VOZ.elegida && VOZ.elegida.lang) || 'es-ES';
     if (VOZ.elegida) u.voice = VOZ.elegida;
     u.rate = 1; u.pitch = 1.05; u.volume = 1;
-    u.onstart = () => { VOZ.hablando = true; gestoExplicando(true); };
-    u.onend = () => { VOZ.hablando = false; gestoExplicando(false); };
-    u.onerror = () => { VOZ.hablando = false; gestoExplicando(false); };
+    u.onstart = () => { VOZ.hablando = true; };
+    u.onend = () => { VOZ.hablando = false; };
+    u.onerror = () => { VOZ.hablando = false; };
     VOZ.hablando = true;
-    gestoExplicando(true);
     try { synth.speak(u); } catch { VOZ.hablando = false; return false; }
     return true;
   }
@@ -458,7 +358,6 @@
     if (!vozSoportada()) return;
     window.speechSynthesis.cancel();
     VOZ.hablando = false;
-    gestoExplicando(false);
   };
 
   function cargarPreferenciaVoz() {
@@ -594,10 +493,7 @@
         fillAnimSelect();
         frameModel();
         play(IDLE, false);
-        const huesos = recogerHuesos();
-        $('vm-now').textContent = huesos
-          ? `Nova en reposo · gesto listo (${huesos} huesos)`
-          : 'Nova en reposo';
+        $('vm-now').textContent = 'Nova en reposo';
         const loader = $('vm-loader');
         loader.style.opacity = '0';
         setTimeout(() => loader.remove(), 520);
@@ -616,8 +512,7 @@
       const ia = preferred.indexOf(a); const ib = preferred.indexOf(b);
       return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib) || a.localeCompare(b);
     });
-    sel.innerHTML = `<option value="${EXPLICANDO}">Explicando (gesto)</option>`
-      + names.map((n) => `<option value="${esc(n)}">${esc(labelFor(n))}</option>`).join('');
+    sel.innerHTML = names.map((n) => `<option value="${esc(n)}">${esc(labelFor(n))}</option>`).join('');
   }
 
   const ANIM_LABELS = {
@@ -640,15 +535,6 @@
    */
   function play(name, once) {
     if (!scene.mixer || !scene.actions.size) return;
-    // "Explicando" no es un clip del GLB: es el reposo + el gesto por código.
-    if (name === EXPLICANDO) {
-      gestoExplicando(true);
-      name = IDLE;
-      once = false;
-    } else {
-      // Cualquier clip explícito apaga el gesto para no mezclar movimientos.
-      gestoExplicando(false);
-    }
     const clipName = scene.clips.has(name) ? name : IDLE;
     const action = scene.actions.get(clipName);
     if (!action) return;
@@ -746,19 +632,14 @@
     for (const b of $('vm-families').querySelectorAll('[data-family]')) {
       b.setAttribute('aria-pressed', String(b.dataset.family === fam.id));
     }
-    // Nova EXPLICA: el reposo como base y el gesto generado por código encima,
-    // sincronizado con la locución. Al cargar la página (silent) no habla: los
-    // navegadores exigen un gesto del usuario para poder reproducir audio.
+    // Nova vuelve al reposo y locuta la explicación de la familia. Al cargar la
+    // página (silent) no habla: los navegadores exigen un gesto del usuario
+    // para poder reproducir audio.
     state.familia = fam;
-    if (silent) {
-      play(IDLE, false);
-      callarVoz();
-      if ($('vm-anim')) $('vm-anim').value = IDLE;
-    } else {
-      play(EXPLICANDO, false);
-      if ($('vm-anim')) $('vm-anim').value = EXPLICANDO;
-      hablar(fam.say);
-    }
+    play(IDLE, false);
+    if ($('vm-anim')) $('vm-anim').value = IDLE;
+    if (silent) callarVoz();
+    else hablar(fam.say);
 
     $('vm-say').innerHTML = sanitizeSay(fam.say);
     $('vm-say').classList.remove('vm-fade');
@@ -787,7 +668,7 @@
           <div class="aspect-square bg-[#efe9ee]">${p.image ? `<img src="${esc(p.image)}" alt="${esc(p.name)}" class="w-full h-full object-cover" loading="lazy" onerror="this.style.display='none'"/>` : ''}</div>
           <div class="p-1.5">
             <div class="text-[10px] font-bold leading-tight line-clamp-2">${esc(p.name)}</div>
-            <div class="text-[10px] text-[#b60055] font-extrabold">${fmtUSD(p.price)}</div>
+            <div class="text-[10px] text-[#b60055] font-extrabold">${fmtMoney(p.price)}</div>
           </div>
         </a>`).join('')
       : '<div class="col-span-3 text-center text-xs text-gray-400 py-3">Aún no hay piezas activas en esta familia.</div>';
@@ -830,10 +711,8 @@
 
     $('vm-replay').addEventListener('click', () => {
       if (!state.familia) return;
-      play(EXPLICANDO, false);
-      if ($('vm-anim')) $('vm-anim').value = EXPLICANDO;
       if (!hablar(state.familia.say)) {
-        notaVoz('Este navegador no puede reproducir voz. El gesto sí funciona.');
+        notaVoz('Este navegador no puede reproducir voz.');
       }
     });
 
@@ -859,8 +738,6 @@
       const box = $('vm-answer');
       box.classList.remove('hidden');
       box.innerHTML = aiTypingHtml();
-      // Mientras piensa también explica, para que no se quede quieta.
-      play(EXPLICANDO, false);
       input.value = '';
       try {
         const res = await aiChat({
@@ -873,7 +750,6 @@
         if (res.reply) hablar(res.reply); // Nova locuta su propia respuesta
       } catch (err) {
         box.innerHTML = `<span class="text-[#b60055]">No pude responder: ${esc(err.message || 'error')}</span>`;
-        gestoExplicando(false);
       }
     });
   }

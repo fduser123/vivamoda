@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Guía de tallas · VivaModa</title>
+<meta name="description" content="Tablas de medidas de VivaModa para Damas, Caballeros y Niños, con recomendación de talla a partir de tus contornos."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/css/tienda-pages.css"/>
+</head>
+<body class="vm-body">
+<a class="vm-skip" href="#contenido">Saltar al contenido</a>
+
+<header class="vm-head">
+  <div class="vm-container vm-head__row">
+    <a class="vm-brand" href="/catalogo-de-productos" aria-label="VivaModa, ir al catálogo">
+      <span class="vm-brand__mark" aria-hidden="true">VM</span>
+      <span class="vm-brand__name">VivaModa</span>
+    </a>
+    <nav class="vm-nav" aria-label="Categorías">
+      <a href="/catalogo-de-productos">Damas</a>
+      <a href="/catalogo-caballeros">Caballeros</a>
+      <a href="/catalogo-ninos">Niños</a>
+      <a href="/novedades">Novedades</a>
+      <a href="/ofertas-flash">Ofertas</a>
+      <a href="/tienda-virtual-realidad">Tienda VR</a>
+    </nav>
+    <div class="vm-actions">
+      <a class="vm-iconbtn" href="/lista-de-deseos" data-path="lista-de-deseos" aria-label="Lista de deseos">
+        <span class="material-symbols-outlined">favorite</span>
+      </a>
+      <a class="vm-iconbtn" href="/carrito-de-compras" data-path="carrito-de-compras" aria-label="Bolsa de compra">
+        <span class="material-symbols-outlined">shopping_bag</span>
+        <span class="vm-badge rounded-full">0</span>
+      </a>
+      <a class="vm-account" href="/perfil-de-usuario" data-path="perfil-de-usuario">
+        <span class="material-symbols-outlined">person</span>
+        <span class="vm-account__label">Mi cuenta</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main class="vm-container vm-page" id="contenido">
+  <header class="vm-masthead">
+    <div>
+      <h1 class="vm-title">Guía de tallas</h1>
+      <p class="vm-lede">Medidas tomadas en centímetros sobre el cuerpo, sin ropa gruesa. Si estás entre dos tallas, elige la mayor para prendas de punto y la menor para tejidos con caída.</p>
+    </div>
+    <p class="vm-masthead__aside"><b>cm</b>medidas corporales</p>
+  </header>
+
+  <div class="vm-split vm-section">
+    <section aria-labelledby="tablaTitle">
+      <div class="vm-tabs" role="tablist" aria-label="Línea de tallas" id="sizeTabs">
+        <button type="button" role="tab" aria-selected="true" data-linea="damas" id="tab-damas" aria-controls="tablaPanel">Damas</button>
+        <button type="button" role="tab" aria-selected="false" data-linea="caballeros" id="tab-caballeros" aria-controls="tablaPanel">Caballeros</button>
+        <button type="button" role="tab" aria-selected="false" data-linea="ninos" id="tab-ninos" aria-controls="tablaPanel">Niños</button>
+      </div>
+
+      <div class="vm-panel" id="tablaPanel" role="tabpanel" aria-labelledby="tab-damas" style="margin-top:18px">
+        <h2 class="vm-h2" id="tablaTitle">Equivalencias</h2>
+        <p class="vm-lede" id="tablaLede">Parte superior femenina.</p>
+        <div class="vm-tablewrap" style="margin-top:14px">
+          <table class="vm-table" id="sizeTable">
+            <thead>
+              <tr><th scope="col">Talla</th><th scope="col">Pecho</th><th scope="col">Cintura</th><th scope="col">Cadera</th><th scope="col">Equivalencia EU</th></tr>
+            </thead>
+            <tbody id="sizeBody"></tbody>
+          </table>
+        </div>
+        <p class="vm-note" id="tablaNota">Las prendas de una misma talla pueden variar ±2 cm según el corte y el tejido.</p>
+      </div>
+    </section>
+
+    <aside class="vm-stack">
+      <form class="vm-panel vm-stack" id="calcForm">
+        <div>
+          <h2 class="vm-h2">¿Cuál me queda?</h2>
+          <p class="vm-lede">Con dos contornos basta para orientarte.</p>
+        </div>
+        <div class="vm-formgrid">
+          <div class="vm-field">
+            <label for="calcBust">Contorno de pecho (cm)</label>
+            <input class="vm-input" id="calcBust" type="number" inputmode="numeric" min="60" max="150" step="1" placeholder="92" required/>
+          </div>
+          <div class="vm-field">
+            <label for="calcWaist">Contorno de cintura (cm)</label>
+            <input class="vm-input" id="calcWaist" type="number" inputmode="numeric" min="50" max="140" step="1" placeholder="74" required/>
+          </div>
+        </div>
+        <div class="vm-btnrow">
+          <button class="vm-btn" type="submit">Ver mi talla</button>
+        </div>
+        <p class="vm-note" id="calcOut" role="status" aria-live="polite"></p>
+      </form>
+
+      <section class="vm-panel vm-panel--quiet">
+        <h2 class="vm-h2">Mide sin errores</h2>
+        <ul class="vm-steps" style="margin-top:14px">
+          <li><div><b>Pecho</b><p>Por la parte más ancha, con la cinta horizontal y pegada sin apretar.</p></div></li>
+          <li><div><b>Cintura</b><p>En el punto más estrecho, justo sobre el ombligo si no lo encuentras.</p></div></li>
+          <li><div><b>Cadera</b><p>A 20 cm bajo la cintura, por el punto más sobresaliente.</p></div></li>
+        </ul>
+        <p class="vm-note">También puedes medirte con la cámara: <a href="/ar-medidas.html">medición corporal en AR</a>.</p>
+      </section>
+    </aside>
+  </div>
+</main>
+
+<footer class="vm-foot">
+  <div class="vm-container">
+    <div class="vm-foot__cols">
+      <div>
+        <span class="vm-brand__name">VivaModa</span>
+        <p>Moda multicanal para Damas, Caballeros y Niños. Inventario en tiempo real y asesoría de estilo.</p>
+      </div>
+      <nav aria-label="Comprar">
+        <h3>Comprar</h3>
+        <a href="/catalogo-de-productos">Catálogo</a>
+        <a href="/novedades">Novedades</a>
+        <a href="/ofertas-flash">Ofertas flash</a>
+        <a href="/carrito-de-compras">Bolsa</a>
+      </nav>
+      <nav aria-label="Ayuda">
+        <h3>Ayuda</h3>
+        <a href="/guia-de-tallas">Guía de tallas</a>
+        <a href="/seguimiento-de-pedidos">Seguimiento de pedidos</a>
+        <a href="/politica-de-devoluciones">Devoluciones</a>
+        <a href="/sucursales-y-tiendas">Sucursales</a>
+      </nav>
+      <nav aria-label="Tu cuenta">
+        <h3>Tu cuenta</h3>
+        <a href="/perfil-de-usuario">Perfil</a>
+        <a href="/lista-de-deseos">Lista de deseos</a>
+        <a href="/iniciar-sesion">Iniciar sesión</a>
+      </nav>
+    </div>
+    <p class="vm-foot__legal">© 2026 VivaModa. Los precios se muestran en la moneda que elijas y el cobro se hace en dólares.</p>
+  </div>
+</footer>
+</body>
+</html>

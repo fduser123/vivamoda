@@ -1,0 +1,9 @@
+\babel@toc {spanish}{}\relax 
+\contentsline {subsection}{1. La idea en cinco líneas}{2}{table.1}%
+\contentsline {subsection}{2. El problema que resuelve}{2}{table.1}%
+\contentsline {subsection}{3. Cómo está construido: arquitectura de 10 capas}{2}{table.1}%
+\contentsline {subsection}{4. Lo que ya funciona, con números}{3}{table.2}%
+\contentsline {subsection}{5. Lo que falta, y por qué importa}{3}{figure.2}%
+\contentsline {subsection}{6. Cobertura del balotario de 100 preguntas}{5}{table.4}%
+\contentsline {subsection}{7. El plan: seis fases en doce semanas}{5}{table.5}%
+\contentsline {subsection}{8. Conclusión}{6}{table.6}%

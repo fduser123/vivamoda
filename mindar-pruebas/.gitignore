@@ -1,0 +1,6 @@
+# Enlace al vídeo de prueba: pesa 165 MB y vive fuera de esta carpeta.
+cuerpo/prueba.mp4
+
+# Archivos .mind de objetivos propios: se recompilan, no se versionan.
+targets/*.mind
+modelos/

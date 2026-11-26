@@ -13,6 +13,27 @@ import { detectSalesTrends, buildPurchasePlan } from '../services/strategic-advi
 
 const router = Router();
 
+/**
+ * Ejecuta una consulta en una transacción READ ONLY con timeout. El validador
+ * ya bloquea DML, pero esta es la garantía del motor: aunque se colara una
+ * escritura, PostgreSQL la rechaza y no hay forma de bloquear la tienda.
+ */
+async function ejecutarLectura(sql) {
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN READ ONLY');
+    await client.query("SET LOCAL statement_timeout = '3s'");
+    const { rows } = await client.query(sql);
+    await client.query('ROLLBACK');
+    return rows;
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
+}
+
 const SYSTEM_SQL = `Eres el analista de datos de VivaModa (PostgreSQL). Convierte la pregunta del gerente en UNA consulta SELECT de solo lectura.
 
 ESQUEMA (tablas y columnas relevantes):
@@ -322,13 +343,12 @@ router.post('/ask', async (req, res) => {
     return res.status(400).json({ error: `Consulta rechazada: ${check.reason}`, question });
   }
   try {
-    const result = await pool.query(check.sql);
-    rows = result.rows;
+    rows = await ejecutarLectura(check.sql);
   } catch (err) {
     // La consulta del LLM falló → reintento con la heurística local
     const local = await localQuery();
     const fallback = validateReadOnlySql(local.sql);
-    rows = (await pool.query(fallback.sql)).rows;
+    rows = await ejecutarLectura(fallback.sql);
     engine = 'local';
     note = `La consulta generada falló (${String(err.message).slice(0, 80)}) → se respondió con el motor local.`;
   }

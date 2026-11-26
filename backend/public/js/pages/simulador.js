@@ -14,7 +14,7 @@
   'use strict';
 
   const $ = (id) => document.getElementById(id);
-  const api = window.VM.api, fmtUSD = window.VM.fmtUSD;
+  const api = window.VM.api, fmtMoney = window.VM.fmtMoney;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const canvas = $('world');
 
@@ -406,7 +406,7 @@
     if (best !== near) {
       near = best;
       if (near) {
-        $('promptText').textContent = `Ver ${near.prod.name} · ${fmtUSD(near.prod.price)}`;
+        $('promptText').textContent = `Ver ${near.prod.name} · ${fmtMoney(near.prod.price)}`;
         $('prompt').classList.remove('hidden');
       } else $('prompt').classList.add('hidden');
     }
@@ -436,7 +436,7 @@
   function openProduct(prod) {
     $('pmName').textContent = prod.name;
     $('pmMeta').textContent = `${prod.category} · ${prod.color || '—'}`;
-    $('pmPrice').textContent = fmtUSD(prod.price);
+    $('pmPrice').textContent = fmtMoney(prod.price);
     $('pmStock').textContent = prod.stockTotal > 0 ? `· ${prod.stockTotal} uds disponibles` : '· sin stock';
     $('pmZone').textContent = (STANDS.find((s) => s.zone === prod.zone) || {}).label || prod.zone;
     const img = $('pmImg'), emo = $('pmEmoji');
@@ -492,7 +492,7 @@
       const row = document.createElement('div');
       row.className = 'flex items-center gap-2 glass rounded-xl px-3 py-2';
       row.innerHTML = `<span class="flex-1 truncate">${p.prod.name} <span class="text-white/40 text-xs">· ${p.size}</span></span>
-        <b class="text-[#ff5c9d]">${fmtUSD(p.prod.price)}</b>
+        <b class="text-[#ff5c9d]">${fmtMoney(p.prod.price)}</b>
         <button data-i="${i}" class="text-white/40 hover:text-red-400">✕</button>`;
       row.querySelector('button').addEventListener('click', () => { cart.splice(i, 1); refreshCart(); });
       box.appendChild(row);
@@ -522,14 +522,14 @@
           paymentMethod: 'tarjeta',
         },
       });
-      toast(`✅ Pedido ${res.order?.orderNo || ''} confirmado — inventario descontado`, 4200);
+      toast(`✓ Pedido ${res.order?.orderNo || ''} confirmado — inventario descontado`, 4200);
       cart.length = 0;
       refreshCart();
       closeCart();
     } catch (e) {
-      toast('⚠️ ' + e.message, 4200);
+      toast('⚠ ' + e.message, 4200);
     } finally {
-      btn.disabled = false; btn.textContent = '✅ Finalizar compra';
+      btn.disabled = false; btn.textContent = '✓ Finalizar compra';
     }
   });
 

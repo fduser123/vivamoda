@@ -27,8 +27,8 @@
   const FREE_SHIPPING = 49.99; // mismo umbral que el resto de la tienda
 
   const $ = (id) => document.getElementById(id);
-  const money = (n) => (VM.fmtUSD
-    ? VM.fmtUSD(n)
+  const money = (n) => (VM.fmtMoney
+    ? VM.fmtMoney(n)
     : '$' + Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
 
   let items = load();
@@ -151,7 +151,7 @@
     const sh = $('bagShipping');
     if (sh) {
       sh.textContent = t >= FREE_SHIPPING
-        ? '✅ Envío express gratis (24-48 h)'
+        ? '✓ Envío express gratis (24-48 h)'
         : `Te faltan ${money(FREE_SHIPPING - t)} para el envío express gratis`;
     }
   }
@@ -202,10 +202,10 @@
       const res = await VM.api('/orders', { method: 'POST', body: { address, city, paymentMethod } });
       const no = (res && res.order && res.order.orderNo) || '';
       items = []; save(); render();
-      msgPanel(`✅ Pedido ${no} confirmado. Inventario descontado.`);
+      msgPanel(`✓ Pedido ${no} confirmado. Inventario descontado.`);
       nota(`Pedido ${no} confirmado`, 'check_circle');
     } catch (err) {
-      msgPanel('⚠️ ' + (err.message || 'No se pudo completar la compra'));
+      msgPanel('⚠ ' + (err.message || 'No se pudo completar la compra'));
       nota(err.message || 'Error en la compra', 'error');
     } finally {
       if (btn) { btn.disabled = false; btn.innerHTML = original; }

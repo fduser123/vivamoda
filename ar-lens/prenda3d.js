@@ -102,10 +102,96 @@
     { id: 'caderaR', padre: 'pelvis', p0: [0, 0.24, 0], p1: [0.30, 0.04, 0] },
   ];
 
+  /* Esqueletos por tipo de prenda. Una prenda de tronco superior necesita muy
+     poco: dos huesos de torso (pelvis y pecho, para el doblez y la torsión de
+     la cintura) y uno por manga, que arranca en el hombro y gira con el brazo;
+     si la manga es larga se le añade el antebrazo. Fuera quedan `cuello` (no
+     aportaba nada al escote), `hombroL/R` (la clavícula sólo servía para
+     encogerse de hombros y metía medio pecho en la manga), `caderaL/R`
+     (arrastraban el bajo hacia las piernas) y `manoL/R` (retorcían la
+     bocamanga al girar la mano). */
+  const HUESOS_TRONCO = ['pelvis', 'pecho', 'brazoL', 'brazoR'];
+  const HUESOS_MANGA_LARGA = [...HUESOS_TRONCO, 'antebrazoL', 'antebrazoR'];
+
   const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 
+  /**
+   * Mide dónde acaba cada manga y a qué altura está su eje.
+   *
+   * Los GLB del catálogo (Softwear) vienen en T-pose: las mangas salen
+   * horizontales, hasta 0,6–0,8 de medio ancho frente a 0,26 del torso. El
+   * esqueleto de más abajo se escribió para mangas colgando, y con una manga
+   * horizontal el giro que debería bajarla es casi nulo: la manga se quedaba
+   * abierta en el aire mientras el brazo de la persona se movía. Por eso la
+   * dirección de reposo se mide aquí, en la propia prenda.
+   */
+  function medirMangas(geo) {
+    const P = geo.attributes.position;
+    let xMax = 0;
+    for (let i = 0; i < P.count; i++) xMax = Math.max(xMax, Math.abs(P.getX(i)));
+    // Sin mangas apenas se pasa de 0,30 de medio ancho: ahí no se toca el rig.
+    const manga = xMax > 0.30;
+    const corte = xMax * 0.9;      // bocamanga: la franja más exterior
+    const acum = { L: { x: 0, y: 0, n: 0 }, R: { x: 0, y: 0, n: 0 } };
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i);
+      if (Math.abs(x) < corte) continue;
+      const lado = x < 0 ? 'L' : 'R';
+      acum[lado].x += x;
+      acum[lado].y += P.getY(i);
+      acum[lado].n += 1;
+    }
+    const centro = (k, signo) => (acum[k].n
+      ? { x: acum[k].x / acum[k].n, y: acum[k].y / acum[k].n }
+      : { x: signo * xMax, y: 0.76 });
+    const L = centro('L', -1);
+    const R = centro('R', 1);
+    // En T-pose el eje de la manga marca la línea de hombros de la prenda.
+    return { manga, xMax, L, R, hombro: clamp((L.y + R.y) / 2, 0.60, 0.92) };
+  }
+
+  /**
+   * Lleva las mangas de la T-pose a brazos caídos, que es la pose con la que
+   * trabaja el esqueleto de más abajo.
+   *
+   * Gira los vértices de cada manga alrededor de su hombro hasta poner el eje
+   * de la manga en vertical, con una transición en la sisa (|x| de 0,20 a 0,30)
+   * para no abrir la costura. Sin esto el hueso del brazo apunta hacia abajo y
+   * la manga del GLB hacia el lado: el giro que debería acompañar al brazo real
+   * apenas movía la manga, que se quedaba abierta en el aire.
+   */
+  function bajarMangas(geo, mangas) {
+    if (!mangas.manga) return;
+    const P = geo.attributes.position;
+    const art = mangas.hombro;
+    const planes = ['L', 'R'].map((lado) => {
+      const signo = lado === 'L' ? -1 : 1;
+      const c = mangas[lado];
+      const dx = c.x - signo * 0.19;
+      const dy = c.y - art;
+      // Ángulo del eje de la manga respecto a "hacia abajo", con su signo.
+      return { ang: Math.atan2(-dx, -dy), px: signo * 0.19, py: art };
+    });
+    /* El plano se elige por el signo de x y la rampa reparte el giro entre la
+       costura del hombro y la manga: 0 en el torso, giro completo a partir de
+       |x| = 0,30. */
+    for (let i = 0; i < P.count; i++) {
+      const x = P.getX(i);
+      const plano = planes[x < 0 ? 0 : 1];
+      const rampa = clamp((Math.abs(x) - 0.20) / 0.10, 0, 1);
+      if (!rampa) continue;
+      const a = plano.ang * rampa;
+      if (!a) continue;
+      const y = P.getY(i);
+      const cos = Math.cos(a), sin = Math.sin(a);
+      const rx = x - plano.px, ry = y - plano.py;
+      P.setXY(i, plano.px + rx * cos - ry * sin, plano.py + rx * sin + ry * cos);
+    }
+    P.needsUpdate = true;
+  }
+
   // Distancia punto-segmento sin allocaciones: se llama millones de veces
-  // al calcular pesos (313k vértices × 9 huesos).
+  // al calcular pesos (313k vértices × los huesos activos).
   function distSeg(px, py, pz, a, b) {
     const abx = b.x - a.x, aby = b.y - a.y, abz = b.z - a.z;
     const apx = px - a.x, apy = py - a.y, apz = pz - a.z;
@@ -168,6 +254,15 @@
    */
   async function cargar(url, opciones) {
     const opt = Object.assign({ radio: 0.10 }, opciones || {});
+    /* `opciones.huesos` limita el esqueleto a un subconjunto de HUESOS. Para una
+       prenda de tronco superior se pasan sólo torso + mangas: sin `caderaL/R`
+       (arrastraban el bajo hacia las piernas) ni `manoL/R` (retorcían la
+       bocamanga). Si se pide un hueso cuyo padre no está en la lista, se queda
+       como raíz para no romper la jerarquía. */
+    const activos = opt.huesos && opt.huesos.length
+      ? HUESOS.filter((h) => opt.huesos.includes(h.id)).map((h) =>
+          opt.huesos.includes(h.padre) || h.padre === null ? h : { ...h, padre: null })
+      : HUESOS;
     const gltf = await new Promise((res, rej) => new THREE.GLTFLoader().load(url, res, undefined, rej));
 
     // Algunos exportadores dejan la prenda acostada; el llamador puede pedir
@@ -193,13 +288,20 @@
     geo.computeVertexNormals();
     geo.computeBoundingBox();
 
+    // --- Pose de reposo de las mangas (los GLB vienen en T-pose) ---
+    const mangas = medirMangas(geo);
+    bajarMangas(geo, mangas);
+    geo.computeVertexNormals();
+    geo.computeBoundingBox();
+    const huesosPieza = activos;
+
     // --- Pesos de skinning por distancia a cada segmento ---
     const nVert = geo.attributes.position.count;
     const P = geo.attributes.position;
-    const segs = HUESOS.map((h) => ({ a: v3(h.p0), b: v3(h.p1) }));
+    const segs = huesosPieza.map((h) => ({ a: v3(h.p0), b: v3(h.p1) }));
     const idx4 = new Uint16Array(nVert * 4);
     const pes4 = new Float32Array(nVert * 4);
-    const acum = new Float32Array(HUESOS.length);
+    const acum = new Float32Array(huesosPieza.length);
     const eps = 0.02;
     /* La manga nace pegada al torso: en el hombro la misma superficie la
        comparten huesos del brazo y del torso, y una transición de 2 cm abre la
@@ -212,10 +314,10 @@
     // Los huesos de puño acaban a la altura del bajo, así que por distancia
     // también "pillarían" el delantal de la sudadera. Se limitan a la manga:
     // fuera de |x| ≥ 0,21 no pesan nada (los del cuerpo se quedan con el resto).
-    const esMano = HUESOS.map((h) => h.id === 'manoL' || h.id === 'manoR');
+    const esMano = huesosPieza.map((h) => h.id === 'manoL' || h.id === 'manoR');
     // La clavícula se queda en el hombro: su cápsula cruza el pecho y sin filtro
     // se llevaría medio torso con ella al encogerse de hombros.
-    const esHombro = HUESOS.map((h) => h.id === 'hombroL' || h.id === 'hombroR');
+    const esHombro = huesosPieza.map((h) => h.id === 'hombroL' || h.id === 'hombroR');
     for (let i = 0; i < nVert; i++) {
       const px = P.getX(i), py = P.getY(i), pz = P.getZ(i);
       const fueraDeManga = Math.abs(px) < 0.21;
@@ -251,7 +353,7 @@
     geo.setAttribute('skinWeight', new THREE.Float32BufferAttribute(pes4, 4));
 
     // --- Huesos y pose de reposo ---
-    const huesos = HUESOS.map((h) => {
+    const huesos = huesosPieza.map((h) => {
       const b = new THREE.Bone();
       b.name = h.id;
       b.userData.p0 = v3(h.p0);
@@ -271,6 +373,12 @@
     const malla = new THREE.SkinnedMesh(geo, materiales.length ? materiales : material);
     malla.name = 'prenda';
     malla.bind(esqueleto, new THREE.Matrix4());
+    // `bindMode: 'attached'` (el de serie) recalcula `bindMatrixInverse` con la
+    // matriz de la malla en cada fotograma, y eso **cancela** la escala y la
+    // posición que pone la lente: la prenda se quedaba en el origen a tamaño 1
+    // unidad (0 píxeles visibles). En modo `detached` la inversa se queda en la
+    // identidad del bind y el skinning se compone con la matriz de la malla.
+    malla.bindMode = 'detached';
     malla.frustumCulled = false;
 
     const estado = { ultimo: null, aplicados: 0, yaw: 0, yawCad: 0, cintura: 0, ladeo: 0, escala: 1, valido: false };
@@ -351,22 +459,36 @@
         return mezcla.clone();
       };
 
+      /* La malla va girada 180° sobre Y (`lente.js`), así que la manga
+         izquierda de la prenda acaba en el brazo derecho de la persona: la
+         prenda se lleva del revés. Por eso los huesos `L` se alimentan con los
+         landmarks del lado contrario (y los `R` con los del lado `L`). Sin este
+         cruce la manga se deforma en el lado opuesto al que se mueve. El torso
+         no lo necesita: hombros y caderas se usan como puntos medios. */
+      const CRUZADO = {
+        11: 12, 12: 11, 13: 14, 14: 13, 15: 16, 16: 15,
+        17: 18, 18: 17, 19: 20, 20: 19,
+      };
+      const cru = (i) => CRUZADO[i] || i;
+      const visP = (i) => vis(cru(i));
+      const dirP = (a, b, alt) => direccion(crudo(cru(a)), crudo(cru(b)), alt);
+
       const cuelloPunto = hombros.clone().add(arriba.clone().multiplyScalar(0.10));
       const arribaPrenda = aPrenda(arriba.clone()).normalize();
       const abajo = arribaPrenda.clone().negate();
       // Si un tramo se pierde, el siguiente hereda su dirección: la manga se
       // queda recta en vez de doblarse hacia un landmark inventado.
-      const brazoL = seguir('brazoL', vis(11) && vis(13), direccion(crudo(11), crudo(13), abajo), abajo);
-      const antebrazoL = seguir('antebrazoL', vis(13) && vis(15), direccion(crudo(13), crudo(15), abajo), brazoL);
-      const brazoR = seguir('brazoR', vis(12) && vis(14), direccion(crudo(12), crudo(14), abajo), abajo);
-      const antebrazoR = seguir('antebrazoR', vis(14) && vis(16), direccion(crudo(14), crudo(16), abajo), brazoR);
+      const brazoL = seguir('brazoL', visP(11) && visP(13), dirP(11, 13, abajo), abajo);
+      const antebrazoL = seguir('antebrazoL', visP(13) && visP(15), dirP(13, 15, abajo), brazoL);
+      const brazoR = seguir('brazoR', visP(12) && visP(14), dirP(12, 14, abajo), abajo);
+      const antebrazoR = seguir('antebrazoR', visP(14) && visP(16), dirP(14, 16, abajo), brazoR);
       // Clavícula: del centro de los hombros al hombro real. Es la articulación
       // del hombro; el brazo cuelga de ella, así que la manga se desplaza con
-      // el hombro sin tocar la dirección del brazo.
-      const clavL = () => aPrenda(new THREE.Vector3(-1, 0, 0));
-      const clavR = () => aPrenda(new THREE.Vector3(1, 0, 0));
-      const hombroL = seguir('hombroL', vis(11) && vis(12), direccion(hombros, crudo(11), clavL()), clavL());
-      const hombroR = seguir('hombroR', vis(11) && vis(12), direccion(hombros, crudo(12), clavR()), clavR());
+      // el hombro sin tocar la dirección del brazo. El lado también va cruzado.
+      const clavL = () => aPrenda(new THREE.Vector3(1, 0, 0));
+      const clavR = () => aPrenda(new THREE.Vector3(-1, 0, 0));
+      const hombroL = seguir('hombroL', visP(11) && visP(12), direccion(hombros, crudo(cru(11)), clavL()), clavL());
+      const hombroR = seguir('hombroR', visP(11) && visP(12), direccion(hombros, crudo(cru(12)), clavR()), clavR());
 
       const dirs = {
         pelvis: arribaPrenda,
@@ -377,11 +499,11 @@
         antebrazoL: antebrazoL,
         // Puño: de la muñeca al índice (19/20), con la misma puerta de
         // visibilidad; si la mano no se ve, el bajo de la manga sigue recto.
-        manoL: seguir('manoL', vis(15) && vis(19), direccion(crudo(15), crudo(19), antebrazoL), antebrazoL),
+        manoL: seguir('manoL', visP(15) && visP(19), dirP(15, 19, antebrazoL), antebrazoL),
         hombroR: hombroR,
         brazoR: brazoR,
         antebrazoR: antebrazoR,
-        manoR: seguir('manoR', vis(16) && vis(20), direccion(crudo(16), crudo(20), antebrazoR), antebrazoR),
+        manoR: seguir('manoR', visP(16) && visP(20), dirP(16, 20, antebrazoR), antebrazoR),
         caderaL: abajo,
         caderaR: abajo,
       };
@@ -434,17 +556,19 @@
         return giroSuave[clave];
       };
 
-      const palmaL = palma(15, 19, 17), palmaR = palma(16, 20, 18);
-      const planoL = planoBrazo(11, 13, 15), planoR = planoBrazo(12, 14, 16);
+      const palmaL = palma(cru(15), cru(19), cru(17)), palmaR = palma(cru(16), cru(20), cru(18));
+      const planoL = planoBrazo(cru(11), cru(13), cru(15)), planoR = planoBrazo(cru(12), cru(14), cru(16));
       // La pronación se mide una vez, en el eje de la mano, y se aplica igual
       // al antebrazo y al puño: si cada hueso la calculase en su propio eje, el
       // bajo de la manga giraría más que la mano (medido: 81° frente a 60°).
-      const giroL = giroDe('giroL', palmaL, dirs.manoL, 1);
-      const giroR = giroDe('giroR', palmaR, dirs.manoR, -1);
+      // Al cruzar los lados, cada manga queda arrastrada por la mano contraria:
+      // la simetría de signos se invierte con ella.
+      const giroL = giroDe('giroL', palmaL, dirs.manoL, -1);
+      const giroR = giroDe('giroR', palmaR, dirs.manoR, 1);
       const giros = {
         // Brazo: gira con el plano del codo (se dobla hacia delante → rota).
-        brazoL: giroDe('brazoL', planoL, dirs.brazoL, 1),
-        brazoR: giroDe('brazoR', planoR, dirs.brazoR, -1),
+        brazoL: giroDe('brazoL', planoL, dirs.brazoL, -1),
+        brazoR: giroDe('brazoR', planoR, dirs.brazoR, 1),
         antebrazoL: giroL,
         antebrazoR: giroR,
         manoL: giroL,
@@ -543,8 +667,8 @@
       estado.ultimo = {
         yaw: estado.yaw,
         brazos: {
-          L: { brazo: grados.brazoL || 0, codo: grados.antebrazoL || 0, mano: grados.manoL || 0, vis: vis(11) && vis(13) },
-          R: { brazo: grados.brazoR || 0, codo: grados.antebrazoR || 0, mano: grados.manoR || 0, vis: vis(12) && vis(14) },
+          L: { brazo: grados.brazoL || 0, codo: grados.antebrazoL || 0, mano: grados.manoL || 0, vis: visP(11) && visP(13) },
+          R: { brazo: grados.brazoR || 0, codo: grados.antebrazoR || 0, mano: grados.manoR || 0, vis: visP(12) && visP(14) },
         },
         /* Giro sobre el propio eje, en grados (0 = sin retorcer) y torsión de
            la cintura (hombros respecto a caderas). */
@@ -581,6 +705,9 @@
 
     return {
       malla, esqueleto, huesos, geometria: geo, material, materiales,
+      // Línea de hombros y bocamangas medidas en la prenda: la página las usa
+      // para colgarla del cuerpo en el sitio correcto.
+      hombro: mangas.hombro, mangas, activos: mangas.manga ? 'mangas-medidas' : 'reposo',
       aplicar, posicionPiel,
       get ultimo() { return estado.ultimo; },
       get aplicados() { return estado.aplicados; },
@@ -589,5 +716,5 @@
     };
   }
 
-  VRAR.prenda = { cargar, HUESOS };
+  VRAR.prenda = { cargar, HUESOS, HUESOS_TRONCO, HUESOS_MANGA_LARGA };
 })();

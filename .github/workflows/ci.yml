@@ -1,0 +1,100 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master, 'feat/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend · sintaxis, gold set y humo
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    services:
+      postgres:
+        # pgvector es obligatorio: la migración 001 crea la extensión vector.
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: vivamoda
+          POSTGRES_PASSWORD: vivamoda_dev
+          POSTGRES_DB: vivamoda_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vivamoda -d vivamoda_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+
+    env:
+      DATABASE_URL: postgres://vivamoda:vivamoda_dev@localhost:5432/vivamoda_ci
+      JWT_SECRET: ci-vivamoda-secret-no-usar-en-produccion
+      NODE_ENV: test
+      PORT: '3101'
+      BASE_URL: http://127.0.0.1:3101
+      CORS_ORIGINS: http://allowed.test
+      JOBS_WORKER: 'false'
+      USE_LOCAL_AI: 'true'
+      AI_DAILY_BUDGET_USD: '0'
+      AI_RATE_LIMIT_PER_MIN: '100'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+
+      - name: Instalar dependencias
+        working-directory: backend
+        run: npm ci
+
+      - name: Comprobar sintaxis JavaScript
+        working-directory: backend
+        run: |
+          find src public/js ai test -type f \( -name '*.js' -o -name '*.mjs' \) \
+            -not -path '*/node_modules/*' -print0 \
+            | xargs -0 -n1 node --check
+
+      - name: Validar gold set de 200 consultas
+        working-directory: backend
+        run: npm run ai:eval:check
+
+      - name: Arrancar API y ejecutar pruebas de humo
+        working-directory: backend
+        run: |
+          set -euo pipefail
+          node src/server.js > /tmp/vivamoda-ci.log 2>&1 &
+          SERVER_PID=$!
+          trap 'kill "$SERVER_PID" 2>/dev/null || true' EXIT
+          READY=0
+          for i in $(seq 1 60); do
+            if curl -fsS "$BASE_URL/api/health" >/dev/null 2>&1; then
+              READY=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$READY" != "1" ]; then
+            echo 'La API no respondió a tiempo'
+            cat /tmp/vivamoda-ci.log
+            exit 1
+          fi
+          npm run test:smoke
+
+      - name: Mostrar log del servidor si falla
+        if: failure()
+        run: cat /tmp/vivamoda-ci.log

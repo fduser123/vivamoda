@@ -7,8 +7,8 @@
 
    - El resultado se pinta EN el espejo 3D (textura del panel) y
      en la ventana del probador.
-   - Motor: POST /api/ai/tryon (visión + FLUX.1-schnell). Sin
-     credenciales de Cloudflare la API responde con un error
+   - Motor: POST /api/ai/tryon (IDM-VTON: la prenda real se injerta en
+     la foto). Si el Space gratuito falla, la API responde con un error
      legible que aquí se muestra tal cual.
    - La foto se comprime en el navegador y NO se almacena.
    ============================================================ */
@@ -24,7 +24,7 @@
   let prenda = null;
   let espejoCanvas = null, espejoTex = null, espejoLed = null;
 
-  const money = (n) => (VM.fmtUSD ? VM.fmtUSD(n) : '$' + Number(n || 0));
+  const money = (n) => (VM.fmtMoney ? VM.fmtMoney(n) : '$' + Number(n || 0));
   const nota = (msg, icon) => { if (VM.toast) VM.toast(msg, icon || 'info'); };
   const ponerMsg = (txt) => { const el = $('tryonMsg'); if (el) el.textContent = txt || ''; };
 
@@ -180,17 +180,20 @@
     if (!prenda) nota('Elige una prenda y vuelve a tocar el espejo del probador', 'info');
   }
 
-  // ── Pestañas: avatar 3D, foto (IA) o espejo en vivo (RA) ──
+  // ── Pestañas: avatar 3D, foto (IA), espejo en vivo (RA) o medidas (RA) ──
   function setTab(cual) {
     const esAvatar = cual === 'avatar';
     const esFoto = cual === 'foto';
     const esVivo = cual === 'vivo';
+    const esMedidas = cual === 'medidas';
     $('tryonTabAvatar')?.classList.toggle('active', esAvatar);
     $('tryonTabPhoto')?.classList.toggle('active', esFoto);
     $('tryonTabLive')?.classList.toggle('active', esVivo);
+    $('tryonTabMedidas')?.classList.toggle('active', esMedidas);
     $('tryonAvatarPane')?.classList.toggle('hidden', !esAvatar);
     $('tryonPhotoPane')?.classList.toggle('hidden', !esFoto);
     $('tryonLivePane')?.classList.toggle('hidden', !esVivo);
+    $('tryonMedidasPane')?.classList.toggle('hidden', !esMedidas);
     if (esVivo) {
       const el = $('tryonLiveMsg');
       if (el) {
@@ -284,6 +287,8 @@
           image: fotoDataUrl,
           garment: {
             name: prenda.name,
+            sku: prenda.sku || '',
+            image: prenda.image || '',
             category: prenda.category,
             description: [prenda.color ? `Color ${prenda.color}` : '', prenda.badge || ''].filter(Boolean).join(' · ').slice(0, 200),
           },
@@ -291,10 +296,10 @@
       });
       if (!res || !res.ok || !res.image) throw new Error((res && res.error) || 'La IA no pudo generar la vista previa');
       mostrarResultado(res.image);
-      ponerMsg(`Listo en ${((res.latencyMs || 0) / 1000).toFixed(1)} s · motor ${res.engine || 'FLUX.1-schnell'}`);
+      ponerMsg(`Listo en ${((res.latencyMs || 0) / 1000).toFixed(1)} s · motor ${res.engine || 'IDM-VTON'}`);
       nota('Vista previa generada: mírate en el espejo 🪞', 'check_circle');
     } catch (err) {
-      ponerMsg('⚠️ ' + (err.message || 'No se pudo generar la vista previa'));
+      ponerMsg('⚠ ' + (err.message || 'No se pudo generar la vista previa'));
       nota(err.message || 'Error del probador', 'error');
     } finally {
       setCargando(false);
@@ -314,7 +319,7 @@
       if (go) go.disabled = false;
       ponerMsg('Foto lista. Pulsa «Generar vista previa».');
     } catch (err) {
-      ponerMsg('⚠️ ' + err.message);
+      ponerMsg('⚠ ' + err.message);
       nota(err.message, 'error');
     }
   }
@@ -325,6 +330,12 @@
     $('tryonTabAvatar')?.addEventListener('click', () => setTab('avatar'));
     $('tryonTabPhoto')?.addEventListener('click', () => setTab('foto'));
     $('tryonTabLive')?.addEventListener('click', () => setTab('vivo'));
+    $('tryonTabMedidas')?.addEventListener('click', () => setTab('medidas'));
+    $('tryonMedidasGo')?.addEventListener('click', () => {
+      if (!window.VRAR || !VRAR.medidas) { nota('El espejo de medidas no está disponible', 'error'); return; }
+      cerrar();
+      VRAR.medidas.abrir();
+    });
     $('tryonLiveGo')?.addEventListener('click', () => {
       const p = prenda || S.currentProduct;
       if (!p) { nota('Elige una prenda en la tienda primero', 'info'); return; }

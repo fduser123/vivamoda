@@ -306,6 +306,10 @@ Máximo 180 palabras en total. Datos:\n${JSON.stringify(data)}`;
 const FORBIDDEN = /\b(insert|update|delete|drop|alter|create|truncate|grant|revoke|copy|vacuum|call|do|set|reset|listen|notify|prepare|execute)\b/i;
 const MUST_SELECT = /^\s*(with|select)\b/i;
 const MULTI = /;/;
+// SELECT ... INTO crea una tabla: es DDL disfrazado de lectura.
+const SELECT_INTO = /\binto\b/i;
+// FOR UPDATE/SHARE bloquea filas de la tienda en producción.
+const LOCKING = /\bfor\s+(update|share|no\s+key\s+update|key\s+share)\b/i;
 // Columnas con datos personales o credenciales: prohibidas incluso en agregados
 const SENSITIVE_COLUMNS = /\b(password_hash|password|email|e-mail|correo|electr[oó]nico|phone|tel[eé]fono|m[oó]vil|celular|address|direcci[oó]n|employee_code)\b/i;
 // Funciones y catálogos del sistema: exfiltración o DoS
@@ -320,9 +324,11 @@ export function validateReadOnlySql(sql) {
   if (DANGEROUS_FNS.test(s)) return { ok: false, reason: 'Funciones del sistema no permitidas' };
   if (SYSTEM_CATALOG.test(s)) return { ok: false, reason: 'Catálogos del sistema no accesibles' };
   if (SENSITIVE_COLUMNS.test(s)) return { ok: false, reason: 'La consulta toca datos personales de clientes (protegido por política de privacidad)' };
-  // Límite de filas: envolver en subconsulta con LIMIT si no trae
-  if (!/\blimit\b/i.test(s)) return { ok: true, sql: `SELECT * FROM (${s}) _q LIMIT 100` };
-  return { ok: true, sql: s };
+  if (SELECT_INTO.test(s)) return { ok: false, reason: 'SELECT INTO no está permitido en modo solo lectura' };
+  if (LOCKING.test(s)) return { ok: false, reason: 'Las cláusulas FOR UPDATE/SHARE no están permitidas' };
+  // Límite SIEMPRE: envolver la consulta garantiza que un LIMIT 100000 del LLM
+  // tampoco pueda devolver la tabla entera.
+  return { ok: true, sql: `SELECT * FROM (${s}) _q LIMIT 100` };
 }
 
 // --- Enmascarado PII de resultados (defensa en profundidad) ---

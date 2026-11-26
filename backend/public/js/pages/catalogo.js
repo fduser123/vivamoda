@@ -1,5 +1,13 @@
 /* Catálogo en vivo: render desde /api/products con filtros locales */
-(function () {    const { api, fmtUSD, esc, qs, toast, addToCart, refreshCartBadge, paintUserChip, getUser, modelChipHtml, aiChat, aiExtrasHtml, aiTypingHtml } = window.VM;
+(function () {    const { api, fmtMoney, esc, qs, toast, addToCart, refreshCartBadge, paintUserChip, getUser, modelChipHtml, aiChat, aiExtrasHtml, aiTypingHtml } = window.VM;
+
+  // Etiquetas del rango de precio: el mockup las trae en USD.
+  const compact = (usd, plus) => `${window.VM.currency.info().symbol}${Math.round(window.VM.currency.convert(usd) / 1000)}k${plus ? '+' : ''}`;
+  [['$10k', 10000, false], ['$150k+', 150000, true]].forEach(([label, usd, plus]) => {
+    [...document.querySelectorAll('*')].forEach((el) => {
+      if (el.children.length === 0 && el.textContent.trim() === label) el.textContent = compact(usd, plus);
+    });
+  });
 
   // ---------- ruta → filtros iniciales ----------
   function initialFromPath() {
@@ -168,6 +176,7 @@
   function card(p) {
     const sizesOk = (p.sizes || []).length;
     const stockOk = p.stockTotal > 0;
+    const ar = window.VM.arDeSku ? window.VM.arDeSku(p.sku) : null;
     return `
     <article class="group relative flex flex-col bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300" data-sku="${esc(p.sku)}">
       <a class="relative block overflow-hidden bg-surface-container aspect-[4/5]" href="/detalle-de-producto?sku=${esc(p.sku)}">
@@ -189,13 +198,17 @@
         </div>
         <a class="font-headline-sm text-headline-sm text-on-surface leading-snug hover:text-primary transition-colors line-clamp-2" href="/detalle-de-producto?sku=${esc(p.sku)}">${esc(p.name)}</a>
         <div class="flex items-center gap-2 mt-auto pt-1">
-          <span class="font-price-prominent text-price-prominent text-primary">${fmtUSD(p.price)}</span>
-          ${p.compareAt ? `<span class="font-label-sm text-label-sm text-on-surface-variant line-through">${fmtUSD(p.compareAt)}</span>` : ''}
+          <span class="font-price-prominent text-price-prominent text-primary">${fmtMoney(p.price)}</span>
+          ${p.compareAt ? `<span class="font-label-sm text-label-sm text-on-surface-variant line-through">${fmtMoney(p.compareAt)}</span>` : ''}
         </div>
         <button class="add-to-cart-btn mt-1 w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-primary/30 text-primary font-label-lg text-label-lg hover:bg-primary hover:text-on-primary transition-all ${stockOk ? '' : 'opacity-50 cursor-not-allowed'}" data-sku="${esc(p.sku)}" data-size="${esc(sizesOk ? p.sizes[0] : 'U')}" type="button" ${stockOk ? '' : 'disabled'}>
           <span class="material-symbols-outlined text-[16px]">shopping_bag</span>
           <span>${stockOk ? 'Añadir a la Bolsa' : 'Agotado'}</span>
         </button>
+        ${ar ? `<a class="mt-1 w-full flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl border border-secondary/30 text-secondary font-label-lg text-label-lg hover:bg-secondary hover:text-on-secondary transition-all" href="/ar-vitrina.html?pieza=${esc(ar.id)}">
+          <span class="material-symbols-outlined text-[16px]">view_in_ar</span>
+          <span>Ver en AR</span>
+        </a>` : ''}
       </div>
     </article>`;
   }
@@ -214,15 +227,26 @@
   }
 
   function paintLikes() {
+    // El corazón guarda el SKU en `vm_wishlist` (common.js) para que la lista de
+    // deseos pueda resolverlo después contra el catálogo real.
+    const wish = window.VM.wishlist;
     grid.querySelectorAll('.like-btn').forEach((btn) => {
+      const icon = btn.querySelector('.material-symbols-outlined');
+      const sku = btn.closest('[data-sku]') ? btn.closest('[data-sku]').dataset.sku : null;
+      const marcar = (on) => {
+        icon.style.fontVariationSettings = on ? "'FILL' 1" : "'FILL' 0";
+        btn.classList.toggle('text-primary', on);
+        btn.setAttribute('aria-pressed', String(on));
+        btn.title = on ? 'Quitar de la lista de deseos' : 'Guardar en deseos';
+      };
+      marcar(Boolean(sku && wish && wish.has(sku)));
       btn.addEventListener('click', (e) => {
         e.preventDefault();
         e.stopPropagation();
-        const icon = btn.querySelector('.material-symbols-outlined');
-        const active = icon.style.fontVariationSettings && icon.style.fontVariationSettings.includes("'FILL' 1");
-        icon.style.fontVariationSettings = active ? "'FILL' 0" : "'FILL' 1";
-        btn.classList.toggle('text-primary', !active);
-        if (!active) toast('Guardado en deseos', 'favorite');
+        if (!sku || !wish) return;
+        const on = wish.toggle(sku);
+        marcar(on);
+        toast(on ? 'Guardado en deseos' : 'Quitado de la lista', 'favorite');
       });
     });
   }
@@ -267,7 +291,43 @@
     return n;
   }
 
+  // Accesos visibles a las experiencias IA justo encima de los filtros:
+  // el generador de imágenes y la realidad aumentada dejan de estar
+  // escondidos dentro de la tienda VR.
+  function mountExperienceBand() {
+    if (document.querySelector('[data-vm-exp-band]')) return;
+    const anchor = document.getElementById('searchInput')?.closest('section');
+    if (!anchor || !anchor.parentElement) return;
+    const band = document.createElement('section');
+    band.dataset.vmExpBand = '1';
+    band.setAttribute('aria-label', 'Experiencias con inteligencia artificial');
+    band.className = 'w-full max-w-[1200px] mx-auto px-4 mt-7';
+    band.innerHTML = `
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <h2 class="text-lg sm:text-xl font-extrabold tracking-tight">Experiencias IA</h2>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-on-surface-variant">Pruébalo antes de comprar</span>
+      </div>
+      <div class="grid gap-3 md:grid-cols-2">
+        <a href="/generador-de-imagenes" class="group relative overflow-hidden rounded-2xl p-5 sm:p-6 text-white shadow-sm" style="background:linear-gradient(135deg,#b60055 0%,#7a1f8f 55%,#4b41e1 100%)">
+          <span class="material-symbols-outlined absolute -right-2 -bottom-3 opacity-20" style="font-size:96px" aria-hidden="true">auto_awesome</span>
+          <span class="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider">Nuevo · IDM-VTON</span>
+          <h3 class="mt-3 text-xl sm:text-2xl font-extrabold leading-tight">Generador de imágenes IA</h3>
+          <p class="mt-1 text-sm text-white/85 max-w-sm">Súbete una foto y mira cómo te queda cualquier prenda del catálogo. Descarga el look y cómpralo.</p>
+          <span class="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-white text-[#b60055] px-4 py-2 text-xs font-extrabold group-hover:gap-2.5 transition-all">Crear mi look <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_forward</span></span>
+        </a>
+        <a href="/ver-en-tu-espacio" class="group relative overflow-hidden rounded-2xl p-5 sm:p-6 text-white shadow-sm" style="background:linear-gradient(135deg,#1c1b1d 0%,#33262c 55%,#4b41e1 100%)">
+          <span class="material-symbols-outlined absolute -right-2 -bottom-3 opacity-20" style="font-size:96px" aria-hidden="true">view_in_ar</span>
+          <span class="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider">Realidad aumentada</span>
+          <h3 class="mt-3 text-xl sm:text-2xl font-extrabold leading-tight">Míralo en tu espacio</h3>
+          <p class="mt-1 text-sm text-white/85 max-w-sm">Coloca bolsos, gafas, zapatos o ropa en tu mesa y habitación. Gíralos y ajústalos antes de decidir.</p>
+          <span class="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-white text-[#1c1b1d] px-4 py-2 text-xs font-extrabold group-hover:gap-2.5 transition-all">Abrir AR <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_forward</span></span>
+        </a>
+      </div>`;
+    anchor.parentElement.insertBefore(band, anchor);
+  }
+
   async function init() {
+    mountExperienceBand();
     try {
       const res = await api('/products?limit=200');
       state.all = res.items;
@@ -280,7 +340,7 @@
       state.priceLimit = maxP;
       state.maxPrice = maxP;
       if (priceRange) { priceRange.max = maxP; priceRange.value = maxP; }
-      if (priceDisplay) priceDisplay.textContent = `Hasta ${fmtUSD(maxP)}`;
+      if (priceDisplay) priceDisplay.textContent = `Hasta ${fmtMoney(maxP)}`;
     }
     render();
     await loadDepartments();
@@ -304,7 +364,7 @@
   if (priceRange && priceDisplay) {
     priceRange.addEventListener('input', (e) => {
       state.maxPrice = Number(e.target.value);
-      priceDisplay.textContent = `Hasta ${fmtUSD(state.maxPrice)}`;
+      priceDisplay.textContent = `Hasta ${fmtMoney(state.maxPrice)}`;
       render();
     });
   }
@@ -359,7 +419,7 @@
     if (searchInput) searchInput.value = '';
     if (clearSearch) clearSearch.classList.add('hidden');
     if (priceRange) { priceRange.value = state.priceLimit; }
-    if (priceDisplay) priceDisplay.textContent = `Hasta ${fmtUSD(state.priceLimit)}`;
+    if (priceDisplay) priceDisplay.textContent = `Hasta ${fmtMoney(state.priceLimit)}`;
     document.querySelectorAll('.size-chip').forEach((c) => { c.classList.add('bg-surface-container'); c.classList.remove('bg-primary', 'text-on-primary'); });
     document.querySelectorAll('.cat-check').forEach((c) => { c.checked = false; });
     render();
@@ -450,7 +510,7 @@
             chip.setAttribute('href', `/detalle-de-producto?sku=${encodeURIComponent(p.sku)}`);
             chip.setAttribute('data-vm-sku', p.sku);
             if (p.reason) chip.title = `Sugerida porque ${p.reason}`;
-            chip.textContent = `${p.name} · ${fmtUSD(p.price)}`;
+            chip.textContent = `${p.name} · ${fmtMoney(p.price)}`;
             chip.style.cssText = 'align-self:flex-start;padding:6px 10px;border-radius:10px;border:1px solid #e5c0c9;color:#8f0041;font:600 12px "Plus Jakarta Sans";text-decoration:none;background:#fff';
             area.appendChild(chip);
           });

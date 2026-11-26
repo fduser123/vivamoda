@@ -1,0 +1,75 @@
+{
+  "nota": "Colección 3D de los exibidores de VivaModa. Siete modelos de Sketchfab con licencia CC-BY 4.0; las copias fueron decimadas y sus texturas reducidas para las tiendas 3D.",
+  "modelos": [
+    {
+      "slug": "vestido-blanco",
+      "title": "White Evening Gown Dress",
+      "author": "Style3D CG",
+      "license": "CC-BY 4.0",
+      "source": "https://sketchfab.com/3d-models/white-evening-gown-dress-1f77c65b1542428f89b10f538b771ce4",
+      "file": "/models/exhibidores/sketchfab/vestido-blanco.glb",
+      "kind": "sketchfab",
+      "triangles": 15990
+    },
+    {
+      "slug": "bolso-simple",
+      "title": "Simple Handbag (Mockup Asset) GameReady",
+      "author": "kane_sk06",
+      "license": "CC-BY 4.0",
+      "source": "https://sketchfab.com/3d-models/none-c79e728aab9042aea6865889a130ab5f",
+      "file": "/models/exhibidores/sketchfab/bolso-simple.glb",
+      "kind": "sketchfab",
+      "triangles": 9000
+    },
+    {
+      "slug": "collar-oro",
+      "title": "Gold necklace / chain",
+      "author": "Mckai",
+      "license": "CC-BY 4.0",
+      "source": "https://sketchfab.com/3d-models/none-8bb2ebea4fbd4a3a9b21cba9f5d5fdc8",
+      "file": "/models/exhibidores/sketchfab/collar-oro.glb",
+      "kind": "sketchfab",
+      "triangles": 6999
+    },
+    {
+      "slug": "pantalon",
+      "title": "pants",
+      "author": "MalahovaVladislava",
+      "license": "CC-BY 4.0",
+      "source": "https://sketchfab.com/3d-models/pants-7500ac8741ec421e873eb73373b6f5c6",
+      "file": "/models/exhibidores/sketchfab/pantalon.glb",
+      "kind": "sketchfab",
+      "triangles": 11999
+    },
+    {
+      "slug": "camisa-formal",
+      "title": "Realistic Dress Shirt",
+      "author": "MotionStudioArts",
+      "license": "CC-BY 4.0",
+      "source": "https://sketchfab.com/3d-models/realistic-dress-shirt-8f4a3d4214f04faf9de3995b7ab657c0",
+      "file": "/models/exhibidores/sketchfab/camisa-formal.glb",
+      "kind": "sketchfab",
+      "triangles": 14473
+    },
+    {
+      "slug": "chaqueta-denim",
+      "title": "Modern Denim Jacket",
+      "author": "OsvaldoOrtega",
+      "license": "CC-BY 4.0",
+      "source": "https://sketchfab.com/3d-models/none-588fedde7a0a4c5e8a9c6986fb110947",
+      "file": "/models/exhibidores/sketchfab/chaqueta-denim.glb",
+      "kind": "sketchfab",
+      "triangles": 10158
+    },
+    {
+      "slug": "zapatillas-beige",
+      "title": "beige cute Sneakers",
+      "author": "biea5930",
+      "license": "CC-BY 4.0",
+      "source": "https://sketchfab.com/3d-models/none-ba7b63c23a4e470088b8bf90d6f85ab3",
+      "file": "/models/exhibidores/sketchfab/zapatillas-beige.glb",
+      "kind": "sketchfab",
+      "triangles": 13992
+    }
+  ]
+}

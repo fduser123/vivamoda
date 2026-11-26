@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<title>Fotogramas del clip</title>
+<style>
+  html, body { margin: 0; background: #0b0a12; color: #e9e6f2; font: 13px/1.4 system-ui, sans-serif; }
+  canvas { display: block; width: 100%; height: auto; }
+  #info { padding: 8px 10px; font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<!--
+  Rejilla de fotogramas de un clip de prueba. Uso:
+    test/analisis-video.html?v=videos/<archivo>.webm&n=16
+  Sirve para mirar en una sola imagen cómo se mueve la persona (y la prenda
+  pintada) a lo largo del vídeo, sin depender de la cámara.
+-->
+<canvas id="rejilla"></canvas>
+<div id="info">Cargando…</div>
+<script type="module">
+const params = new URLSearchParams(location.search);
+const fuente = params.get('v') || 'videos/2026-11-26-062206.webm';
+const total = Math.max(1, Math.min(64, Number(params.get('n')) || 16));
+const COLS = 4;
+const CELDA = 480;          // ancho de cada fotograma en la rejilla
+const BANDA = 22;           // alto de la etiqueta de tiempo
+const lienzo = document.querySelector('#rejilla');
+const ctx = lienzo.getContext('2d');
+const info = document.querySelector('#info');
+
+const video = document.createElement('video');
+video.muted = true;
+video.playsInline = true;
+video.preload = 'auto';
+video.src = fuente;
+await new Promise((listo, falla) => {
+  video.onloadeddata = listo;
+  video.onerror = () => falla(new Error(`No se pudo abrir ${fuente}`));
+});
+
+const filas = Math.ceil(total / COLS);
+const altoCelda = Math.round((CELDA * video.videoHeight) / video.videoWidth);
+lienzo.width = COLS * CELDA;
+lienzo.height = filas * (altoCelda + BANDA);
+
+const esperar = (t) => new Promise((listo, falla) => {
+  const reloj = setTimeout(() => falla(new Error(`no se pudo ir a ${t}`)), 4000);
+  video.onseeked = () => { clearTimeout(reloj); listo(); };
+  video.currentTime = t;
+});
+
+for (let i = 0; i < total; i++) {
+  const t = (video.duration * (i + 0.5)) / total;
+  await esperar(t);
+  const x = (i % COLS) * CELDA;
+  const y = Math.floor(i / COLS) * (altoCelda + BANDA);
+  ctx.drawImage(video, x, y, CELDA, altoCelda);
+  ctx.fillStyle = 'rgba(0,0,0,0.72)';
+  ctx.fillRect(x, y + altoCelda, CELDA, BANDA);
+  ctx.fillStyle = '#f3f0ff';
+  ctx.font = '13px system-ui, sans-serif';
+  ctx.fillText(`#${i}  t=${t.toFixed(2)} s`, x + 6, y + altoCelda + 15);
+}
+
+info.textContent = `${fuente} · ${video.videoWidth}×${video.videoHeight} · ${video.duration.toFixed(1)} s · ${total} fotogramas`;
+window.Rejilla = { video, lienzo, fuente, total, listo: true };
+</script>
+</body>
+</html>

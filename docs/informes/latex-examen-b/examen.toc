@@ -1,0 +1,8 @@
+\babel@toc {spanish}{}\relax 
+\contentsline {section}{\numberline {1}PARTE A \textperiodcentered {} 10 preguntas generales para marcar}{2}{section.1}%
+\contentsline {section}{\numberline {2}PARTE B \textperiodcentered {} 10 preguntas para exhibir sobre VivaModa}{3}{section.2}%
+\contentsline {section}{\numberline {3}Rúbrica de evaluación}{5}{section.3}%
+\contentsline {section}{\numberline {4}Cómo usar este simulacro}{5}{section.4}%
+\contentsline {section}{Hoja de respuestas}{6}{Item.3}%
+\contentsline {section}{\numberline {5}Clave comentada (parte A)}{6}{section.5}%
+\contentsline {section}{Clave y puntaje}{8}{table.2}%

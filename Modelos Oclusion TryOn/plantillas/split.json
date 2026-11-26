@@ -1,0 +1,16 @@
+{
+  "_nota": "Reparto determinista por nombre de archivo. Los nombres no llevan extensión. test es opcional; si no hay, val hace ese papel.",
+  "train": [
+    "0001",
+    "0002",
+    "0003"
+  ],
+  "val": [
+    "0100",
+    "0101"
+  ],
+  "test": [
+    "0200"
+  ],
+  "_criterio": "Estratificado por tipo de pose (brazo al frente, brazos cruzados, brazos a los lados) y por encuadre (plano medio, cuerpo entero). Nunca al azar puro si hay fotogramas de la misma secuencia."
+}

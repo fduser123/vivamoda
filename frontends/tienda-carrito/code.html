@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#fcf8fb"/>
+  <meta name="description" content="Revisa las prendas de tu bolsa VivaModa, ajusta cantidades y finaliza tu compra con envío express gratis desde $49.99."/>
+  <title>Tu bolsa · VivaModa</title>
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            primary: '#b60055', 'on-primary': '#ffffff',
+            secondary: '#4b41e1', 'on-secondary': '#ffffff',
+            surface: '#fcf8fb', 'on-surface': '#1c1b1d',
+            'on-surface-variant': '#5c3f45',
+            'surface-container-lowest': '#ffffff',
+            'surface-container-low': '#f6f2f5',
+            'surface-container': '#f0edf0',
+            'surface-container-high': '#eae7ea',
+            outline: '#906e75', 'outline-variant': '#e5bcc4',
+            'error-container': '#ffdad6', 'on-error-container': '#93000a',
+          },
+          fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'] },
+        },
+      },
+    };
+  </script>
+  <style>
+    html, body { margin: 0; }
+    ::-webkit-scrollbar { display: none; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    @keyframes vmRise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .rise { animation: vmRise .25s ease both; }
+    .summary-sticky { position: sticky; top: 92px; }
+    @media (max-width: 1023px) { .summary-sticky { position: static; } }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-sans min-h-screen antialiased">
+
+  <!-- Aviso de envío -->
+  <div class="bg-on-surface text-white text-[12px] sm:text-[13px]">
+    <div class="max-w-[1200px] mx-auto px-4 py-2 flex items-center justify-center gap-2 text-center">
+      <span class="material-symbols-outlined text-base" aria-hidden="true">local_shipping</span>
+      <span>Envíos express gratis en compras mayores a $49.99 · Devoluciones sin costo en 30 días</span>
+    </div>
+  </div>
+
+  <header class="sticky top-0 z-40 bg-surface border-b border-outline-variant">
+    <div class="max-w-[1200px] mx-auto px-4 h-16 flex items-center gap-3 sm:gap-6">
+      <a href="/catalogo-de-productos" class="flex items-center gap-2 shrink-0" aria-label="VivaModa · inicio">
+        <span class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center font-extrabold text-sm">VM</span>
+        <span class="text-lg font-extrabold tracking-tight">VivaModa</span>
+      </a>
+
+      <nav class="hidden lg:flex items-center gap-5 text-sm font-semibold" aria-label="Secciones de la tienda">
+        <a href="/catalogo-de-productos" class="hover:text-primary transition-colors">Catálogo</a>
+        <a href="/catalogo-caballeros" class="hover:text-primary transition-colors">Caballeros</a>
+        <a href="/catalogo-ninos" class="hover:text-primary transition-colors">Niños</a>
+        <a href="/novedades" class="hover:text-primary transition-colors">Novedades</a>
+        <a href="/ofertas-flash" class="hover:text-primary transition-colors">Ofertas</a>
+        <a href="/generador-de-imagenes" class="hidden xl:inline hover:text-primary transition-colors">Generador IA</a>
+        <a href="/ver-en-tu-espacio" class="hidden xl:inline hover:text-primary transition-colors">AR</a>
+        <a href="/tienda-virtual-realidad" class="hover:text-primary transition-colors">Tienda VR</a>
+      </nav>
+
+      <div class="ml-auto flex items-center gap-1 sm:gap-2">
+        <a href="/lista-de-deseos" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors" aria-label="Lista de deseos">
+          <span class="material-symbols-outlined" aria-hidden="true">favorite</span>
+        </a>
+        <a href="/carrito-de-compras" data-path="carrito-de-compras" class="relative w-10 h-10 rounded-full flex items-center justify-center text-primary hover:bg-surface-container-low transition-colors" aria-label="Bolsa de compra" aria-current="page">
+          <span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span>
+          <span id="cartCount" class="rounded-full absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-primary text-on-primary text-[10px] font-bold flex items-center justify-center">0</span>
+        </a>
+        <a href="/iniciar-sesion" data-path="perfil-de-usuario" class="hidden sm:flex items-center gap-2 rounded-full border border-outline-variant px-3 h-10 text-sm font-semibold hover:border-primary hover:text-primary transition-colors">
+          <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">login</span>
+          <span class="font-label-md text-label-md">Iniciar Sesión</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1200px] mx-auto px-4 pt-6 pb-24 lg:pb-16">
+    <nav class="text-xs text-on-surface-variant flex items-center gap-1.5" aria-label="Ruta de navegación">
+      <a href="/catalogo-de-productos" class="hover:text-primary">Inicio</a>
+      <span aria-hidden="true">/</span>
+      <span class="font-semibold text-on-surface">Bolsa</span>
+    </nav>
+
+    <div class="mt-3 flex items-end justify-between gap-4 flex-wrap">
+      <div>
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Tu bolsa <span id="cartTitleCount" class="text-base sm:text-lg font-semibold text-on-surface-variant align-middle"></span></h1>
+        <p class="text-sm text-on-surface-variant mt-1">Revisa tallas y cantidades antes de pagar. El stock se confirma al crear el pedido.</p>
+      </div>
+      <a href="/catalogo-de-productos" class="inline-flex items-center gap-1.5 text-sm font-bold text-primary hover:underline">
+        <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_back</span>
+        Seguir comprando
+      </a>
+    </div>
+
+    <!-- Cargando -->
+    <div id="cartLoading" class="mt-10 flex items-center justify-center gap-3 py-16 text-on-surface-variant">
+      <span class="material-symbols-outlined animate-spin" aria-hidden="true">progress_activity</span>
+      <span class="text-sm font-semibold">Cargando tu bolsa…</span>
+    </div>
+
+    <!-- Aviso de invitado -->
+    <div id="guestBanner" class="hidden mt-5 rounded-2xl border border-secondary/30 bg-secondary/5 p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center gap-3">
+      <span class="material-symbols-outlined text-secondary text-2xl shrink-0" aria-hidden="true">info</span>
+      <div class="flex-1 min-w-0">
+        <p class="font-bold text-sm">Estás comprando como invitado</p>
+        <p class="text-sm text-on-surface-variant">Tu bolsa vive en este navegador. Inicia sesión para guardarla en tu cuenta, conservarla en otros dispositivos y finalizar la compra.</p>
+      </div>
+      <a href="/iniciar-sesion?next=%2Fcarrito-de-compras" class="shrink-0 inline-flex items-center justify-center gap-1.5 rounded-xl bg-secondary text-on-secondary px-4 py-2.5 text-sm font-bold hover:opacity-90 transition-opacity">
+        Iniciar sesión
+        <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_forward</span>
+      </a>
+    </div>
+
+    <!-- Contenido: líneas + resumen -->
+    <div id="cartContent" class="hidden mt-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_380px] gap-6 lg:gap-8 items-start">
+      <section class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-4 sm:p-6" aria-labelledby="itemsTitle">
+        <div class="flex items-center justify-between gap-3 pb-2 border-b border-outline-variant">
+          <h2 id="itemsTitle" class="text-lg font-extrabold">Prendas</h2>
+          <p id="sessionNote" class="hidden text-xs text-on-surface-variant"></p>
+        </div>
+        <div id="cartItems"></div>
+      </section>
+
+      <aside aria-labelledby="summaryTitle">
+        <div class="summary-sticky bg-surface-container-lowest rounded-2xl border border-outline-variant p-5 sm:p-6">
+          <h2 id="summaryTitle" class="text-lg font-extrabold">Resumen del pedido</h2>
+
+          <dl class="mt-4 flex flex-col gap-2 text-sm">
+            <div class="flex items-center justify-between gap-3">
+              <dt class="text-on-surface-variant">Subtotal <span id="sumItems" class="text-xs"></span></dt>
+              <dd id="sumSubtotal" class="font-bold tabular-nums">$0.00</dd>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <dt class="text-on-surface-variant">IVA (19 %)</dt>
+              <dd id="sumTax" class="font-bold tabular-nums">$0.00</dd>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <dt class="text-on-surface-variant">Envío express</dt>
+              <dd class="font-bold" style="color:#1b6c3a">Gratis</dd>
+            </div>
+          </dl>
+
+          <div class="mt-4 rounded-xl bg-surface-container-low p-3">
+            <p id="shippingText" class="text-xs text-on-surface-variant"></p>
+            <div class="mt-2 h-1.5 rounded-full bg-outline-variant/60 overflow-hidden" role="progressbar" aria-label="Progreso hacia el envío gratis" aria-valuemin="0" aria-valuemax="100">
+              <div id="shippingBar" class="h-full rounded-full transition-all duration-500" style="width:0%;background:#4b41e1"></div>
+            </div>
+          </div>
+
+          <div class="mt-5 pt-4 border-t border-outline-variant flex items-end justify-between gap-3">
+            <span class="text-sm font-bold">Total</span>
+            <span id="sumTotal" class="text-2xl font-extrabold text-primary tabular-nums">$0.00</span>
+          </div>
+
+          <p id="fxNote" class="hidden mt-2 text-[11px] leading-relaxed text-on-surface-variant"></p>
+
+          <p id="summaryWarning" class="hidden mt-3 rounded-xl bg-error-container text-on-error-container px-3 py-2 text-xs font-semibold" role="alert"></p>
+
+          <button id="checkoutBtn" type="button" class="mt-4 w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-on-primary px-4 py-3.5 text-sm font-extrabold hover:bg-[#8f0041] transition-colors disabled:cursor-not-allowed">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">lock</span>
+            <span id="checkoutLabel">Finalizar compra</span>
+          </button>
+
+          <p class="mt-3 text-[11px] leading-relaxed text-on-surface-variant text-center">
+            Pago seguro demo · el pedido se crea con estado <b>En preparación</b> y el stock se descuenta en línea.
+          </p>
+
+          <ul class="mt-4 flex flex-col gap-1.5 text-[11px] text-on-surface-variant">
+            <li class="flex items-center gap-1.5"><span class="material-symbols-outlined text-sm" aria-hidden="true">local_shipping</span> Express 24–48 h · retiro en tienda 2 h</li>
+            <li class="flex items-center gap-1.5"><span class="material-symbols-outlined text-sm" aria-hidden="true">assignment_return</span> Devoluciones gratis durante 30 días</li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    <!-- Bolsa vacía -->
+    <div id="cartEmpty" class="hidden mt-8 max-w-xl mx-auto text-center bg-surface-container-lowest rounded-2xl border border-outline-variant p-8 sm:p-12">
+      <span class="material-symbols-outlined text-primary" style="font-size:56px" aria-hidden="true">shopping_bag</span>
+      <h2 class="mt-3 text-2xl font-extrabold">Tu bolsa está vacía</h2>
+      <p class="mt-2 text-sm text-on-surface-variant">Explora la nueva temporada y guarda tus prendas favoritas. El envío express es gratis desde $49.99.</p>
+      <div class="mt-6 flex flex-col sm:flex-row gap-3 justify-center">
+        <a href="/catalogo-de-productos" class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-on-primary px-5 py-3 text-sm font-bold hover:bg-[#8f0041] transition-colors">
+          <span class="material-symbols-outlined text-lg" aria-hidden="true">storefront</span>
+          Explorar catálogo
+        </a>
+        <a href="/tienda-virtual-realidad" class="inline-flex items-center justify-center gap-2 rounded-xl border border-outline-variant px-5 py-3 text-sm font-bold hover:border-primary hover:text-primary transition-colors">
+          <span class="material-symbols-outlined text-lg" aria-hidden="true">view_in_ar</span>
+          Entrar a la Tienda VR
+        </a>
+      </div>
+      <p class="mt-6 text-xs text-on-surface-variant">¿Tienes una cuenta? <a href="/iniciar-sesion?next=%2Fcarrito-de-compras" class="font-bold text-primary hover:underline">Inicia sesión</a> para recuperar tu bolsa guardada.</p>
+    </div>
+
+    <!-- Confirmación -->
+    <div id="cartConfirm" class="hidden max-w-2xl mx-auto mt-8">
+      <div class="bg-surface-container-lowest rounded-3xl border border-outline-variant p-6 sm:p-10 text-center rise">
+        <span class="w-16 h-16 mx-auto rounded-full flex items-center justify-center text-white" style="background:#1b6c3a">
+          <span class="material-symbols-outlined" style="font-size:34px" aria-hidden="true">check</span>
+        </span>
+        <h1 class="mt-4 text-3xl font-extrabold">Pedido confirmado</h1>
+        <p class="mt-1 text-sm text-on-surface-variant">Gracias por comprar en VivaModa. Te avisaremos cuando salga a ruta.</p>
+
+        <p class="mt-5 text-xs uppercase tracking-widest text-on-surface-variant font-bold">Número de pedido</p>
+        <p id="confirmOrderNo" class="text-2xl font-extrabold text-primary">—</p>
+
+        <dl class="mt-6 grid grid-cols-2 gap-3 text-left">
+          <div class="rounded-xl bg-surface-container-low p-3">
+            <dt class="text-[11px] uppercase tracking-wider text-on-surface-variant font-bold">Total</dt>
+            <dd id="confirmTotal" class="text-lg font-extrabold tabular-nums">$0.00</dd>
+          </div>
+          <div class="rounded-xl bg-surface-container-low p-3">
+            <dt class="text-[11px] uppercase tracking-wider text-on-surface-variant font-bold">Estado</dt>
+            <dd id="confirmStatus" class="text-sm font-bold">En preparación</dd>
+          </div>
+          <div class="rounded-xl bg-surface-container-low p-3">
+            <dt class="text-[11px] uppercase tracking-wider text-on-surface-variant font-bold">Prendas</dt>
+            <dd id="confirmItems" class="text-sm font-bold">—</dd>
+          </div>
+          <div class="rounded-xl bg-surface-container-low p-3">
+            <dt class="text-[11px] uppercase tracking-wider text-on-surface-variant font-bold">Entrega</dt>
+            <dd id="confirmAddress" class="text-sm font-bold">—</dd>
+          </div>
+        </dl>
+
+        <p id="confirmMessage" class="mt-5 text-xs text-on-surface-variant"></p>
+
+        <div class="mt-7 flex flex-col sm:flex-row gap-3 justify-center">
+          <a href="/catalogo-de-productos" class="inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-on-primary px-5 py-3 text-sm font-bold hover:bg-[#8f0041] transition-colors">
+            Seguir comprando
+          </a>
+          <button type="button" onclick="window.print()" class="inline-flex items-center justify-center gap-2 rounded-xl border border-outline-variant px-5 py-3 text-sm font-bold hover:border-primary hover:text-primary transition-colors">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">print</span>
+            Guardar comprobante
+          </button>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Barra de compra móvil -->
+  <div id="mobileBar" class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-surface border-t border-outline-variant px-4 py-3 flex items-center gap-3" style="box-shadow:0 -8px 24px -16px rgba(28,10,20,.35)">
+    <div class="min-w-0">
+      <p class="text-[10px] uppercase tracking-wider text-on-surface-variant font-bold">Total</p>
+      <p id="sumTotalMobile" class="text-lg font-extrabold text-primary tabular-nums leading-tight">$0.00</p>
+    </div>
+    <button id="checkoutMobile" type="button" class="ml-auto inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-on-primary px-5 py-3 text-sm font-extrabold disabled:opacity-50">
+      Pagar
+    </button>
+  </div>
+
+  <!-- Checkout -->
+  <div id="checkoutModal" class="hidden fixed inset-0 z-[60]" aria-hidden="true">
+    <div id="coBackdrop" class="absolute inset-0 bg-black/55 backdrop-blur-sm"></div>
+    <div class="relative h-full w-full flex items-end sm:items-center justify-center p-0 sm:p-6">
+      <div role="dialog" aria-modal="true" aria-labelledby="coTitle" class="w-full sm:max-w-lg max-h-[92vh] overflow-y-auto bg-surface rounded-t-3xl sm:rounded-3xl border border-outline-variant shadow-2xl">
+        <div class="flex items-start justify-between gap-3 p-5 border-b border-outline-variant">
+          <div>
+            <h2 id="coTitle" class="text-xl font-extrabold">Finalizar compra</h2>
+            <p class="text-xs text-on-surface-variant mt-0.5">Datos de entrega y método de pago (demo).</p>
+          </div>
+          <button id="coClose" type="button" class="w-9 h-9 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface-variant" aria-label="Cerrar">
+            <span class="material-symbols-outlined text-xl" aria-hidden="true">close</span>
+          </button>
+        </div>
+
+        <form id="checkoutForm" class="p-5 flex flex-col gap-4" novalidate>
+          <div>
+            <label for="coName" class="block text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">Titular</label>
+            <input id="coName" name="name" type="text" readonly class="w-full rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2.5 text-sm" aria-readonly="true"/>
+          </div>
+
+          <div>
+            <label for="coAddress" class="block text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">Dirección de entrega</label>
+            <textarea id="coAddress" name="address" rows="2" required autocomplete="street-address" placeholder="Calle, número, apartamento, referencias…" class="w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-sm resize-none focus:border-primary"></textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label for="coCity" class="block text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">Ciudad</label>
+              <input id="coCity" name="city" type="text" required autocomplete="address-level2" placeholder="Ciudad" class="w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-sm focus:border-primary"/>
+            </div>
+            <div>
+              <label for="coPhone" class="block text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">Teléfono</label>
+              <input id="coPhone" name="phone" type="tel" required autocomplete="tel" inputmode="tel" placeholder="+57 300 000 0000" class="w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-sm focus:border-primary"/>
+            </div>
+          </div>
+
+          <div>
+            <label for="coPayment" class="block text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">Método de pago</label>
+            <select id="coPayment" name="payment" class="w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-sm focus:border-primary">
+              <option value="tarjeta">Tarjeta de crédito / débito</option>
+              <option value="efectivo">Efectivo contra entrega</option>
+              <option value="qr">Pago con QR</option>
+            </select>
+            <p class="mt-1 text-[11px] text-on-surface-variant">Demo: el pedido queda con pago pendiente de confirmación; no se cobra nada.</p>
+          </div>
+
+          <div>
+            <label for="coNotes" class="block text-xs font-bold uppercase tracking-wider text-on-surface-variant mb-1">Notas <span class="font-normal normal-case tracking-normal">(opcional)</span></label>
+            <input id="coNotes" name="notes" type="text" maxlength="200" placeholder="Instrucciones para la entrega" class="w-full rounded-xl border border-outline-variant bg-surface-container-lowest px-3 py-2.5 text-sm focus:border-primary"/>
+          </div>
+
+          <p id="coError" role="alert" aria-live="assertive" class="hidden rounded-xl bg-error-container text-on-error-container px-3 py-2 text-xs font-semibold"></p>
+
+          <div class="flex items-center justify-between gap-3 pt-3 border-t border-outline-variant">
+            <div>
+              <p class="text-[10px] uppercase tracking-wider text-on-surface-variant font-bold">Total a pagar</p>
+              <p id="coTotal" class="text-lg font-extrabold text-primary tabular-nums">—</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button id="coCancel" type="button" class="rounded-xl px-4 py-2.5 text-sm font-bold text-on-surface-variant hover:bg-surface-container-low">Cancelar</button>
+              <button id="coSubmit" type="submit" class="inline-flex items-center gap-2 rounded-xl bg-primary text-on-primary px-5 py-2.5 text-sm font-extrabold hover:bg-[#8f0041] transition-colors">
+                <span class="material-symbols-outlined text-base" aria-hidden="true">lock</span>
+                Confirmar pedido
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <footer class="border-t border-outline-variant">
+    <div class="max-w-[1200px] mx-auto px-4 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-on-surface-variant">
+      <p class="flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center font-extrabold text-[9px]">VM</span>
+        © 2026 VivaModa · Moda premium con asesoría IA
+      </p>
+      <div class="flex items-center gap-4">
+        <a href="/politica-de-devoluciones" class="hover:text-primary">Devoluciones</a>
+        <a href="/guia-de-tallas" class="hover:text-primary">Guía de tallas</a>
+        <a href="/sucursales-y-tiendas" class="hover:text-primary">Tiendas</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

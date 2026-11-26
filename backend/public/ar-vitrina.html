@@ -1,0 +1,492 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VivaModa · Vitrina AR de piezas 3D (webcam)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    #video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); background: #101014; }
+    /* Sin cámara el fondo es un degradado de estudio, para que la plataforma
+       se vea igual de bien antes de pedir permiso. */
+    #fondo { position: fixed; inset: 0; background: radial-gradient(circle at 50% 62%, #2a2130 0%, #17151d 55%, #0b0a0f 100%); }
+    #escena { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+    #escena.arrastrando { cursor: grabbing; }
+    .hud { position: fixed; z-index: 10; }
+    .panel { backdrop-filter: blur(10px); }
+    .chip-sel { outline: 2px solid #ff4d97; outline-offset: 2px; }
+    .scroll-x { scrollbar-width: thin; }
+  </style>
+</head>
+<body class="bg-black text-white">
+  <div id="fondo"></div>
+  <video id="video" playsinline autoplay muted></video>
+  <canvas id="escena"></canvas>
+
+  <header class="hud top-0 inset-x-0 flex items-center justify-between gap-2 px-4 py-3 bg-gradient-to-b from-black/75 to-transparent">
+    <a href="/catalogo-de-productos" class="flex items-center gap-2 min-w-0">
+      <span class="bg-gradient-to-br from-[#b60055] to-[#4b41e1] text-white font-extrabold rounded-xl px-3 py-1.5 shrink-0">VivaModa</span>
+      <span class="text-sm text-white/80 truncate hidden sm:inline">Vitrina AR · piezas 3D sobre plataforma</span>
+    </a>
+    <div class="flex items-center gap-2 shrink-0">
+      <a href="/ar-cuerpo.html" class="text-xs sm:text-sm px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20">Probador</a>
+      <a href="/ar-medidas.html" class="text-xs sm:text-sm px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20">Medidas</a>
+      <a href="/ver-en-tu-espacio" class="text-xs sm:text-sm px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20">Ver en tu espacio</a>
+    </div>
+  </header>
+
+  <!-- Herramientas de la plataforma: girar y acercar -->
+  <div class="hud right-4 top-20 flex flex-col gap-2">
+    <button id="btnGiro" class="panel w-11 h-11 rounded-xl bg-black/55 hover:bg-black/70 text-lg" title="Pausar o reanudar el giro" aria-label="Pausar o reanudar el giro">⏸</button>
+    <button id="btnMas" class="panel w-11 h-11 rounded-xl bg-black/55 hover:bg-black/70 text-lg font-bold" title="Acercar" aria-label="Acercar">＋</button>
+    <button id="btnMenos" class="panel w-11 h-11 rounded-xl bg-black/55 hover:bg-black/70 text-lg font-bold" title="Alejar" aria-label="Alejar">−</button>
+  </div>
+
+  <!-- Selector + botón de datos (uno al costado del otro) -->
+  <div class="hud inset-x-0 bottom-0 px-3 pb-4 pt-10 bg-gradient-to-t from-black/80 via-black/45 to-transparent">
+    <div class="mx-auto max-w-3xl flex items-end gap-2">
+      <div id="selector" class="flex gap-2 overflow-x-auto scroll-x flex-1 pb-1" role="tablist" aria-label="Piezas de la vitrina"></div>
+      <button id="btnDatos" class="shrink-0 bg-gradient-to-br from-[#b60055] to-[#4b41e1] text-white font-bold text-sm rounded-2xl px-4 py-3 shadow-lg" aria-expanded="false" aria-controls="ficha">
+        🏷️ Datos<span class="hidden sm:inline"> del producto</span>
+      </button>
+    </div>
+    <div class="mx-auto max-w-3xl mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-white/55">
+      <span>Arrastra para girar · rueda o ＋− para acercar</span>
+      <span id="estado" class="text-white/80"></span>
+    </div>
+  </div>
+
+  <!-- Botón de cámara -->
+  <div class="hud inset-x-0 top-1/2 -translate-y-1/2 text-center px-4 pointer-events-none">
+    <button id="btnCam" class="pointer-events-auto bg-gradient-to-br from-[#b60055] to-[#4b41e1] text-white font-bold rounded-2xl px-6 py-3.5 shadow-xl">
+      📷 Activar cámara
+    </button>
+    <div id="aviso" class="mt-2 text-xs text-white/70 max-w-sm mx-auto leading-relaxed"></div>
+  </div>
+
+  <!-- Ficha de producto -->
+  <aside id="ficha" class="hud right-0 top-0 h-full w-full sm:w-[22rem] bg-[#121016]/95 panel border-l border-white/10 translate-x-full transition-transform duration-300 overflow-y-auto" aria-hidden="true">
+    <div class="sticky top-0 flex items-center justify-between gap-3 px-4 py-3 bg-[#121016]/95 border-b border-white/10">
+      <div class="text-sm font-bold">Datos del producto</div>
+      <button id="btnCerrar" class="w-9 h-9 rounded-xl bg-white/10 hover:bg-white/20" aria-label="Cerrar la ficha">✕</button>
+    </div>
+    <div id="fichaCuerpo" class="p-4 space-y-4 text-sm"></div>
+  </aside>
+</body>
+<script>
+(function () {
+  'use strict';
+
+  /* ============================================================
+     Piezas de la vitrina
+     Cada modelo está fijado a la plataforma; el SKU es el de la BD y
+     sirve para traer la tela y el cuidado reales del catálogo.
+     ============================================================ */
+  const PRODUCTOS = [
+    { id: 'camiseta', nombre: 'Camiseta', emoji: '👕', modelo: '/models/camiseta.glb', sku: 'VM-CAB-8850', credito: 'Poly Pizza (CC BY 4.0)' },
+    { id: 'zapatos', nombre: 'Zapatos', emoji: '👟', modelo: '/models/zapatos.glb', sku: 'VM-DAM-SH39598728', credito: 'Poly Pizza (CC BY 4.0)' },
+    { id: 'gafas', nombre: 'Gafas de sol', emoji: '🕶️', modelo: '/models/gafas-sol.glb', sku: 'VM-DAM-SH36041801', credito: 'Poly Pizza (CC BY 4.0)' },
+    { id: 'bolso', nombre: 'Bolso', emoji: '👜', modelo: '/models/bolso.glb', sku: 'VM-DAM-SH41122801', credito: 'Poly Pizza (CC BY 4.0)' },
+    // HOOD+UP+.glb: sin materiales ni texturas en el archivo (THREE le pone un
+    // material blanco por defecto) y sin licencia declarada en el repositorio.
+    { id: 'sudadera', nombre: 'Sudadera', emoji: '🧥', modelo: '/models/HOOD+UP+.glb', sku: 'VM-CAB-SH39952822', credito: null },
+  ];
+
+  const $ = (id) => document.getElementById(id);
+  const video = $('video'), canvas = $('escena'), estadoEl = $('estado');
+
+  const estado = { actual: null, auto: true, zoom: 1, arrastrando: false };
+  const decir = (t) => { estadoEl.textContent = t || ''; };
+
+  /* ================= Escena ================= */
+  const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding;
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 60);
+  const CAM_Z = 3.7;
+  camera.position.set(0, 1.32, CAM_Z);
+  camera.lookAt(0, 0.58, 0);
+
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x3a3340, 0.95));
+  const key = new THREE.DirectionalLight(0xffffff, 1.05); key.position.set(1.8, 3, 3.4); scene.add(key);
+  const fill = new THREE.DirectionalLight(0xdfe4ff, 0.4); fill.position.set(-2.4, 1.4, 2); scene.add(fill);
+  const rim = new THREE.DirectionalLight(0xff4d97, 0.55); rim.position.set(-1.2, 1.8, -2.6); scene.add(rim);
+
+  /* ================= Plataforma ================= */
+  const base = new THREE.Group();
+  scene.add(base);
+
+  const matPlataforma = new THREE.MeshStandardMaterial({ color: 0xf2ecf2, roughness: 0.62, metalness: 0.06 });
+  const plataforma = new THREE.Mesh(new THREE.CylinderGeometry(1.02, 1.12, 0.16, 64), matPlataforma);
+  plataforma.position.y = -0.08;
+  base.add(plataforma);
+
+  const matAro = new THREE.MeshStandardMaterial({ color: 0xb60055, roughness: 0.4, metalness: 0.15, emissive: 0x2a0014, emissiveIntensity: 0.6 });
+  const aro = new THREE.Mesh(new THREE.TorusGeometry(1.02, 0.014, 10, 110), matAro);
+  aro.rotation.x = Math.PI / 2;
+  aro.position.y = 0.004;
+  base.add(aro);
+
+  // Sombra suave pintada en un canvas: no hay luces que proyecten sombra y así
+  // la pieza se apoya de verdad en el disco en vez de flotar.
+  (function sombra() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 256;
+    const g = c.getContext('2d');
+    const rg = g.createRadialGradient(128, 128, 8, 128, 128, 126);
+    rg.addColorStop(0, 'rgba(0,0,0,0.55)');
+    rg.addColorStop(0.55, 'rgba(0,0,0,0.28)');
+    rg.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = rg;
+    g.fillRect(0, 0, 256, 256);
+    const tex = new THREE.CanvasTexture(c);
+    const malla = new THREE.Mesh(
+      new THREE.CircleGeometry(0.94, 48),
+      new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }),
+    );
+    malla.rotation.x = -Math.PI / 2;
+    malla.position.y = 0.003;
+    base.add(malla);
+  })();
+
+  // Pivote: todo lo que se gira con el dedo/ratón.
+  const pivote = new THREE.Group();
+  base.add(pivote);
+
+  /* ================= Encaje del modelo ================= */
+  /**
+   * Normaliza cualquier GLB para la vitrina: lo centra en horizontal, apoya su
+   * base en y = 0 (la cara de la plataforma) y lo escala para que su dimensión
+   * mayor mida `objetivo`. Así los cuatro modelos, que vienen con escalas muy
+   * distintas, se ven del mismo tamaño.
+   */
+  function encajar(obj, objetivo) {
+    obj.updateMatrixWorld(true);
+    const caja = new THREE.Box3().setFromObject(obj);
+    const tam = new THREE.Vector3();
+    caja.getSize(tam);
+    const mayor = Math.max(tam.x, tam.y, tam.z);
+    if (!(mayor > 1e-6) || !Number.isFinite(mayor)) return;
+    obj.scale.multiplyScalar(objetivo / mayor);
+    obj.updateMatrixWorld(true);
+    const caja2 = new THREE.Box3().setFromObject(obj);
+    const centro = new THREE.Vector3();
+    caja2.getCenter(centro);
+    obj.position.x -= centro.x;
+    obj.position.z -= centro.z;
+    obj.position.y -= caja2.min.y;
+  }
+
+  const cargador = new THREE.GLTFLoader();
+  const cache = new Map();
+
+  function cargarGltf(p) {
+    if (cache.has(p.id)) return cache.get(p.id);
+    const prom = new Promise((ok, mal) => {
+      cargador.load(p.modelo, ok, undefined, (e) => mal(e && e.message ? e : new Error('No se pudo cargar ' + p.modelo)));
+    });
+    cache.set(p.id, prom);
+    return prom;
+  }
+
+  /** Devuelve la escena del modelo ya normalizada (se normaliza una sola vez). */
+  async function preparar(p) {
+    const gltf = await cargarGltf(p);
+    const obj = gltf.scene || gltf.scenes[0];
+    if (!obj.userData.vmEncajado) {
+      obj.traverse((o) => {
+        if (!o.isMesh) return;
+        o.material.side = THREE.DoubleSide;
+        o.frustumCulled = false;
+      });
+      encajar(obj, 1.15);
+      obj.userData.vmEncajado = true;
+    }
+    return obj;
+  }
+
+  /* ================= Selección ================= */
+  function pintarSelector() {
+    const cont = $('selector');
+    cont.innerHTML = '';
+    for (const p of PRODUCTOS) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.setAttribute('role', 'tab');
+      b.dataset.id = p.id;
+      b.className = 'shrink-0 panel rounded-2xl bg-black/50 hover:bg-black/70 px-3 py-2 text-left transition';
+      b.innerHTML = `<div class="text-lg leading-none">${p.emoji}</div>
+        <div class="text-[11px] font-bold mt-1 whitespace-nowrap">${p.nombre}</div>`;
+      b.addEventListener('click', () => mostrar(p));
+      cont.appendChild(b);
+    }
+  }
+
+  function marcar(id) {
+    document.querySelectorAll('#selector [data-id]').forEach((b) => {
+      const on = b.dataset.id === id;
+      b.classList.toggle('chip-sel', on);
+      b.setAttribute('aria-selected', on ? 'true' : 'false');
+    });
+  }
+
+  async function mostrar(p) {
+    estado.actual = p;
+    marcar(p.id);
+    cerrarFicha();
+    decir('Cargando ' + p.nombre + '…');
+    try {
+      const obj = await preparar(p);
+      while (pivote.children.length) pivote.remove(pivote.children[0]);
+      pivote.add(obj);
+      pivote.rotation.set(0, 0, 0);
+      decir(p.nombre + ' · ' + (p.sku || 'sin SKU'));
+      cargarFicha(p); // en segundo plano, para el botón de datos
+    } catch (e) {
+      console.error('[vitrina] carga', e);
+      decir('No se pudo cargar ' + p.nombre + ' (revisa la conexión)');
+    }
+  }
+
+  /* ================= Ficha: tela y cuidado ================= */
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const fmtUSD = (n) => (Number.isFinite(Number(n)) ? '$' + Number(n).toFixed(2) : '');
+
+  function iconoCuidado(txt) {
+    const t = String(txt).toLowerCase();
+    if (/blanqueador|cloro/.test(t)) return '🚫';
+    if (/planch/.test(t)) return '🔥';
+    if (/seco|tintorer/.test(t)) return '🧺';
+    if (/secar|sombra/.test(t)) return '🌤️';
+    if (/lavar|m[aá]quina/.test(t)) return '🫧';
+    return '✓';
+  }
+
+  async function cargarFicha(p) {
+    if (p._datos || p._error) return;
+    try {
+      const r = await fetch('/api/products/' + encodeURIComponent(p.sku), { headers: { Accept: 'application/json' } });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const j = await r.json();
+      p._datos = j.product || j;
+    } catch (e) {
+      p._error = e.message || 'sin conexión';
+      console.warn('[vitrina] ficha', p.sku, p._error);
+    }
+    if (estado.actual === p && $('ficha').getAttribute('aria-hidden') === 'false') pintarFicha();
+  }
+
+  function pintarFicha() {
+    const p = estado.actual;
+    const caja = $('fichaCuerpo');
+    if (!p) return;
+    const d = p._datos;
+    if (!d) {
+      caja.innerHTML = `<div class="text-white/70 text-sm">No se pudieron cargar los datos de ${esc(p.nombre)}.
+        <div class="text-[11px] text-white/40 mt-1">${esc(p._error || 'catálogo no disponible')}</div></div>`;
+      return;
+    }
+    const det = d.details || {};
+    const comp = Array.isArray(det.composition) ? det.composition : [];
+    const care = Array.isArray(det.care) ? det.care : [];
+    const tela = comp.length
+      ? comp.map((c) => `<li class="flex items-start gap-2">
+            <span class="text-[#ff4d97] font-bold text-xs mt-0.5 shrink-0">${esc(c.pct || '')}</span>
+            <span><b>${esc(c.name || '')}</b>${c.note ? `<span class="block text-white/55 text-[12px] mt-0.5">${esc(c.note)}</span>` : ''}</span>
+          </li>`).join('')
+      : '<li class="text-white/50">La ficha no detalla la composición.</li>';
+    const cuidado = care.length
+      ? care.map((c) => `<li class="flex items-start gap-2"><span class="shrink-0">${iconoCuidado(c)}</span><span>${esc(c)}</span></li>`).join('')
+      : '<li class="text-white/50">Revisa la etiqueta de la prenda.</li>';
+
+    caja.innerHTML = `
+      <div class="flex items-start gap-3">
+        ${d.image ? `<img src="${esc(d.image)}" alt="" class="w-16 h-16 rounded-xl object-cover bg-white/10" onerror="this.style.opacity='0.25'"/>` : ''}
+        <div class="min-w-0">
+          <div class="font-extrabold leading-tight">${esc(d.name || p.nombre)}</div>
+          <div class="text-[12px] text-white/60 mt-0.5">${esc(d.category || '')}${d.price ? ' · <b class="text-white/85">' + fmtUSD(d.price) + '</b>' : ''}</div>
+          <div class="text-[10px] text-white/35 mt-1">SKU ${esc(d.sku || p.sku || '')}</div>
+        </div>
+      </div>
+
+      <section>
+        <h3 class="text-[11px] font-bold uppercase tracking-wide text-white/45 mb-2">Tipo de tela</h3>
+        <ul class="space-y-2 text-[13px]">${tela}</ul>
+      </section>
+
+      <section>
+        <h3 class="text-[11px] font-bold uppercase tracking-wide text-white/45 mb-2">Cómo lavarla y cuidarla</h3>
+        <ul class="space-y-2 text-[13px]">${cuidado}</ul>
+      </section>
+
+      ${det.fitNote ? `<section>
+        <h3 class="text-[11px] font-bold uppercase tracking-wide text-white/45 mb-2">Calce</h3>
+        <p class="text-[13px] text-white/75">${esc(det.fitNote)}</p>
+      </section>` : ''}
+
+      ${det.origin ? `<section>
+        <h3 class="text-[11px] font-bold uppercase tracking-wide text-white/45 mb-2">Origen</h3>
+        <p class="text-[13px] text-white/75">${esc(det.origin)}</p>
+      </section>` : ''}
+
+      <a href="/detalle-de-producto?sku=${encodeURIComponent(d.sku || p.sku)}"
+         class="block text-center bg-white text-[#b60055] font-bold text-sm rounded-xl py-2.5">Ver ficha completa →</a>
+      <div class="text-[10px] text-white/35 leading-relaxed">Datos del catálogo VivaModa${p.credito ? ' · modelo 3D de ' + esc(p.credito) + '.' : ' · modelo 3D aportado por el proyecto.'}</div>`;
+  }
+
+  let fichaAbierta = false;
+  function abrirFicha() {
+    fichaAbierta = true;
+    $('ficha').classList.remove('translate-x-full');
+    $('ficha').setAttribute('aria-hidden', 'false');
+    $('btnDatos').setAttribute('aria-expanded', 'true');
+    pintarFicha();
+  }
+  function cerrarFicha() {
+    fichaAbierta = false;
+    $('ficha').classList.add('translate-x-full');
+    $('ficha').setAttribute('aria-hidden', 'true');
+    $('btnDatos').setAttribute('aria-expanded', 'false');
+  }
+  $('btnDatos').addEventListener('click', () => (fichaAbierta ? cerrarFicha() : abrirFicha()));
+  $('btnCerrar').addEventListener('click', cerrarFicha);
+
+  /* ================= Cámara ================= */
+  let stream = null;
+  const btnCam = $('btnCam'), aviso = $('aviso');
+
+  async function activarCamara() {
+    btnCam.disabled = true;
+    btnCam.textContent = '⏳ Pidiendo permiso…';
+    aviso.textContent = '';
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' }, audio: false,
+      });
+      video.srcObject = stream;
+      await video.play();
+      $('fondo').style.display = 'none';
+      btnCam.textContent = '⏹ Quitar cámara';
+      btnCam.disabled = false;
+      aviso.textContent = 'Coloca el móvil o la webcam a la altura de la mesa: la plataforma queda fija en el centro.';
+    } catch (e) {
+      console.error('[vitrina] camera', e);
+      btnCam.disabled = false;
+      btnCam.textContent = '📷 Reintentar cámara';
+      const motivo = e.name === 'NotAllowedError' ? 'permiso denegado — revisa el candado 🔒'
+        : e.name === 'NotFoundError' ? 'no se encontró ninguna cámara'
+          : e.name === 'NotReadableError' ? 'la cámara está ocupada por otra app'
+            : (e.name || 'error') + ': ' + String(e.message || '').slice(0, 80);
+      aviso.textContent = '🚫 ' + motivo;
+    }
+  }
+
+  function quitarCamara() {
+    if (stream) stream.getTracks().forEach((t) => t.stop());
+    stream = null;
+    video.srcObject = null;
+    $('fondo').style.display = '';
+    btnCam.textContent = '📷 Activar cámara';
+    aviso.textContent = '';
+  }
+
+  btnCam.addEventListener('click', () => (stream ? quitarCamara() : activarCamara()));
+
+  /* ================= Interacción: girar y acercar ================= */
+  let ultimo = null;
+
+  function girar(dx, dy) {
+    pivote.rotation.y += dx * 0.008;
+    pivote.rotation.x = Math.max(-0.5, Math.min(0.5, pivote.rotation.x + dy * 0.005));
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    estado.arrastrando = true;
+    ultimo = { x: e.clientX, y: e.clientY };
+    canvas.classList.add('arrastrando');
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!estado.arrastrando || !ultimo) return;
+    girar(e.clientX - ultimo.x, e.clientY - ultimo.y);
+    ultimo = { x: e.clientX, y: e.clientY };
+  });
+  const soltar = () => {
+    estado.arrastrando = false;
+    ultimo = null;
+    canvas.classList.remove('arrastrando');
+  };
+  canvas.addEventListener('pointerup', soltar);
+  canvas.addEventListener('pointercancel', soltar);
+  canvas.addEventListener('pointerleave', soltar);
+
+  function acercar(f) {
+    estado.zoom = Math.max(0.7, Math.min(2, estado.zoom * f));
+    camera.position.z = CAM_Z / estado.zoom;
+    camera.updateProjectionMatrix();
+  }
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    acercar(e.deltaY > 0 ? 0.94 : 1.06);
+  }, { passive: false });
+
+  $('btnMas').addEventListener('click', () => acercar(1.12));
+  $('btnMenos').addEventListener('click', () => acercar(0.9));
+  $('btnGiro').addEventListener('click', () => {
+    estado.auto = !estado.auto;
+    $('btnGiro').textContent = estado.auto ? '⏸' : '▶';
+    $('btnGiro').setAttribute('aria-label', estado.auto ? 'Pausar el giro' : 'Reanudar el giro');
+  });
+
+  addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') girar(-18, 0);
+    else if (e.key === 'ArrowRight') girar(18, 0);
+    else if (e.key === 'ArrowUp') girar(0, -16);
+    else if (e.key === 'ArrowDown') girar(0, 16);
+    else if (e.key === '+' || e.key === '=') acercar(1.1);
+    else if (e.key === '-') acercar(0.9);
+    else if (/^[1-9]$/.test(e.key) && PRODUCTOS[Number(e.key) - 1]) mostrar(PRODUCTOS[Number(e.key) - 1]);
+    else if (e.key === 'Escape') cerrarFicha();
+  });
+
+  /* ================= Bucle ================= */
+  function resize() {
+    const w = innerWidth, h = innerHeight;
+    renderer.setSize(w, h, false);
+    camera.aspect = w / h;
+    // En vertical el objeto queda pequeño: se compensa abriendo el encuadre.
+    camera.fov = w / h < 0.85 ? 52 : 42;
+    camera.updateProjectionMatrix();
+  }
+  addEventListener('resize', resize);
+  resize();
+
+  let t0 = performance.now();
+  (function loop() {
+    requestAnimationFrame(loop);
+    const ahora = performance.now();
+    const dt = Math.min(0.05, (ahora - t0) / 1000);
+    t0 = ahora;
+    if (estado.auto && !estado.arrastrando) pivote.rotation.y += dt * 0.35;
+    // La plataforma respira muy poco: da vida sin mover la pieza de sitio.
+    base.position.y = Math.sin(ahora / 1400) * 0.004;
+    renderer.render(scene, camera);
+  })();
+
+  /* ================= Arranque ================= */
+  // ?pieza=<id|sku> llega desde el botón «Ver en AR» del catálogo y de la
+  // ficha de producto; sin parámetro se abre la primera pieza de siempre.
+  pintarSelector();
+  const pedida = new URLSearchParams(location.search).get('pieza');
+  mostrar(PRODUCTOS.find((p) => p.id === pedida || p.sku === pedida) || PRODUCTOS[0]);
+
+  // Para las pruebas automatizadas desde la consola.
+  window.__vitrina = { PRODUCTOS, mostrar, estado, escena: scene, camara: camera, pivote, girar, acercar };
+})();
+</script>
+</html>

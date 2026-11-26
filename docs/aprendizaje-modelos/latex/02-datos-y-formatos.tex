@@ -1,0 +1,307 @@
+\documentclass[11pt,a4paper]{article}
+\input{preambulo}
+\newcommand{\documento}{02 · Datos y formatos}
+
+\begin{document}
+
+\portada{02}{Datos y formatos}{Qué entregar, con qué estructura exacta y cuánto. Los ejemplos son filas reales del catálogo y del dataset de VivaModa; las plantillas están en \texttt{docs/aprendizaje-modelos/formatos/}.}
+
+\vspace{0.4cm}
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{La regla que manda sobre las demás}
+
+\caja{Calidad antes que cantidad}{1.000 pares correctos y consistentes producen un modelo mejor que 50.000 pares
+con criterios mezclados. El modelo aprende la distribución del dato: si el 10~\%
+de las respuestas inventa un precio, el modelo aprenderá a inventar precios en
+una de cada diez respuestas, y no hay hiperparámetro que lo arregle.}
+
+Antes de producir datos conviene responder tres preguntas. Si alguna queda sin
+respuesta, el dataset va a fallar por ahí:
+
+\begin{enumerate}
+  \item \textbf{¿Qué tarea?} Conversación, instrucción aislada, elección entre
+        respuestas, clasificación o recuperación. Cada una tiene su formato.
+  \item \textbf{¿Cuál es la respuesta ideal y quién lo decide?} Si dos personas
+        del equipo responderían distinto, el dataset contiene esa contradicción.
+  \item \textbf{¿De dónde sale cada dato?} Tabla, SKU, documento o política. Sin
+        trazabilidad no se puede auditar ni corregir.
+\end{enumerate}
+
+% =====================================================================
+\section{Qué formato corresponde a cada tarea}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}p{3.2cm}p{2.9cm}p{4.6cm}p{3.6cm}@{}}
+\toprule
+\rowcolor{suave}\textbf{Tarea} & \textbf{Formato} & \textbf{Plantilla} & \textbf{Se usa cuando} \\
+\midrule
+Chat con persona & JSONL \archivo{messages} & {\scriptsize\ttfamily chat-sft.jsonl} & Hay system prompt y varios turnos \\
+Instrucción aislada & JSONL alpaca & {\scriptsize\ttfamily instrucciones-alpaca.jsonl} & Se quiere compatibilidad con muchas herramientas \\
+Elegir la mejor respuesta & JSONL DPO & {\scriptsize\ttfamily preferencias-dpo.jsonl} & Ya hay un SFT y se corrige tono o alucinación \\
+Clasificar imágenes & CSV o JSON & {\scriptsize\ttfamily vision-clasificacion.csv} & Etiqueta única por imagen y clase \\
+Vector ya calculado & JSON & {\scriptsize\ttfamily vision-registro.json} & El embedding existe y solo falta la cabeza \\
+Contrato del dataset & JSON Schema & {\scriptsize\ttfamily esquema-dataset.schema.json} & Se valida antes de entrenar \\
+\bottomrule
+\end{tabular}
+\caption{Correspondencia entre tarea y formato. Elegir mal el formato es el motivo más común de que un entrenamiento ``no aprenda''.}
+\end{table}
+
+% =====================================================================
+\section{Formato 1: conversación (SFT)}
+
+Una conversación por línea, en UTF-8, con tres turnos en este proyecto. La
+última línea del JSON es la que el modelo aprende a predecir.
+
+\begin{lstlisting}[language={}]
+{"kind":"producto_precio","synthetic":true,"messages":[
+  {"role":"system","content":"Eres Aria, la estilista virtual de VivaModa..."},
+  {"role":"user","content":"¿Cuánto cuesta Chaqueta Lluvia Mujer Rompevientos?"},
+  {"role":"assistant","content":"**Chaqueta Lluvia Mujer Rompevientos** cuesta $39.99. ¿Quieres ver tallas?"}
+]}
+\end{lstlisting}
+
+Reglas que se comprobaron al generar las 2.011 filas:
+
+\begin{itemize}
+  \item Una fila por línea, sin saltos de línea dentro de los valores (van como
+        \archivo{\textbackslash n} si hicieran falta).
+  \item Roles exactos: \archivo{system}, \archivo{user}, \archivo{assistant}.
+        \archivo{human} o \archivo{bot} rompen la plantilla del tokenizador.
+  \item El \archivo{system} idéntico en todas las filas del mismo asistente;
+        si varía, el modelo aprende que la persona es opcional.
+  \item Respuestas de 90 palabras como máximo: el dataset mide 483--701
+        caracteres por fila, con media de 553.
+  \item \archivo{kind} y \archivo{synthetic} no se envían al modelo: existen
+        para estratificar el split y auditar el origen.
+\end{itemize}
+
+\caja{Sobre la plantilla de chat}{El texto que ve el modelo no es el JSON, sino el resultado de aplicar la
+\emph{chat template} del tokenizador (etiquetas como
+\archivo{<|im\_start|>}). Por eso el formato debe ser el que espera el modelo
+base: mezclar plantillas distintas produce un modelo que responde a medias.}
+
+% =====================================================================
+\section{Formato 2: instrucción-respuesta}
+
+El formato alpaca es el más extendido cuando no hay system prompt ni diálogo.
+Sus tres campos son \archivo{instruction}, \archivo{input} y \archivo{output}.
+
+\begin{lstlisting}[language={}]
+{"instruction":"Responde al cliente usando solo el contexto entregado.",
+ "input":"Contexto: Bolso de Hombro Cuadrado Casual, $9.49...",
+ "output":"El Bolso de Hombro Cuadrado Casual cuesta $9.49..."}
+\end{lstlisting}
+
+Es útil para probar rápido con LLaMA-Factory o Axolotl. Su límite: no tiene
+dónde poner la persona ni un historial, así que no reproduce el comportamiento
+de Aria en el chat. Para el proyecto se usa solo como puerta de entrada, no como
+formato de producción.
+
+% =====================================================================
+\section{Formato 3: preferencias (DPO)}
+
+Cada fila contiene un prompt, la respuesta preferida y la rechazada, más el
+motivo. El motivo no lo usa el entrenador, pero es lo que permite revisar el
+criterio meses después.
+
+\begin{lstlisting}[language={}]
+{"prompt":"¿Cuánto cuesta Chaqueta Lluvia Mujer Rompevientos?",
+ "chosen":"**Chaqueta Lluvia Mujer Rompevientos** cuesta $39.99...",
+ "rejected":"La chaqueta cuesta alrededor de $50...",
+ "motivo":"El rechazado inventa un precio que no está en el catálogo."}
+\end{lstlisting}
+
+Regla práctica: entre 500 y 2.000 pares bien elegidos bastan para corregir un
+comportamiento concreto. Pares generados automáticamente sin revisión suelen
+enseñar el sesgo del generador.
+
+% =====================================================================
+\section{Formato 4: clasificación de imágenes}
+
+Para el reconocedor, el dato no es la imagen sino el vector de 512 dimensiones
+que ya está calculado, más la etiqueta. El CSV es la vista legible; el JSON con
+el vector es lo que consume el entrenamiento.
+
+\begin{lstlisting}[language={}]
+sku,name,genero,tipo,color,imagen
+VM-ACC-EXT137,Balón de Fútbol Americano,unisex,no aplica,marron,si
+VM-ACC-EXT139,Guante de Béisbol,unisex,accesorio,marron,si
+\end{lstlisting}
+
+Cinco reglas de etiquetado que cambiaron el resultado de este modelo:
+
+\begin{enumerate}
+  \item \textbf{Minúsculas y sin tildes.} Se normaliza con NFD y se quitan los
+        diacríticos: ``Marrón'' y ``marron'' son la misma clase.
+  \item \textbf{Un valor por campo, nunca listas.} Si una prenda es de dos
+        colores, se elige el dominante o se crea la clase \archivo{blanco y negro},
+        como ya existe en el catálogo.
+  \item \textbf{Clases raras agrupadas.} Se conserva una clase si tiene al menos
+        6 ejemplos en tipo y 5 en color; el resto va a \archivo{otros}. Así
+        \archivo{naranja} (4 ejemplos) no se convierte en una clase que el modelo
+        no puede aprender.
+  \item \textbf{Vector de dimensión fija.} 512 columnas; una fila con otra
+        dimensión aborta el entrenamiento antes de empezar.
+  \item \textbf{Sin etiquetas inventadas.} Si el atributo no existe en la base,
+        la fila se descarta en lugar de rellenarse a mano.
+\end{enumerate}
+
+% =====================================================================
+\section{Formato 5: la ficha y el manifiesto}
+
+Dos archivos convierten un dataset en algo reproducible:
+\archivo{manifiesto.json} (lo genera el split) y \archivo{ficha-dataset.md} (lo
+rellena una persona). El manifiesto de este proyecto contiene el SHA-256 del
+dataset completo y de cada split, los conteos por tipo y los hiperparámetros.
+
+\begin{lstlisting}[language={}]
+"dataset": {"filas": 2011, "sha256": "cb5cf22c739e7a9a..."},
+"split": {"train": 1811, "val": 200, "ratio_val": 0.1, "fuga_train_val": 0}
+\end{lstlisting}
+
+Si el catálogo cambia, el hash cambia y cualquiera puede detectar que el modelo
+en producción se entrenó con otros datos.
+
+% =====================================================================
+\section{¿Cuántos datos hacen falta?}
+
+No hay un número universal, pero sí órdenes de magnitud observados en la
+práctica. La columna de la derecha dice qué esperar, no lo que se garantiza.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}rrp{6.2cm}p{4.2cm}@{}}
+\toprule
+\rowcolor{suave}\textbf{Pares} & \textbf{Tokens aprox.} & \textbf{Para qué alcanza} & \textbf{Riesgo} \\
+\midrule
+50--200 & 10--50 k & Formato y tono muy específicos; demostración & Memoriza y falla fuera del guion \\
+200--1.000 & 50--300 k & Un dominio acotado con vocabulario repetido & Clases minoritarias sin cubrir \\
+1.000--5.000 & 300 k--1,5 M & Asistente de catálogo como Aria & Sobreajuste si hay 3 épocas y poca variedad \\
+5.000--50.000 & 1,5--15 M & Dominio amplio con matices & Necesita revisión y split cuidadoso \\
+\bottomrule
+\end{tabular}
+\caption{Rangos orientativos. Este proyecto está en 2.011 pares y unos 278.000 tokens estimados (caracteres divididos por 4).}
+\end{table}
+
+\aviso{La estimación de tokens no es un conteo}{\archivo{mediciones.json}
+registra 278.000 tokens como \emph{caracteres/4}. Un tokenizador real de Llama 3
+da un valor distinto, sobre todo en español. Para dimensionar el entrenamiento
+sirve; para facturar, no.}
+
+Lo que de verdad decide si hay suficientes datos es la cobertura de tipos. El
+dataset tiene 33 tipos, pero diez concentran el 99~\% de las filas:
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\rowcolor{suave}\textbf{Tipo} & \textbf{Total} & \textbf{Train} & \textbf{Val} \\
+\midrule
+producto\_color & 352 & 317 & 35 \\
+producto\_precio & 349 & 314 & 35 \\
+producto\_stock & 348 & 313 & 35 \\
+producto\_tallas & 338 & 304 & 34 \\
+descripcion & 328 & 295 & 33 \\
+oferta & 190 & 171 & 19 \\
+combina & 40 & 36 & 4 \\
+categoria & 26 & 23 & 3 \\
+tienda\_talla & 15 & 13 & 2 \\
+cuidado\_prenda & 2 & 2 & 0 \\
+\midrule
+\textbf{Total (33 tipos)} & \textbf{2.011} & \textbf{1.811} & \textbf{200} \\
+\bottomrule
+\end{tabular}
+\caption{Conteo real por tipo. Las 23 categorías restantes (envíos, retiro, saludo, ocasiones, políticas) tienen una fila cada una.}
+\end{table}
+
+Las categorías con una sola fila no enseñan: sirven como \emph{ancla} de
+formato y, sobre todo, revelan que falta dato. Antes de reentrenar, lo sensato
+es subir esas categorías a 20--30 variantes cada una.
+
+% =====================================================================
+\section{Limpieza: lo que se midió y lo que se corrigió}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}p{6.4cm}rp{5.6cm}@{}}
+\toprule
+\rowcolor{suave}\textbf{Comprobación} & \textbf{Valor} & \textbf{Decisión} \\
+\midrule
+Filas totales & 2.011 & Se conservan \\
+Preguntas únicas & 1.957 & --- \\
+Preguntas repetidas & 54 (2,7~\%) & Se toleran: misma pregunta sobre distinto producto \\
+Duplicados exactos de fila & 0 & --- \\
+Filas en inglés (dummyjson) & descartadas & El asistente responde en español \\
+``Black and White'' & 2 filas & Se conservan: es nombre de color, no idioma \\
+Fuga train/val & 0 & El split aborta si aparece una \\
+\bottomrule
+\end{tabular}
+\caption{Controles aplicados al dataset de chat.}
+\end{table}
+
+El filtro de idioma merece un comentario: se aplicó sobre las descripciones
+heredadas de un catálogo de prueba en inglés. Sin él, el modelo respondía en
+inglés a preguntas en español, porque el dataset le enseñaba a hacerlo.
+
+% =====================================================================
+\section{Split: por qué no se reparte al azar}
+
+Un reparto aleatorio simple deja preguntas casi idénticas en ambos lados y las
+métricas suben sin que el modelo haya mejorado. El proyecto usa dos medidas:
+
+\begin{itemize}
+  \item \textbf{Determinista por hash}: se ordena cada tipo por el SHA-256 del
+        mensaje del usuario y se toma el primer 10~\% para validación. El split
+        no cambia entre ejecuciones mientras el contenido no cambie.
+  \item \textbf{Estratificado}: cada tipo aporta a validación en la misma
+        proporción. Los tipos con menos de 10 filas no aportan (no habría
+        suficiente para entrenar y validar).
+\end{itemize}
+
+Resultado: 1.811 / 200, con 0 preguntas compartidas, y validación que cubre
+precio, tallas, color, stock, descripción, oferta, combinación, categoría y
+talla por tienda.
+
+% =====================================================================
+\section{Privacidad, licencia y trazabilidad}
+
+\begin{itemize}
+  \item \textbf{Sin datos personales.} El dataset se genera desde
+        \archivo{products}, \archivo{product\_variants},
+        \archivo{inventory} y \archivo{stores}. No hay clientes, pedidos ni
+        correos.
+  \item \textbf{Redacción sintética declarada.} Cada fila lleva
+        \archivo{synthetic: true}: las frases las escribió un script, los hechos
+        salen de la base.
+  \item \textbf{Licencia del base.} Qwen2.5-3B-Instruct es Apache-2.0, sin
+        solicitud previa. Llama-3.2-3B-Instruct exige aceptar la licencia en
+        Hugging Face.
+  \item \textbf{Trazabilidad.} \archivo{kind} indica el tipo y
+        \archivo{manifiesto.json} guarda los hashes. La ficha del dataset
+        completa el resto.
+\end{itemize}
+
+% =====================================================================
+\section{Checklist antes de entregar un dataset}
+
+\begin{enumerate}
+  \item ¿Cada línea es JSON válido y tiene el último turno del asistente?
+  \item ¿El \archivo{system} es idéntico en todas las filas del mismo asistente?
+  \item ¿Hay preguntas repetidas entre train y val? ¿Se midió?
+  \item ¿Están todas las clases con al menos 20--30 ejemplos o agrupadas?
+  \item ¿Hay respuestas con datos que no existen en la fuente?
+  \item ¿Se registró el SHA-256 y el comando que generó el archivo?
+  \item ¿Se documentó qué \emph{no} cubre el dataset?
+  \item ¿El formato corresponde al tokenizador del modelo base?
+\end{enumerate}
+
+\aviso{Regla final}{Un dataset que no se puede regenerar con un comando es un
+dataset que no se puede mantener. En este proyecto:
+\archivo{npm run ai:aria:kit} reconstruye dataset, split y manifiesto desde
+PostgreSQL.}
+
+\end{document}

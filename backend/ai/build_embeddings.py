@@ -20,6 +20,7 @@ Es reanudable: sin --force sólo procesa lo que falta.
 import base64
 import io
 import json
+import os
 import sys
 import time
 import urllib.request
@@ -30,7 +31,7 @@ from PIL import Image
 
 ROOT = Path(__file__).resolve().parent.parent
 IMGDIR = ROOT / "public" / "img" / "ext"
-DSN = "postgresql://vivamoda:vivamoda_dev@localhost:5432/vivamoda"
+DSN = os.environ.get("DATABASE_URL", "postgresql://vivamoda:vivamoda_dev@localhost:5432/vivamoda")
 EMBED = "http://127.0.0.1:8001"
 MAX_SIDE = 640
 LOTE_TEXTO = 16

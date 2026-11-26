@@ -1,0 +1,10 @@
+# Entorno de ENTRENAMIENTO de Aria (no es el venv del sidecar).
+# Python 3.10-3.12. GPU con 12 GB+ o Colab T4 (16 GB).
+#   python -m pip install -r ai/aria/requirements-entrenamiento.txt
+torch==2.4.1
+transformers==4.46.3
+peft==0.13.2
+trl==0.12.1
+datasets==3.1.0
+accelerate==1.1.1
+bitsandbytes==0.44.1

@@ -7,6 +7,79 @@
   const $ = (id) => document.getElementById(id);
   const messagesEl = $('chat-messages');
 
+  // ---------- Voz local (MMS-TTS español en el navegador) ----------
+  const VOZ_KEY = 'vm_voz_auto';
+  const vozAuto = () => localStorage.getItem(VOZ_KEY) === '1';
+
+  /** Botón "Escuchar" en una respuesta de Aria. */
+  function agregarBotonVoz(box, texto) {
+    if (!window.VM_VOZ || !String(texto || '').trim()) return;
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.title = 'Escuchar esta respuesta con la voz local (español, en tu navegador)';
+    btn.style.cssText = 'display:inline-flex;align-items:center;gap:4px;margin-top:6px;padding:4px 9px;border-radius:9px;border:1px solid #e5c0c9;background:#fff;color:#8f0041;font:600 11px/1 "Plus Jakarta Sans",sans-serif;cursor:pointer';
+    btn.innerHTML = '<span class="material-symbols-outlined" style="font-size:15px">volume_up</span><span>Escuchar</span>';
+    btn.addEventListener('click', async () => {
+      const icono = btn.querySelector('.material-symbols-outlined');
+      if (window.VM_VOZ.estado() === 'hablando') {
+        window.VM_VOZ.detener();
+        icono.textContent = 'volume_up';
+        return;
+      }
+      icono.textContent = 'graphic_eq';
+      try {
+        await window.VM_VOZ.hablar(texto);
+      } catch (err) {
+        toast('La voz local no pudo cargar: ' + err.message, 'error');
+      }
+      icono.textContent = 'volume_up';
+    });
+    box.appendChild(btn);
+  }
+
+  /** Barra sobre el cuadro de texto: activar voz automática, probarla y ver estado. */
+  function injectVoiceControls() {
+    const form = $('chat-form');
+    if (!form || document.getElementById('vm-voz-bar')) return;
+    const bar = document.createElement('div');
+    bar.id = 'vm-voz-bar';
+    bar.style.cssText = 'display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px;font:600 11.5px/1.3 "Plus Jakarta Sans",sans-serif;color:#5c3f45';
+    bar.innerHTML = `
+      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer">
+        <input id="vm-voz-auto" type="checkbox" ${vozAuto() ? 'checked' : ''} style="accent-color:#b60055"/>
+        <span>Voz local (español)</span>
+      </label>
+      <button id="vm-voz-probar" type="button" style="padding:4px 9px;border-radius:9px;border:1px solid #e5c0c9;background:#fff;color:#8f0041;font:600 11px/1 'Plus Jakarta Sans',sans-serif;cursor:pointer">Probar voz</button>
+      <span id="vm-voz-estado" style="color:#6b7280;font-weight:500">se carga al usarla</span>`;
+    form.parentElement.insertBefore(bar, form);
+
+    const aviso = $('vm-voz-auto');
+    aviso?.addEventListener('change', (e) => {
+      localStorage.setItem(VOZ_KEY, e.target.checked ? '1' : '0');
+      if (!e.target.checked) window.VM_VOZ?.detener();
+      toast(e.target.checked ? 'Aria leerá cada respuesta con voz local' : 'Voz automática desactivada', 'record_voice_over');
+    });
+    $('vm-voz-probar')?.addEventListener('click', async () => {
+      try {
+        await window.VM_VOZ?.hablar('Hola, soy Aria, tu estilista virtual de VivaModa. Te ayudo a elegir tu look.');
+      } catch (err) {
+        toast('No pude cargar la voz local: ' + err.message, 'error');
+      }
+    });
+
+    const etiquetas = {
+      inactivo: 'se carga al usarla',
+      cargando: 'cargando modelo de voz…',
+      listo: 'voz lista · MMS-TTS español en tu navegador',
+      hablando: 'hablando…',
+      error: 'no se pudo cargar la voz',
+    };
+    window.VM_VOZ?.on((estado) => {
+      const el = $('vm-voz-estado');
+      if (el) el.textContent = etiquetas[estado] || estado;
+    });
+  }
+
   function leaf(marker, exact = false) {
     return [...document.querySelectorAll('*')].find((el) => el.children.length === 0 && (exact ? el.textContent.trim() === marker : el.textContent.includes(marker)));
   }
@@ -67,6 +140,9 @@
       const suggestions = res.suggestions?.length ? '<div style="margin-top:6px">' + res.suggestions.map(chipLink).join('') + '</div>' : '';
       const meta = `<span class="font-label-sm text-label-sm text-on-surface-variant" style="display:flex;justify-content:flex-end;align-items:center;gap:6px;margin-top:6px"><span class="vm-bubble-meta">${new Date().toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })} • ${ms.toFixed(2)}s${first ? ` (primer token ${first}s)` : ''}</span>${modelChipHtml(res)}</span>`;
       box.insertAdjacentHTML('beforeend', suggestions + aiExtrasHtml(res) + meta);
+      const textoVoz = String(res.reply || target.textContent || '');
+      agregarBotonVoz(box, textoVoz);
+      if (vozAuto()) window.VM_VOZ?.hablar(textoVoz);
       messagesEl.scrollTop = messagesEl.scrollHeight;
     } catch (err) {
       target.textContent = `Ups, no pude responder: ${err.message}`;
@@ -402,7 +478,7 @@
               <div class="p-1.5 flex flex-col gap-0.5">
                 <span class="font-label-sm text-label-sm font-bold text-on-surface truncate">${esc(p.name)}</span>
                 <span class="font-label-sm text-label-sm text-primary font-bold">${fmtUSD(p.price)}</span>
-                <span class="font-label-sm text-label-sm text-on-surface-variant truncate">${esc(p.category)} · match ${p.score}${p.shapePick ? ' · ✨ corte ideal' : ''}</span>
+                <span class="font-label-sm text-label-sm text-on-surface-variant truncate">${esc(p.category)} · match ${p.score}${p.shapePick ? ' · corte ideal' : ''}</span>
               </div>
             </a>`).join('')}</div>`
           : '<div class="font-body-sm text-body-sm text-on-surface-variant">Sin coincidencias con stock por ahora — prueba otra foto.</div>'}
@@ -417,7 +493,7 @@
     }
   }
 
-  /** IA #11 · Probador virtual: genera la vista previa "¿cómo me quedaría?" con FLUX.1-schnell */
+  /** IA #11 · Probador virtual: injerta la prenda real en la foto con IDM-VTON */
   function addTryOnButton(container, products) {
     const wrap = document.createElement('div');
     wrap.className = 'mt-1';
@@ -429,15 +505,15 @@
       if (!lastPhoto) return toast('Vuelve a subir tu foto para generar la vista previa', 'error');
       if (!products.length) return toast('Primero genera recomendaciones con stock', 'error');
       btn.disabled = true;
-      out.innerHTML = `<div class="flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm p-2"><span class="material-symbols-outlined animate-spin text-base">progress_activity</span>Creando tu vista previa (hasta ~30 s)…</div>`;
+      out.innerHTML = `<div class="flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm p-2"><span class="material-symbols-outlined animate-spin text-base">progress_activity</span>Creando tu vista previa (1–2 min en la cola gratuita)…</div>`;
       try {
         const p = products[0];
-        const r = await api('/ai/tryon', { method: 'POST', body: { image: lastPhoto, garment: { name: p.name, category: p.category, description: p.description || '' } } });
+        const r = await api('/ai/tryon', { method: 'POST', body: { image: lastPhoto, garment: { name: p.name, category: p.category, description: p.description || '', sku: p.sku, image: p.image_url || '' } } });
         out.innerHTML = `
           <div class="flex gap-2 items-start p-2 rounded-xl bg-secondary-fixed">
             <img src="${r.image}" alt="Vista previa" class="w-40 rounded-lg border border-outline-variant"/>
             <div class="flex flex-col gap-1 min-w-0">
-              <span class="font-label-md text-label-md font-bold">✨ Así te quedaría</span>
+              <span class="font-label-md text-label-md font-bold">Así te quedaría</span>
               <span class="font-body-sm text-body-sm font-bold truncate">${esc(p.name)}</span>
               <span class="font-label-md text-label-md font-bold text-primary">${fmtUSD(p.price)}</span>
               <a href="/detalle-de-producto?sku=${encodeURIComponent(p.sku)}" class="font-label-sm text-label-sm font-bold" style="color:#5b21b6;text-decoration:underline">Comprar ahora →</a>
@@ -448,6 +524,45 @@
       } catch (err) {
         out.innerHTML = `<div class="p-2 rounded-lg bg-error-container text-error font-body-sm text-body-sm">${esc(err.message)}</div>`;
       } finally { btn.disabled = false; }
+    });
+  }
+
+  /** Generador texto→imagen del Asesor IA (POST /api/ai/text-to-image, motor FLUX) */
+  function wireTextToImage() {
+    const btn = $('t2i-generate');
+    if (!btn || btn.dataset.wired) return;
+    btn.dataset.wired = '1';
+    const label = $('t2i-generate-label');
+    const setErr = (m) => { const el = $('t2i-error'); if (!el) return; el.textContent = m || ''; el.classList.toggle('hidden', !m); };
+    const setStatus = (m) => { const el = $('t2i-status'); if (el) el.textContent = m || ''; };
+    btn.addEventListener('click', async () => {
+      const prompt = ($('t2i-prompt')?.value || '').trim();
+      const style = $('t2i-estilo')?.value || 'estudio';
+      if (!prompt) { setErr('Describe el look que quieres generar.'); return; }
+      setErr(''); setStatus('');
+      btn.disabled = true;
+      if (label) label.textContent = 'Generando…';
+      $('t2i-empty')?.classList.add('hidden');
+      $('t2i-result-wrap')?.classList.add('hidden');
+      $('t2i-loading')?.classList.remove('hidden');
+      try {
+        const r = await api('/ai/text-to-image', { method: 'POST', body: { prompt, style } });
+        if (!r?.ok || !r.image) throw new Error((r && r.error) || 'La IA no pudo generar la imagen');
+        const img = $('t2i-result');
+        if (img) img.src = r.image;
+        const dl = $('t2i-download');
+        if (dl) dl.href = r.image;
+        $('t2i-result-wrap')?.classList.remove('hidden');
+        setStatus(`Lista en ${((r.latencyMs || 0) / 1000).toFixed(1)} s · ${r.engine || 'FLUX'}`);
+        toast('Imagen generada', 'check_circle');
+      } catch (err) {
+        setErr(err.message || 'No se pudo generar la imagen.');
+        $('t2i-empty')?.classList.remove('hidden');
+      } finally {
+        btn.disabled = false;
+        if (label) label.textContent = 'Generar imagen';
+        $('t2i-loading')?.classList.add('hidden');
+      }
     });
   }
 
@@ -479,6 +594,8 @@
     loadMetrics();
     refreshEngineStatus();
     injectVisionCard();
+    wireTextToImage();
+    injectVoiceControls();
   }
 
   /** Encabezado del playground: muestra el motor activo (proveedor LLM vs local) */

@@ -146,7 +146,7 @@ router.get('/products/:sku/label', async (req, res) => {
 </style></head>
 <body>
 <div class="toolbar">
-  <button onclick="window.print()">🖨️ Imprimir etiquetas</button>
+  <button onclick="window.print()">Imprimir etiquetas</button>
   <span>${copies} etiqueta(s)${sizes.length ? ` · tallas: ${escHtml(sizes.join(', '))}` : ''} · recorta por la línea punteada y fíjala en la prenda.</span>
 </div>
 <div class="sheet">${labels}</div>

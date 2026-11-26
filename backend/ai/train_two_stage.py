@@ -27,7 +27,7 @@ import psycopg
 import xgboost as xgb
 from sklearn.metrics import roc_auc_score, mean_absolute_error
 
-DSN = "postgresql://vivamoda:vivamoda_dev@localhost:5432/vivamoda"
+DSN = os.environ.get("DATABASE_URL", "postgresql://vivamoda:vivamoda_dev@localhost:5432/vivamoda")
 AQUI = os.path.dirname(os.path.abspath(__file__))
 ART = os.path.join(AQUI, "artifacts")
 os.makedirs(ART, exist_ok=True)

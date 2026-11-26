@@ -22,7 +22,7 @@ from datetime import datetime
 
 import psycopg
 
-DSN = "postgresql://vivamoda:vivamoda_dev@localhost:5432/vivamoda"
+DSN = os.environ.get("DATABASE_URL", "postgresql://vivamoda:vivamoda_dev@localhost:5432/vivamoda")
 AQUI = os.path.dirname(os.path.abspath(__file__))
 SALIDA = os.path.join(AQUI, "informe-fase4.json")
 ARTEFACTOS = os.path.join(AQUI, "artifacts")

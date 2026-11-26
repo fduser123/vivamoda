@@ -1,0 +1,313 @@
+\documentclass[11pt,a4paper]{article}
+\input{preambulo}
+\newcommand{\documento}{01 · Cómo aprenden los modelos}
+
+\begin{document}
+
+\portada{01}{Cómo aprenden los modelos}{Qué ocurre por dentro cuando se ``entrena'' una IA, qué etapas existen y cómo se comprueba si el resultado sirve. Todos los ejemplos numéricos provienen de este proyecto y se pueden reproducir con los comandos del final.}
+
+\begin{center}
+\begin{minipage}{0.92\linewidth}
+\small\color{gris}
+Un modelo no ``aprende'' como una persona: no entiende, no recuerda y no razona
+sobre el mundo. Ajusta millones de números para que su predicción del siguiente
+token se acerque a la que aparece en los datos. Entender eso basta para saber
+qué se puede esperar de un entrenamiento y qué no.
+\end{minipage}
+\end{center}
+
+\vspace{0.4cm}
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Qué se ajusta cuando se entrena}
+
+Un modelo de lenguaje es una función con parámetros. En el caso de este
+proyecto, el modelo que responde en el chat es \archivo{vivamoda-aria}, un
+derivado de \archivo{llama3.2:3b} que ocupa 2,0 GB en disco y tiene del orden de
+3.000 millones de parámetros. Cada parámetro es un número decimal; la función
+toma una secuencia de texto, la convierte en \emph{tokens} (fragmentos de
+palabra) y devuelve una probabilidad para cada token posible del vocabulario.
+
+\caja{La idea en una frase}{Entrenar = medir cuánto se equivoca el modelo al predecir el siguiente token en
+los datos de ejemplo y mover cada parámetro un poco en la dirección que reduce
+ese error. Nada más. La calidad del resultado depende del dato, no de la
+ceremonia del entrenamiento.}
+
+El error se mide con una \clave{función de pérdida} (en este caso,
+\emph{entropía cruzada}). Si el modelo asigna probabilidad 0{,}9 a la respuesta
+correcta, la pérdida es baja; si asigna 0{,}01, la pérdida es alta. El
+\clave{descenso de gradiente} calcula en qué dirección hay que mover cada
+parámetro para bajar esa pérdida y lo hace con un paso pequeño, cuyo tamaño fija
+la \clave{tasa de aprendizaje} (\archivo{lr}).
+
+Dos consecuencias prácticas:
+
+\begin{itemize}
+  \item \textbf{El modelo copia la forma de los datos, no la verdad.} Si el
+        dataset dice que la chaqueta cuesta \$39.99, el modelo tenderá a repetir
+        esa cifra; si el dataset mezcla precios, aprenderá a inventar.
+  \item \textbf{Entrenar no añade conocimiento nuevo verificable.} Un ajuste
+        fino enseña \emph{estilo}, \emph{formato} y \emph{asociaciones} que ya
+        están en los datos. Para hechos que cambian (stock, precios) se inyecta
+        contexto en tiempo de ejecución, como hace
+        \archivo{chat-context.js} en este proyecto.
+\end{itemize}
+
+% =====================================================================
+\section{Las etapas del entrenamiento}
+
+Un modelo servible pasa por varias etapas. Cada una responde a una pregunta
+distinta y se puede omitir; lo importante es saber cuál se está haciendo.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}p{3.2cm}p{4.6cm}p{6.4cm}@{}}
+\toprule
+\rowcolor{suave}\textbf{Etapa} & \textbf{Qué enseña} & \textbf{Coste típico} \\
+\midrule
+Preentrenamiento & Estructura del idioma, gramática, conocimiento general & Miles de GPU-día; fuera del alcance de un proyecto de tienda \\
+Ajuste supervisado (SFT) & Cómo responder: tono, formato, política & Minutos u horas en una GPU de 16 GB \\
+Preferencias (RLHF/DPO) & Cuál de dos respuestas es mejor & Similar al SFT, con datos de pares \\
+Destilación & Imitar a un modelo mayor con uno pequeño & Requiere el modelo profesor y sus salidas \\
+\bottomrule
+\end{tabular}
+\caption{Etapas habituales de un modelo de chat. Este proyecto usa SFT (opcional) y ninguna de las demás.}
+\end{table}
+
+\subsection{Preentrenamiento}
+
+Se entrena desde cero con corpus gigantes cos para predecir el siguiente token.
+Es la etapa que produce el ``conocimiento general'' y la que consume recursos
+imposibles aquí: un 3B desde cero requiere del orden de miles de GPU-hora y
+billones de tokens. Por eso el proyecto parte siempre de un modelo ya
+preentrenado y con licencia permisiva.
+
+\subsection{Ajuste supervisado (SFT)}
+
+Se parte del modelo preentrenado y se le dan \emph{pares} de pregunta y
+respuesta ideal. Es exactamente lo que hay en
+\archivo{backend/ai/datos/aria/train.jsonl}: 1.811 conversaciones de tres turnos
+(sistema, usuario, asistente). El modelo aprende a producir el tercer turno.
+
+\caja{Por qué 3 turnos y no 1}{El turno \archivo{system} fija la persona y las reglas (español, máximo 90
+palabras, no inventar stock). Si se entrena sin él, el modelo aprende las
+respuestas pero no la regla; en producción habría que repetirla en cada
+petición y el modelo la ignoraría con más facilidad.}
+
+\subsection{Preferencias (DPO)}
+
+En vez de decir ``esta es la respuesta correcta'', se le dan dos respuestas y se
+le indica cuál es mejor. Sirve para corregir alucinaciones y tono cuando el SFT
+ya funciona. El formato está en
+\archivo{docs/aprendizaje-modelos/formatos/preferencias-dpo.jsonl}. Es la etapa
+siguiente natural para Aria, no la primera.
+
+\subsection{Evaluación}
+
+Sin esta etapa no hay entrenamiento, solo esperanza. Se reserva una parte de los
+datos que el modelo \emph{nunca} ve durante el ajuste (aquí, 200 de 2.011
+conversaciones, el 10~\%) y se mide ahí. Un modelo que acierta en entrenamiento y
+falla en validación ha memorizado, no aprendido.
+
+% =====================================================================
+\section{Las tres formas de ``entrenar'' que usa VivaModa}
+
+No todo lo que mejora un modelo toca sus pesos. En este proyecto conviven tres
+niveles, y confundirlos es el error más caro.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}p{2.3cm}p{3.1cm}p{3.5cm}p{2.3cm}p{2.5cm}@{}}
+\toprule
+\rowcolor{suave}\textbf{Nivel} & \textbf{Qué se modifica} & \textbf{Datos} & \textbf{Tiempo} & \textbf{Resultado} \\
+\midrule
+Instrucciones & Nada de los pesos: persona y ejemplos en el \archivo{Modelfile} & 14 ejemplos + reglas & Segundos & Modelo de 2,0 GB, 45,04 tok/s \\
+Adaptador \mbox{LoRA} & Entre el 0,2 y el 2~\% de los pesos & 1.811 conversaciones & 15--30 min en GPU T4 (estimado) & \archivo{aria-lora} \\
+Cabeza de clases & Una matriz por tarea sobre embeddings congelados & 268 vectores etiquetados & $\approx$1 s, 400 épocas & Top-1 80,3~\% en tipo \\
+\bottomrule
+\end{tabular}
+\caption{Los tres niveles. Solo el segundo y el tercero son ``entrenamiento'' en sentido estricto; el primero es configuración.}
+\end{table}
+
+El nivel 1 es el que está en producción hoy: \archivo{vivamoda-aria} se creó con
+\archivo{ollama create} a partir de \archivo{llama3.2:3b}, un \archivo{Modelfile}
+con la persona de Aria y 14 ejemplos. Funciona, es inmediato y no requiere GPU,
+pero no cambia nada dentro del modelo: si el ejemplo no está, la regla se
+debilita.
+
+El nivel 3 es el reconocedor de imágenes: los vectores de 512 dimensiones que ya
+existían en la base (\archivo{product\_embeddings.image\_vec}, generados con
+FashionCLIP) se usan como entrada fija y solo se entrena una matriz de pesos por
+tarea. Es aprendizaje real, con gradientes, pero de 13 + 14 + 4 clases, no de
+lenguaje.
+
+% =====================================================================
+\section{LoRA y QLoRA: entrenar sin duplicar el modelo}
+
+Ajustar los 3.000 millones de parámetros de un 3B exige guardar, además de los
+pesos, el estado del optimizador y los gradientes: del orden de 12 a 16 bytes por
+parámetro en fp32 con Adam. Son decenas de gigabytes, imposibles en una GPU de
+16 GB y menos aún en los 4 GB de este portátil.
+
+\clave{LoRA} (Hu et al., 2021) parte de otra idea: no mover la matriz original
+$W$, sino aprender una corrección de rango bajo
+$\Delta W = B A$, con $A$ de tamaño $r \times d$ y $B$ de $d \times r$. Con
+$r = 16$ y $d = 4096$, la corrección tiene unas 65.000 posiciones en lugar de
+16,7 millones: menos del 0,5~\%.
+
+\clave{QLoRA} (Dettmers et al., 2023) añade dos piezas: el modelo base se carga
+cuantizado a 4 bits en formato NF4 (con doble cuantización de las constantes) y
+los adaptadores se entrenan en precisión alta. El base queda congelado y ocupa
+del orden de 0,5 bytes por parámetro: unos 1,5 GB para un 3B.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+\rowcolor{suave}\textbf{Configuración} & \textbf{Pesos} & \textbf{Entrenables} & \textbf{VRAM mínima aproximada} \\
+\midrule
+Ajuste completo fp16, 3B & 6,0 GB & 3.000 M & 40--48 GB \\
+LoRA fp16, 3B & 6,0 GB & 20--40 M & 12--16 GB \\
+QLoRA 4-bit, 3B, $r{=}16$ & 1,5 GB & 20--40 M & 6--8 GB \\
+\bottomrule
+\end{tabular}
+\caption{Orden de magnitud de la memoria. La columna de VRAM incluye activaciones y \emph{gradient checkpointing}; sirve para descartar configuraciones, no para prometer que algo entra.}
+\end{table}
+
+Los valores concretos del kit están en
+\archivo{formatos/config-qlora.yaml}: $r = 16$, $\alpha = 32$, dropout 0{,}05,
+tasa 2$\cdot$10$^{-4}$, 3 épocas, secuencia máxima 1024, lote efectivo 8
+(batch 1 con 8 pasos de acumulación).
+
+% =====================================================================
+\section{Del adaptador al modelo que responde}
+
+Un adaptador LoRA no es un modelo: son unas decenas de megabytes que hay que
+unir al base. El procedimiento del proyecto, automatizado en
+\archivo{exportar\_gguf.sh}, tiene cuatro pasos:
+
+\begin{enumerate}
+  \item \textbf{Fusionar.} \archivo{fusionar\_lora.py} suma $W + BA$ y produce un
+        modelo completo en precisión alta.
+  \item \textbf{Convertir.} \archivo{llama.cpp} traduce los pesos a GGUF, el
+        formato que entiende Ollama.
+  \item \textbf{Cuantizar.} Se reduce a Q4\_K\_M (4 bits por peso, con algunas
+        capas en precisión mayor). El resultado ronda 2 GB para un 3B.
+  \item \textbf{Recrear el modelo.} \archivo{construir\_modelo.mjs} vuelve a
+        aplicar la persona y los ejemplos sobre el GGUF con
+        \archivo{ollama create}.
+\end{enumerate}
+
+\caja{La cuantización también es una decisión de calidad}{Cada paso a menos bits pierde información. Q4\_K\_M es el equilibrio habitual;
+Q8 conserva más y ocupa el doble; Q2 arruina modelos pequeños. En un 3B, bajar de
+Q4 suele notarse antes que en un 70B.}
+
+% =====================================================================
+\section{Cómo se lee una métrica}
+
+\subsection{Pérdida de entrenamiento y de validación}
+
+La pérdida de entrenamiento siempre baja si se entrena lo suficiente. Lo que
+importa es la de validación: si baja y luego sube mientras la de entrenamiento
+sigue bajando, el modelo está memorizando (\emph{sobreajuste}). La separación
+entre ambas curvas es la señal; el valor absoluto dice poco por sí solo.
+
+\subsection{Exactitud top-1, top-3 y recall por clase}
+
+En clasificación, \clave{top-1} es el porcentaje de aciertos de la primera
+predicción y \clave{top-3} el de aciertos dentro de las tres más probables. El
+\clave{recall por clase} revela lo que el promedio esconde: una clase con 60
+ejemplos puede ir bien mientras otra con 5 va a cero.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lrrrrl@{}}
+\toprule
+\rowcolor{suave}\textbf{Cabeza} & \textbf{Clases} & \textbf{Top-1} & \textbf{Top-3} & \textbf{Val.} & \textbf{Lectura} \\
+\midrule
+Tipo de prenda & 13 & 80,3~\% & 97,0~\% & 66 & Útil con top-3; falla en clases con 5 ejemplos \\
+Color & 14 & 59,1~\% & 81,8~\% & 66 & Insuficiente para decidir solo; útil como sugerencia \\
+Género & 4 & 89,4~\% & 98,5~\% & 66 & Fiable salvo en niños (recall 50~\%) \\
+\bottomrule
+\end{tabular}
+\caption{Métricas reales de \archivo{vivamoda-vision-v1} sobre 66 vectores de validación. Archivo: \archivo{ai/models/reconocedor-imagen/metricas.json}.}
+\end{table}
+
+El detalle por clase explica el 80,3~\%: \archivo{camisa}, \archivo{camiseta} y
+\archivo{chaqueta} tienen 5 ejemplos en entrenamiento y recall 0 en validación;
+\archivo{joya} (61 ejemplos) llega a 93,3~\%. El promedio es correcto y, a la
+vez, engañoso: con 5 ejemplos no se aprende una clase, se aprende su promedio.
+
+\caja{La pregunta que ordena todo}{Antes de mirar una métrica: ¿qué decisión se toma con ella? Si el reconocedor
+solo sugiere una categoría que el usuario confirma, un top-3 del 97~\% en tipo es
+suficiente. Si el color fuese a fijar un filtro automático, 59,1~\% no lo es.}
+
+% =====================================================================
+\section{Errores frecuentes, en orden de gravedad}
+
+\begin{enumerate}
+  \item \textbf{Fuga entre entrenamiento y validación.} La misma pregunta en
+        ambos lados infla las métricas. El proyecto lo comprueba por hash y
+        exige 0 coincidencias; si aparece una, el script aborta.
+  \item \textbf{Evaluar con el mismo prompt del entrenamiento.} Se mide
+        memorización. Hay que usar preguntas nuevas, como las tres imágenes de
+        validación con las que se probó el endpoint.
+  \item \textbf{Clases desbalanceadas sin tratarlas.} Aquí hay 61 joyas y 5
+        camisas. La solución aplicada fue agrupar las clases con menos de 6
+        ejemplos en \archivo{otros} y ponderar por
+        $\sqrt{N/(C\,n_c)}$.
+  \item \textbf{Comparar modelos con prompts distintos.} La latencia y la
+        calidad solo son comparables con el mismo texto de entrada.
+  \item \textbf{Cambiar hiperparámetros sin registro.} Sin
+        \archivo{manifiesto.json} nadie sabe qué produjo qué. El proyecto guarda
+        hashes de dataset, train y val.
+  \item \textbf{Cuantizar y no volver a medir.} El modelo exportado no es el
+        mismo que se validó. Se verifica por API después de sustituirlo.
+\end{enumerate}
+
+% =====================================================================
+\section{Glosario mínimo}
+
+\begin{longtable}{@{}p{3.6cm}p{10.6cm}@{}}
+\toprule
+\rowcolor{suave}\textbf{Término} & \textbf{Definición operativa} \\
+\midrule
+\endhead
+Parámetro & Número ajustable del modelo. Un 3B tiene unos 3.000 millones. \\
+Token & Fragmento de texto (parte de palabra). El español usa más tokens por palabra que el inglés. \\
+Época & Una pasada completa por el conjunto de entrenamiento. \\
+Pérdida & Medida del error de predicción. Se minimiza. \\
+Gradiente & Dirección en la que hay que mover cada parámetro para reducir la pérdida. \\
+LoRA & Corrección de rango bajo que se suma a los pesos congelados. \\
+QLoRA & LoRA sobre un base cuantizado a 4 bits. \\
+Adaptador & Archivo con los pesos nuevos de LoRA; no sustituye al modelo base. \\
+GGUF & Formato de pesos cuantizados que consume Ollama. \\
+Top-1 / top-3 & Acierto en la primera predicción / dentro de las tres primeras. \\
+Sobreajuste & Memorizar el entrenamiento y empeorar en datos nuevos. \\
+Fuga & Ejemplo de validación presente en entrenamiento. \\
+\bottomrule
+\end{longtable}
+
+% =====================================================================
+\section*{Cómo comprobar las cifras de este documento}
+\addcontentsline{toc}{section}{Cómo comprobar las cifras}
+
+\begin{lstlisting}[language=bash]
+cd backend
+# 1.811 train / 200 val y los hashes citados
+cat ai/datos/aria/manifiesto.json | head -30
+# 2011 filas y 33 tipos
+node -e "const r=require('./ai/datos/aria/resumen.json');console.log(r.filas,Object.keys(r.por_tipo).length)"
+# metricas del reconocedor
+node -e "const m=require('./ai/models/reconocedor-imagen/metricas.json');console.log(m.resumen)"
+# velocidad del modelo local
+ollama list
+\end{lstlisting}
+
+\aviso{Fuentes externas citadas}{LoRA: \url{https://arxiv.org/abs/2106.09685} · QLoRA:
+\url{https://arxiv.org/abs/2305.14314} · Licencia Apache-2.0 de
+Qwen2.5-3B-Instruct: \url{https://huggingface.co/Qwen/Qwen2.5-3B-Instruct}}
+
+\end{document}

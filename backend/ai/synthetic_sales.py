@@ -29,13 +29,14 @@ etapas (clasificador de ocurrencia + regresor de magnitud).
 """
 import math
 import random
+import os
 import sys
 from datetime import date, timedelta
 
 import numpy as np
 import psycopg
 
-DSN = "postgresql://vivamoda:vivamoda_dev@localhost:5432/vivamoda"
+DSN = os.environ.get("DATABASE_URL", "postgresql://vivamoda:vivamoda_dev@localhost:5432/vivamoda")
 SEED = 20261007
 SEMANAS = 104              # 24 meses
 COLS = ["CENTRAL", "NORTE", "CENTRO", "ONLINE"]

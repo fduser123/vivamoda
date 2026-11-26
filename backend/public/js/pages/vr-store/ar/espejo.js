@@ -30,19 +30,30 @@
   const MP_WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VERSION}/wasm`;
   const MP_MODELO = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
 
-  // Anclaje por categoría: qué punto del cuerpo manda y cuánto ocupa.
+  // Anclaje por tipo de prenda: qué punto del cuerpo manda y cuánto ocupa.
   // Las medidas son múltiplos de la distancia entre hombros (o caderas).
-  function anclaje(categoria) {
-    const c = String(categoria || '').toLowerCase();
+  //
+  // `category` del catálogo es genérica («Accesorios»), así que el tipo real
+  // hay que leerlo del nombre: «Gafas de Sol Clásicas» → gafas. Sin esto,
+  // todas las gafas caían en el anclaje de torso y se dibujaban sobre el pecho.
+  function anclaje(prod) {
+    const p = prod || {};
+    const c = `${p.category || ''} ${p.name || ''} ${p.type || ''} ${p.garmentType || ''}`.toLowerCase();
     if (/pantal|jean|short|falda|chino/.test(c)) return { punto: 'cadera', factor: 1.5 };
     if (/calzado|zapat|sneaker|sandalia|bota/.test(c)) return { punto: 'tobillo', factor: 1.15 };
     if (/bolso|mochila|cartera|clutch/.test(c)) return { punto: 'hombro', factor: 0.85 };
-    if (/gafas|sombrero|gorro|arete|collar|joya|reloj|pulsera/.test(c)) return { punto: 'cabeza', factor: 0.55 };
+    // Gafas: se anclan a los ojos, no a los hombros. `factor` multiplica la
+    // distancia entre pupilas (≈63 mm); una montura de adulto mide ≈140 mm,
+    // de ahí el 2,2. El tamaño exacto depende del margen transparente del PNG,
+    // y se ajusta con el deslizador «Tamaño».
+    if (/gafas|lentes|anteojos|sunglasses|ocular/.test(c)) return { punto: 'gafas', factor: 2.2 };
+    if (/sombrero|gorro|gorra|cap|beanie|bucket|panama/.test(c)) return { punto: 'sombrero', factor: 1.15 };
+    if (/arete|collar|joya|reloj|pulsera|pendiente/.test(c)) return { punto: 'cabeza', factor: 1.9 };
     if (/abrigo|chaqueta|blazer|bomber|outdoor|exterior/.test(c)) return { punto: 'hombro', factor: 2.1 };
     return { punto: 'hombro', factor: 1.85 };   // camisas, blusas, vestidos, tops
   }
 
-  const estado = { abierto: false, stream: null, raf: 0, pose: null, img: null, prod: null, ajuste: 1, desplazamiento: 0, espejo: true };
+  const estado = { abierto: false, stream: null, raf: 0, pose: null, cuerpo: null, img: null, prod: null, ajuste: 1, desplazamiento: 0, espejo: true };
 
   /* ---------- Modal ---------- */
   function montar() {
@@ -62,7 +73,7 @@
         <div class="min-w-0 flex-1">
           <p class="text-[10px] font-extrabold uppercase tracking-widest text-[#ff8ab5]">Probador en vivo</p>
           <p id="arMirrorTitle" class="font-extrabold text-white truncate"></p>
-          <p id="arMirrorEstado" class="text-[11px] text-white/70">Preparando la cámara…</p>
+          <p id="arMirrorEstado" class="text-[11px] text-white/70">Conectando con la cámara… (la primera vez puede tardar unos segundos)</p>
         </div>
         <button id="arMirrorClose" class="w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center shrink-0"
                 aria-label="Cerrar el probador en vivo">
@@ -96,12 +107,52 @@
   }
 
   /* ---------- Carga de la foto de la prenda ---------- */
+  /**
+   * Caja visible del PNG, ignorando los márgenes transparentes. Sin esto el
+   * tamaño de la prenda depende de cuánto aire traiga el archivo y no de la
+   * persona: dos fotos de gafas con márgenes distintos se dibujaban igual.
+   * Devuelve null si la imagen no tiene transparencia o es demasiado grande.
+   */
+  function cajaVisible(img) {
+    const w = img.naturalWidth;
+    const h = img.naturalHeight;
+    if (!w || !h || w * h > 4000000) return null;
+    try {
+      const c = document.createElement('canvas');
+      c.width = w;
+      c.height = h;
+      const ctx = c.getContext('2d');
+      ctx.drawImage(img, 0, 0);
+      const d = ctx.getImageData(0, 0, w, h).data;
+      let x0 = w, y0 = h, x1 = -1, y1 = -1;
+      for (let y = 0; y < h; y++) {
+        const fila = y * w * 4;
+        for (let x = 0; x < w; x++) {
+          if (d[fila + x * 4 + 3] > 8) {
+            if (x < x0) x0 = x;
+            if (x > x1) x1 = x;
+            if (y < y0) y0 = y;
+            if (y > y1) y1 = y;
+          }
+        }
+      }
+      if (x1 < x0 || y1 < y0) return null;
+      if (x0 === 0 && y0 === 0 && x1 === w - 1 && y1 === h - 1) return null;
+      return { x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1 };
+    } catch (_) {
+      return null;   // canvas contaminado (CORS): se usa la imagen completa
+    }
+  }
+
   function cargarImagen(url) {
     return new Promise((resolve) => {
       if (!url) return resolve(null);
       const img = new Image();
       img.crossOrigin = 'anonymous';
-      img.onload = () => resolve(img);
+      img.onload = () => {
+        img.__caja = cajaVisible(img);
+        resolve(img);
+      };
       img.onerror = () => resolve(null);
       img.src = url;
     });
@@ -122,9 +173,67 @@
   }
 
   /* ---------- Dibujo ---------- */
-  function punto(lm, i, W, H) {
+  /**
+   * El `<video>` se pinta con `object-cover`: escala hasta llenar y recorta.
+   * Mapear los landmarks con `nx * ancho` (como si el vídeo se estirara)
+   * desplaza la prenda en cuanto el lienzo no tiene la proporción del vídeo
+   * —un panel de móvil vertical, por ejemplo—. Aquí se guarda la geometría
+   * real de esa proyección y se usa para todo el dibujo.
+   */
+  function marcoDe(video, W, H) {
+    const vw = (video && video.videoWidth) || W;
+    const vh = (video && video.videoHeight) || H;
+    const esc = Math.max(W / vw, H / vh);
+    return { W, H, vw, vh, esc, ox: (W - vw * esc) / 2, oy: (H - vh * esc) / 2 };
+  }
+
+  function punto(lm, i, m) {
     const p = lm && lm[i];
-    return p ? { x: (estado.espejo ? 1 - p.x : p.x) * W, y: p.y * H } : null;
+    if (!p) return null;
+    return {
+      x: m.ox + (estado.espejo ? 1 - p.x : p.x) * m.vw * m.esc,
+      y: m.oy + p.y * m.vh * m.esc,
+    };
+  }
+
+  /**
+   * Caja de la cabeza a partir de los landmarks 2 y 5 (centros de ojo),
+   * 7 y 8 (orejas). Las gafas van sobre la línea de las pupilas; el sombrero,
+   * un poco por encima; la joyería, sobre la oreja más visible.
+   * Devuelve null si la cara no es aprovechable (de perfil, muy lejos).
+   */
+  function cajaCabeza(lm, m, regla) {
+    const vis = (i) => {
+      const p = lm && lm[i];
+      return p && typeof p.visibility === 'number' ? p.visibility : 1;
+    };
+    // Sin ojos visibles no hay dónde poner las gafas: mejor no pintar nada que
+    // hacer flotar la montura sobre una pose inventada (pelo, hombro, silla).
+    if (vis(2) < 0.5 || vis(5) < 0.5) return null;
+    const ojoA = punto(lm, 2, m);
+    const ojoB = punto(lm, 5, m);
+    if (!ojoA || !ojoB) return null;
+    const interocular = Math.hypot(ojoB.x - ojoA.x, ojoB.y - ojoA.y);
+    if (interocular < 3) return null;
+    const ang = Math.atan2(ojoB.y - ojoA.y, ojoB.x - ojoA.x);
+    const medio = { x: (ojoA.x + ojoB.x) / 2, y: (ojoA.y + ojoB.y) / 2 };
+
+    if (regla.punto === 'gafas') {
+      return { x: medio.x, y: medio.y, ancho: interocular * regla.factor, ang };
+    }
+
+    const orejaA = punto(lm, 7, m);
+    const orejaB = punto(lm, 8, m);
+    const craneo = orejaA && orejaB
+      ? Math.hypot(orejaB.x - orejaA.x, orejaB.y - orejaA.y)
+      : interocular * 3.2;
+
+    if (regla.punto === 'sombrero') {
+      return { x: medio.x, y: medio.y - interocular * 1.1, ancho: craneo * regla.factor, ang };
+    }
+
+    const oreja = orejaA && orejaB ? (orejaA.y >= orejaB.y ? orejaA : orejaB) : medio;
+    return { x: oreja.x, y: oreja.y, ancho: interocular * regla.factor, ang };
   }
 
   function pintar(video, lienzo) {
@@ -136,14 +245,28 @@
     if (!img || !img.naturalWidth) return;
 
     const lm = estado.pose;
-    const regla = anclaje(estado.prod && estado.prod.category);
+    const regla = anclaje(estado.prod);
+    const enCabeza = regla.punto === 'gafas' || regla.punto === 'sombrero' || regla.punto === 'cabeza';
+    const marco = marcoDe(video, W, H);
     const base = { x: W / 2, y: H * 0.45, ancho: W * 0.42, ang: 0 };
 
-    if (lm) {
+    if (lm && enCabeza) {
+      const caja = cajaCabeza(lm, marco, regla);
+      if (!caja) {
+        // La cara no es fiable: el lienzo ya está limpio y no se dibuja nada.
+        estado.cara = false;
+        return;
+      }
+      estado.cara = true;
+      base.x = caja.x;
+      base.y = caja.y;
+      base.ancho = Math.max(caja.ancho, W * 0.05);
+      base.ang = caja.ang;
+    } else if (lm) {
       const hi = regla.punto === 'cadera' ? 23 : 11;
       const hd = regla.punto === 'cadera' ? 24 : 12;
-      const a = punto(lm, hi, W, H);
-      const b = punto(lm, hd, W, H);
+      const a = punto(lm, hi, marco);
+      const b = punto(lm, hd, marco);
       if (a && b) {
         const dist = Math.hypot(b.x - a.x, b.y - a.y);
         base.x = (a.x + b.x) / 2;
@@ -153,17 +276,28 @@
         if (regla.punto === 'hombro') base.y += dist * 0.35;
         if (regla.punto === 'cadera') base.y += dist * 0.1;
         if (regla.punto === 'tobillo') base.y = H * 0.82;
-        if (regla.punto === 'cabeza') base.y = H * 0.2;
       }
     }
 
-    const ancho = base.ancho * estado.ajuste;
-    const alto = ancho * (img.naturalHeight / img.naturalWidth);
+    // Se dibuja solo la parte visible del PNG, escalada para que esa parte
+    // mida lo que marca la regla (interocular × factor, o el ancho de hombros).
+    const caja = img.__caja || { x: 0, y: 0, w: img.naturalWidth, h: img.naturalHeight };
+    const anchoVisible = base.ancho * estado.ajuste;
+    const escala = caja.w ? anchoVisible / caja.w : 1;
+    const altoVisible = caja.h * escala;
+    // En la cabeza el desplazamiento se mide en altos del producto (un 40 % de
+    // la pantalla movería las gafas fuera de la cara).
+    const desplazamiento = estado.desplazamiento * (enCabeza ? altoVisible : H);
+    // De espaldas se ve la otra cara de la prenda: la foto se voltea y se
+    // atenúa. No es la espalda real del producto (eso pediría una foto
+    // trasera en el catálogo), pero evita que la prenda mire al revés.
+    const deEspaldas = !enCabeza && estado.cuerpo && estado.cuerpo.frente === false;
     ctx.save();
-    ctx.translate(base.x, base.y + estado.desplazamiento * H);
+    ctx.translate(base.x, base.y + desplazamiento);
     ctx.rotate(base.ang);
-    ctx.globalAlpha = 0.94;
-    ctx.drawImage(img, -ancho / 2, -alto / 2, ancho, alto);
+    if (deEspaldas) ctx.scale(-1, 1);
+    ctx.globalAlpha = deEspaldas ? 0.78 : 0.94;
+    ctx.drawImage(img, caja.x, caja.y, caja.w, caja.h, -anchoVisible / 2, -altoVisible / 2, anchoVisible, altoVisible);
     ctx.restore();
   }
 
@@ -180,7 +314,26 @@
         try {
           const res = detector.detectForVideo(video, ahora);
           estado.pose = res && res.landmarks && res.landmarks[0] ? res.landmarks[0] : null;
-          if (estado.pose) fijarEstado('Coloca la prenda con los controles', false);
+          // Identificación del cuerpo (hombros, caderas, giro, escala): la usa
+          // el overlay para acompañar la rotación y queda disponible para los
+          // modelos 3D en `VRAR.cuerpo.ultimo`.
+          estado.cuerpo = estado.pose && VRAR.cuerpo
+            ? VRAR.cuerpo.analizar(estado.pose, res.worldLandmarks && res.worldLandmarks[0], video)
+            : null;
+          const regla = anclaje(estado.prod);
+          const enCabeza = regla.punto === 'gafas' || regla.punto === 'sombrero' || regla.punto === 'cabeza';
+          const giro = estado.cuerpo ? estado.cuerpo.giro : null;
+          if (!estado.pose) {
+            fijarEstado(enCabeza ? 'Ponte de frente a la cámara: aún no te veo' : 'Buscando tu postura…');
+          } else if (enCabeza && estado.cara === false) {
+            fijarEstado('No veo tus ojos: ponte de frente y despeja la cara');
+          } else if (!enCabeza && !giro) {
+            fijarEstado('No distingo tu cuerpo: aléjate hasta que entren hombros y caderas');
+          } else if (enCabeza) {
+            fijarEstado('Gafas colocadas · ajusta con los controles', false);
+          } else {
+            fijarEstado(`Cuerpo ${giro} · ajusta con los controles`, false);
+          }
         } catch (_) { /* fotograma perdido: se reintenta */ }
       }
       pintar(video, lienzo);
@@ -207,8 +360,8 @@
 
   async function abrir(prod) {
     if (estado.abierto) return;
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      caerAlProbador(prod, 'Este navegador no puede usar la cámara: prueba con una foto');
+    if (!VRAR.camara.disponible()) {
+      caerAlProbador(prod, `${VRAR.camara.mensaje({ name: 'NotSupportedError' })} Prueba con una foto.`);
       return;
     }
     const caja = montar();
@@ -227,25 +380,25 @@
     const lienzo = $('arMirrorCanvas');
 
     try {
-      estado.stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 1280 } },
-        audio: false,
+      const cam = await VRAR.camara.abrir({ facing: 'user' });
+      if (!estado.abierto) { VRAR.camara.liberar(); return; }
+      estado.stream = cam.stream;
+      estado.espejo = cam.espejo;
+      video.style.transform = cam.espejo ? 'scaleX(-1)' : 'none';
+      await VRAR.camara.conectar(video, estado.stream);
+      // Si el sistema corta la cámara a mitad (otra app, permiso revocado),
+      // se avisa en el propio panel en vez de quedarse en el último fotograma.
+      VRAR.camara.alTerminar(estado.stream, () => {
+        if (estado.abierto) fijarEstado('La cámara se detuvo: vuelve a abrir el probador');
       });
     } catch (err) {
       cerrar();
       // Nunca dejar al usuario en un callejón sin salida: si la cámara falla
       // (permiso denegado, http sin contexto seguro, sin dispositivo), el
       // probador IA con foto sigue disponible en la misma tarjeta.
-      caerAlProbador(
-        estado.prod,
-        err && err.name === 'NotAllowedError'
-          ? 'Permiso de cámara denegado: prueba con una foto'
-          : 'No se pudo abrir la cámara (hace falta https): prueba con una foto',
-      );
+      caerAlProbador(estado.prod, `${VRAR.camara.mensaje(err)} Prueba con una foto.`);
       return;
     }
-    video.srcObject = estado.stream;
-    try { await video.play(); } catch (_) {}
 
     function ajustarLienzo() {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -271,18 +424,18 @@
     $('arMirrorY').oninput = (e) => { estado.desplazamiento = Number(e.target.value) / 100; };
     $('arMirrorFlip').onclick = async () => {
       if (!estado.stream) return;
-      estado.espejo = !estado.espejo;
-      video.style.transform = estado.espejo ? 'scaleX(-1)' : 'none';
-      const track = estado.stream.getVideoTracks()[0];
-      const modo = track && track.getSettings ? track.getSettings().facingMode : 'user';
-      estado.stream.getTracks().forEach((t) => t.stop());
+      fijarEstado('Cambiando de cámara…');
       try {
-        estado.stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: modo === 'user' ? 'environment' : 'user' }, audio: false,
-        });
-        video.srcObject = estado.stream;
-        await video.play();
-      } catch (_) { /* si falla, se queda la cámara anterior apagada */ }
+        const cam = await VRAR.camara.cambiar(video);
+        estado.stream = cam.stream;
+        // La frontal se muestra en espejo y la trasera no: el overlay se
+        // dibuja con la x invertida solo cuando toca.
+        estado.espejo = cam.espejo;
+        video.style.transform = cam.espejo ? 'scaleX(-1)' : 'none';
+        fijarEstado(cam.aviso || 'Listo', cam.aviso ? true : false);
+      } catch (err) {
+        fijarEstado(VRAR.camara.mensaje(err));
+      }
     };
     $('arMirrorClose').onclick = cerrar;
     $('arMirrorShot').onclick = () => capturar(video, lienzo);
@@ -298,10 +451,11 @@
     const caja = $('arMirror');
     estado.abierto = false;
     cancelAnimationFrame(estado.raf);
-    if (estado.stream) {
-      estado.stream.getTracks().forEach((t) => t.stop());
-      estado.stream = null;
-    }
+    estado.raf = 0;
+    // La cámara la libera su dueño (`camara.js`): así no queda ninguna
+    // referencia viva cuando el panel se cierra o falla la apertura.
+    VRAR.camara.liberar();
+    estado.stream = null;
     const video = $('arMirrorVideo');
     if (video) video.srcObject = null;
     if (estado.ajustarLienzo) window.removeEventListener('resize', estado.ajustarLienzo);
@@ -321,7 +475,13 @@
     if (estado.espejo) { ctx.translate(W, 0); ctx.scale(-1, 1); }
     ctx.drawImage(video, 0, 0, W, H);
     ctx.restore();
-    ctx.drawImage(lienzo, 0, 0, W, H);
+    // El lienzo del overlay es la misma caja que el vídeo en `object-cover`,
+    // así que se compone con la misma escala/recorte; estirarlo a W×H dejaría
+    // la prenda desplazada respecto a la cara en la foto final.
+    const esc = Math.max(W / lienzo.width, H / lienzo.height);
+    const ow = lienzo.width * esc;
+    const oh = lienzo.height * esc;
+    ctx.drawImage(lienzo, (W - ow) / 2, (H - oh) / 2, ow, oh);
 
     const nombre = `vivamoda-ar-${(estado.prod && estado.prod.sku) || 'look'}.png`;
     try {

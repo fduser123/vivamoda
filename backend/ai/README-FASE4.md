@@ -1,12 +1,14 @@
 # Fase 4 · Previsión de demanda y optimización de inventario
 
-> ⚠️ **LÉEME PRIMERO.** Todo el historial de ventas de esta fase es
-> **SINTÉTICO**. Cada fila de `sales_history` lleva `is_synthetic = TRUE`. La
-> orden pedía 12-24 meses de ventas reales y la base sólo tenía **22 pedidos en
-> 4 semanas** (17 SKUs de 353), insumos de demo del seed.
+> ⚠️ **LÉEME PRIMERO.** El historial de ventas de esta fase es **SINTÉTICO**:
+> 138.942 celdas con `is_synthetic = TRUE`, más **18 celdas reales** que desde
+> entonces aporta el puente `npm run sales:sync` a partir de los pedidos de
+> demo. La orden pedía 12-24 meses de ventas reales y la base sólo tenía **22
+> pedidos en 4 semanas** (17 SKUs de 353), insumos de demo del seed.
 >
-> **Las métricas de esta fase validan que el PIPELINE funciona. NO son evidencia
-> de capacidad predictiva sobre demanda real.**
+> **Las métricas de esta fase se calcularon antes de ese puente y validan que
+> el PIPELINE funciona. NO son evidencia de capacidad predictiva sobre demanda
+> real.**
 
 ## Resultado de la validación
 
@@ -150,3 +152,24 @@ Para revertirlo:
 DELETE FROM order_items WHERE order_id IN (SELECT id FROM orders WHERE notes='[sintético]');
 DELETE FROM orders WHERE notes='[sintético]';
 ```
+
+## Procedencia de los datos
+
+Las 138.944 filas de `sales_history` con las que se entrena son sintéticas.
+Desde la migración `002_data_provenance.sql` cada fila declara de dónde viene
+(`source`: `synthetic` | `pos` | `web`) y cuándo se generó (`generated_at`).
+`ai_events` distingue igual entre `real` y `synthetic`.
+
+| Comando | Qué hace |
+|---|---|
+| `npm run sales:sync` | Recalcula desde los pedidos pagados las celdas SKU/tienda/semana reales y las marca `source='pos'`. Es idempotente: solo reemplaza celdas sintéticas y no toca las reales. |
+| `npm run ai:sim-eventos -- --users=25 --sessions=4 --seed=7` | Genera secuencias vista → clic → carrito con `source='synthetic'`. Repite la misma secuencia con la misma semilla; `--force` la regenera. |
+
+**Advertencia.** Los eventos simulados permiten validar el pipeline del
+recomendador y sus formas de datos, no afirmar calidad: un modelo entrenado
+solo con ellos aprende del generador. Cuando existan eventos reales, se
+filtran con `source = 'real'`.
+
+Las migraciones de `backend/db/migrations/` se aplican solas al arrancar
+(`ensureSchema()`), quedan registradas en `schema_migrations` y son
+idempotentes.

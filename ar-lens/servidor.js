@@ -11,7 +11,9 @@ const http = require('node:http');
 const fs = require('node:fs');
 const path = require('node:path');
 
-const PUERTO = Number(process.env.PORT || 3200);
+// `PORT=0` (lo deja puesto algún runner) significaría "puerto aleatorio": se
+// cae al 3200 para que la URL sea siempre la misma.
+const PUERTO = Number(process.env.PORT) || 3200;
 const RAIZ = __dirname;
 
 const TIPOS = {
@@ -26,6 +28,7 @@ const TIPOS = {
   '.webp': 'image/webp',
   '.svg': 'image/svg+xml',
   '.webm': 'video/webm',
+  '.mp4': 'video/mp4',
   '.glb': 'model/gltf-binary',
   '.woff2': 'font/woff2',
   '.ico': 'image/x-icon',
@@ -48,12 +51,41 @@ const servidor = http.createServer((req, res) => {
       res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('No encontrado');
       return;
     }
-    res.writeHead(200, {
-      'Content-Type': TIPOS[path.extname(destino).toLowerCase()] || 'application/octet-stream',
-      'Content-Length': info.size,
+    const tipo = TIPOS[path.extname(destino).toLowerCase()] || 'application/octet-stream';
+    const cabeceras = {
+      'Content-Type': tipo,
       'Cache-Control': 'no-cache',
       'X-Content-Type-Options': 'nosniff',
-    });
+      // Chrome pide rangos para reproducir vídeo: sin 206, `video.currentTime`
+      // no se puede mover y los .webm de prueba se quedan en el primer fotograma.
+      'Accept-Ranges': 'bytes',
+    };
+
+    const rango = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');
+    if (rango && info.size > 0) {
+      let inicio = rango[1] === '' ? null : Number(rango[1]);
+      let fin = rango[2] === '' ? null : Number(rango[2]);
+      if (inicio === null) {          // "bytes=-N": los N últimos bytes
+        inicio = Math.max(0, info.size - (fin ?? 0));
+        fin = info.size - 1;
+      } else if (fin === null) {
+        fin = info.size - 1;
+      }
+      fin = Math.min(fin, info.size - 1);
+      if (inicio > fin || inicio >= info.size) {
+        res.writeHead(416, { 'Content-Range': `bytes */${info.size}` }).end();
+        return;
+      }
+      res.writeHead(206, {
+        ...cabeceras,
+        'Content-Range': `bytes ${inicio}-${fin}/${info.size}`,
+        'Content-Length': fin - inicio + 1,
+      });
+      fs.createReadStream(destino, { start: inicio, end: fin }).pipe(res);
+      return;
+    }
+
+    res.writeHead(200, { ...cabeceras, 'Content-Length': info.size });
     fs.createReadStream(destino).pipe(res);
   });
 });

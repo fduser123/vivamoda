@@ -1,0 +1,100 @@
+/* ============================================================
+   COLECCIÓN 3D · siete piezas reales de Sketchfab
+   ------------------------------------------------------------
+   Los siete modelos fueron descargados por el usuario desde las
+   fichas oficiales y optimizados con Blender (decimación + texturas
+   1024). Todos son CC-BY 4.0: requieren atribución al autor.
+   El mismo manifiesto lo usan /ambientes-tienda y
+   /tienda-virtual-realidad.
+   ============================================================ */
+window.VM_EXHIBICION = {
+  titulo: 'Colección 3D',
+  subtitulo: 'Siete piezas reales de Sketchfab en los exibidores',
+  creditos: 'Sketchfab · CC-BY 4.0 · modelos optimizados por VivaModa',
+  piezas: [
+    {
+      id: 'vestido',
+      categoria: 'Vestido',
+      nombre: 'White Evening Gown Dress',
+      archivo: '/models/exhibidores/sketchfab/vestido-blanco.glb',
+      autor: 'Style3D CG',
+      licencia: 'CC-BY 4.0',
+      credito: 'White Evening Gown Dress · Style3D CG · CC-BY 4.0',
+      fuente: 'https://sketchfab.com/3d-models/white-evening-gown-dress-1f77c65b1542428f89b10f538b771ce4',
+      altura: 0.56,
+      alturaVR: 0.54,
+    },
+    {
+      id: 'bolso',
+      categoria: 'Bolso',
+      nombre: 'Simple Handbag (Mockup Asset) GameReady',
+      archivo: '/models/exhibidores/sketchfab/bolso-simple.glb',
+      autor: 'kane_sk06',
+      licencia: 'CC-BY 4.0',
+      credito: 'Simple Handbag · kane_sk06 · CC-BY 4.0',
+      fuente: 'https://sketchfab.com/3d-models/none-c79e728aab9042aea6865889a130ab5f',
+      altura: 0.30,
+      alturaVR: 0.34,
+    },
+    {
+      id: 'collar',
+      categoria: 'Collar',
+      nombre: 'Gold necklace / chain',
+      archivo: '/models/exhibidores/sketchfab/collar-oro.glb',
+      autor: 'Mckai',
+      licencia: 'CC-BY 4.0',
+      credito: 'Gold necklace / chain · Mckai · CC-BY 4.0',
+      fuente: 'https://sketchfab.com/3d-models/none-8bb2ebea4fbd4a3a9b21cba9f5d5fdc8',
+      altura: 0.26,
+      alturaVR: 0.26,
+    },
+    {
+      id: 'pantalon',
+      categoria: 'Pantalón',
+      nombre: 'pants',
+      archivo: '/models/exhibidores/sketchfab/pantalon.glb',
+      autor: 'MalahovaVladislava',
+      licencia: 'CC-BY 4.0',
+      credito: 'pants · MalahovaVladislava · CC-BY 4.0',
+      fuente: 'https://sketchfab.com/3d-models/pants-7500ac8741ec421e873eb73373b6f5c6',
+      altura: 0.50,
+      alturaVR: 0.48,
+    },
+    {
+      id: 'camisa',
+      categoria: 'Camisa',
+      nombre: 'Realistic Dress Shirt',
+      archivo: '/models/exhibidores/sketchfab/camisa-formal.glb',
+      autor: 'MotionStudioArts',
+      licencia: 'CC-BY 4.0',
+      credito: 'Realistic Dress Shirt · MotionStudioArts · CC-BY 4.0',
+      fuente: 'https://sketchfab.com/3d-models/realistic-dress-shirt-8f4a3d4214f04faf9de3995b7ab657c0',
+      altura: 0.42,
+      alturaVR: 0.40,
+    },
+    {
+      id: 'chaqueta',
+      categoria: 'Chaqueta',
+      nombre: 'Modern Denim Jacket',
+      archivo: '/models/exhibidores/sketchfab/chaqueta-denim.glb',
+      autor: 'OsvaldoOrtega',
+      licencia: 'CC-BY 4.0',
+      credito: 'Modern Denim Jacket · OsvaldoOrtega · CC-BY 4.0',
+      fuente: 'https://sketchfab.com/3d-models/none-588fedde7a0a4c5e8a9c6986fb110947',
+      altura: 0.42,
+      alturaVR: 0.42,
+    },
+    {
+      id: 'zapatos',
+      categoria: 'Zapatos',
+      nombre: 'beige cute Sneakers',
+      archivo: '/models/exhibidores/sketchfab/zapatillas-beige.glb',
+      autor: 'biea5930',
+      licencia: 'CC-BY 4.0',
+      credito: 'beige cute Sneakers · biea5930 · CC-BY 4.0',
+      fuente: 'https://sketchfab.com/3d-models/none-ba7b63c23a4e470088b8bf90d6f85ab3',
+      altura: 0.26,
+      alturaVR: 0.24,
+    },
+  ],
+};

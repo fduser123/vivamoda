@@ -1,0 +1,281 @@
+\documentclass[11pt,a4paper]{article}
+\input{preambulo}
+\newcommand{\documento}{04 · Kit operativo de VivaModa}
+
+\begin{document}
+
+\portada{04}{Kit operativo}{El procedimiento completo, con los archivos reales, los comandos exactos y las salidas esperadas: del catálogo al modelo que responde, y del catálogo al reconocedor de imágenes.}
+
+\vspace{0.4cm}
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{Qué hay y dónde está}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}p{6.6cm}r p{5.0cm}@{}}
+\toprule
+\rowcolor{suave}\textbf{Archivo} & \textbf{Bytes} & \textbf{Qué hace} \\
+\midrule
+\archivo{ai/aria/generar\_dataset.mjs} & 16.160 & Consulta PostgreSQL y escribe el dataset \\
+\archivo{ai/aria/preparar\_entrenamiento.mjs} & 4.625 & Split train/val y manifiesto \\
+\archivo{ai/aria/entrenar\_lora.py} & 6.025 & QLoRA en GPU \\
+\archivo{ai/aria/fusionar\_lora.py} & 1.539 & Suma el adaptador al base \\
+\archivo{ai/aria/exportar\_gguf.sh} & 2.362 & Convierte, cuantiza y recrea el modelo \\
+\archivo{ai/aria/construir\_modelo.mjs} & 4.993 & Genera el \archivo{Modelfile} y los 14 ejemplos \\
+\archivo{ai/aria/requirements-entrenamiento.txt} & 301 & Dependencias del entrenamiento \\
+\archivo{ai/vision/entrenar\_reconocedor.mjs} & 8.235 & Tres cabezas sobre embeddings \\
+\archivo{src/services/image-recognizer.js} & --- & Carga los pesos y predice en producción \\
+\archivo{ai/datos/aria/dataset.jsonl} & 1.433.531 & 2.011 conversaciones \\
+\archivo{ai/datos/aria/train.jsonl} & 1.218.656 & 1.811 conversaciones \\
+\archivo{ai/datos/aria/val.jsonl} & 134.755 & 200 conversaciones \\
+{\scriptsize\ttfamily ai/models/reconocedor-imagen/pesos.json} & 151.354 & 13 + 14 + 4 matrices de 512 \\
+\bottomrule
+\end{tabular}
+\caption{Inventario del kit. Los datos y los pesos están ignorados por git.}
+\end{table}
+
+% =====================================================================
+\section{El recorrido completo}
+
+\begin{center}
+\begin{tikzpicture}[
+  nodo/.style={draw=linea,fill=suave,rounded corners=3pt,align=center,font=\scriptsize,inner sep=5pt,minimum height=1.05cm,text width=2.35cm},
+  flecha/.style={-{Latex[length=2mm]},draw=acento,thick}
+]
+\node[nodo] (db) {PostgreSQL\\353 productos\\4 tiendas};
+\node[nodo,right=5mm of db] (ds) {dataset.jsonl\\2.011 filas};
+\node[nodo,right=5mm of ds] (sp) {train / val\\1.811 / 200};
+\node[nodo,right=5mm of sp] (ql) {QLoRA 4-bit\\GPU de 16 GB};
+\node[nodo,below=9mm of ql] (ad) {adaptador\\aria-lora};
+\node[nodo,left=5mm of ad] (gg) {GGUF\\Q4\_K\_M};
+\node[nodo,left=5mm of gg] (ol) {Ollama\\vivamoda-aria};
+\node[nodo,left=5mm of ol] (api) {API\\/api/ai/chat};
+\draw[flecha] (db) -- (ds);
+\draw[flecha] (ds) -- (sp);
+\draw[flecha] (sp) -- (ql);
+\draw[flecha] (ql) -- (ad);
+\draw[flecha] (ad) -- (gg);
+\draw[flecha] (gg) -- (ol);
+\draw[flecha] (ol) -- (api);
+\end{tikzpicture}
+\end{center}
+
+Los pasos 1 a 3 se ejecutan en local; el 4, en la nube; los 5 y 6, otra vez en
+local. El backend no cambia en ningún momento: sigue apuntando a
+\archivo{LLM\_MODEL=vivamoda-aria}.
+
+% =====================================================================
+\section{Paso 1: generar el dataset}
+
+\begin{lstlisting}[language=bash]
+cd backend
+npm run ai:aria:dataset     # consulta PostgreSQL
+npm run ai:aria:preparar    # split + manifiesto
+\end{lstlisting}
+
+Salida esperada (real, del \archivo{resumen.json}):
+
+\begin{lstlisting}[language={}]
+{"filas": 2011, "productos": 353, "tiendas": 4, "por_tipo": {...33 tipos...}}
+[aria] train 1811 . val 200
+\end{lstlisting}
+
+El generador no inventa precios, tallas ni stock: lee
+\archivo{products}, \archivo{product\_variants}, \archivo{inventory} y
+\archivo{stores}, y redacta la frase alrededor del dato. Cada fila lleva
+\archivo{synthetic: true} para que quede claro qué es redacción y qué es hecho.
+
+% =====================================================================
+\section{Paso 2: verificar el split}
+
+Antes de entrenar se comprueban tres cosas. Si alguna falla, el script aborta y
+no se gasta cuota de GPU:
+
+\begin{enumerate}
+  \item \textbf{Tamaño mínimo}: el dataset debe tener al menos 50 filas.
+  \item \textbf{Fuga}: ninguna pregunta de validación puede estar en
+        entrenamiento. Se comparan hashes del mensaje del usuario.
+  \item \textbf{Validación no vacía}: al menos una fila reservada.
+\end{enumerate}
+
+\begin{lstlisting}[language={}]
+"split": {"train": 1811, "val": 200, "ratio_val": 0.1,
+          "train_sha256": "f7221cd742683730ddae6a01703b5b47b152937550dfcf4201369c1de3e7c937",
+          "val_sha256": "62db96593a5441739cffb20e1a194d943f1399f069eae6791b3f7f19e4bd5526",
+          "fuga_train_val": 0}
+\end{lstlisting}
+
+% =====================================================================
+\section{Paso 3: entrenar el adaptador}
+
+En una GPU (Kaggle T4, Colab o una máquina con 12 GB o más):
+
+\begin{lstlisting}[language=bash]
+python -m venv .venv-entreno && source .venv-entreno/bin/activate
+pip install -r ai/aria/requirements-entrenamiento.txt
+python ai/aria/entrenar_lora.py --base Qwen/Qwen2.5-3B-Instruct
+\end{lstlisting}
+
+El script imprime los parámetros entrenables y se detiene si no hay GPU, salvo
+que se pase \archivo{--permitir-cpu}. Los valores y su justificación:
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}llp{7.4cm}@{}}
+\toprule
+\rowcolor{suave}\textbf{Parámetro} & \textbf{Valor} & \textbf{Por qué} \\
+\midrule
+Método & QLoRA 4-bit NF4 & Cabe en 16 GB con un 3B \\
+Rango $r$ & 16 & Suficiente para estilo; subir a 32 sólo si hay datos \\
+$\alpha$ & 32 & $\alpha = 2r$ es el valor estable habitual \\
+Dropout & 0,05 & Regulariza sin frenar el ajuste \\
+LR & $2\cdot10^{-4}$ & Rango típico de LoRA con scheduler coseno \\
+Épocas & 3 & Con 1.811 filas, más épocas sobreajustan \\
+Secuencia & 1.024 & Las filas miden 483--701 caracteres: sobra \\
+Lote efectivo & 8 & batch 1 $\times$ acumulación 8 \\
+\bottomrule
+\end{tabular}
+\caption{Hiperparámetros del kit, idénticos a \archivo{config-qlora.yaml}.}
+\end{table}
+
+La salida es \archivo{ai/models/aria-lora} con el adaptador y
+\archivo{entrenamiento.json}, que contiene la pérdida de cada paso, la de
+validación por época y la duración.
+
+% =====================================================================
+\section{Paso 4: exportar y sustituir el modelo}
+
+\begin{lstlisting}[language=bash]
+bash ai/aria/exportar_gguf.sh          # fusion + GGUF + Q4_K_M + ollama create
+SIN_CUANTIZAR=1 bash ai/aria/exportar_gguf.sh   # se queda en f16
+\end{lstlisting}
+
+Cuatro acciones: fusionar el adaptador, clonar y compilar \archivo{llama.cpp},
+convertir y cuantizar, y recrear \archivo{vivamoda-aria} con la persona y los
+ejemplos. Requiere \archivo{git}, \archivo{cmake} (recomendado) y unos 8 GB de
+disco libre.
+
+\caja{Volver atrás es un comando}{\archivo{node ai/aria/construir\_modelo.mjs --base llama3.2:3b --ejemplos 14}
+regenera el modelo anterior. Por eso el modelo se versiona con nombre propio y
+no se sobrescribe el base.}
+
+% =====================================================================
+\section{Paso 5: verificar el modelo en producción}
+
+\begin{lstlisting}[language=bash]
+curl -s http://127.0.0.1:3000/api/ai/chat \
+  -H 'Content-Type: application/json' \
+  -d '{"message":"¿Cuánto cuesta la Chaqueta Hombre de Algodón?"}'
+\end{lstlisting}
+
+Campos que deben aparecer en la respuesta:
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+\rowcolor{suave}\textbf{Campo} & \textbf{Valor esperado} & \textbf{Qué detecta} \\
+\midrule
+\archivo{model} & \archivo{vivamoda-aria} & Que se usa el modelo propio \\
+\archivo{providerLabel} & Ollama local & Que gana la prioridad 1 del proveedor \\
+\archivo{llmError} & \archivo{null} & Que no hubo caída ni fallback \\
+\archivo{reply} & precio real del catálogo & Que no alucina \\
+\bottomrule
+\end{tabular}
+\caption{Verificación del chat. Se comprobó con dos precios (\$55.99 y \$129.99) y una pregunta de retiro con las 4 sucursales reales.}
+\end{table}
+
+Si Ollama no responde, el chat cae al motor de reglas
+\archivo{aria-local-v1}: responde con datos, pero sin redacción del modelo. Ese
+fallback es intencional y no debe confundirse con una respuesta del 3B.
+
+% =====================================================================
+\section{El reconocedor de imágenes}
+
+Es un modelo distinto y se entrena distinto: no ajusta lenguaje, clasifica.
+Aprovecha los 334 vectores de 512 dimensiones que ya estaban en
+\archivo{product\_embeddings} (FashionCLIP) y aprende tres matrices de pesos.
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\rowcolor{suave}\textbf{Cabeza} & \textbf{Clases} & \textbf{Top-1} & \textbf{Top-3} & \textbf{Recall mínimo} \\
+\midrule
+Tipo de prenda & 13 & 80,3~\% & 97,0~\% & 0 (camisa, camiseta, chaqueta) \\
+Color & 14 & 59,1~\% & 81,8~\% & 0 (azul, gris, marrón, rojo, rosa, verde) \\
+Género & 4 & 89,4~\% & 98,5~\% & 50~\% (niños) \\
+\bottomrule
+\end{tabular}
+\caption{Resultados sobre 66 vectores de validación (268 en entrenamiento).}
+\end{table}
+
+Detalles del entrenamiento que explican las métricas:
+
+\begin{itemize}
+  \item \textbf{400 épocas, lr 0,5, L2 $10^{-3}$}, en JavaScript puro, sin GPU:
+        el conjunto es 268$\times$512, un segundo de cálculo.
+  \item \textbf{Peso por clase} $\sqrt{N/(C\,n_c)}$: compensa las 61 joyas frente
+        a las 5 camisas.
+  \item \textbf{Agrupación en \archivo{otros}}: clases con menos de 6 ejemplos
+        (tipo) o 5 (color) se agrupan; por eso \archivo{naranja} no aparece como
+        clase propia.
+  \item \textbf{Split 80/20 estratificado por tipo}, determinista por SHA-256 del
+        SKU.
+\end{itemize}
+
+Prueba funcional con tres imágenes reales del conjunto de validación: tipo 3/3,
+color 3/3, género 2/3 (un producto de damas predicho como damas en dos casos y
+como unisex en uno), con latencias de 197 a 259 ms por imagen.
+
+\aviso{Límite honesto del reconocedor}{El color no es fiable como filtro
+automático (59,1~\% top-1). Sirve para sugerir y para priorizar en una búsqueda;
+no para etiquetar el catálogo solo. Las clases con 5 ejemplos tienen recall 0 en
+validación: no están aprendidas.}
+
+% =====================================================================
+\section{Reentrenar cuando cambia el catálogo}
+
+\begin{lstlisting}[language=bash]
+cd backend
+npm run ai:aria:kit     # dataset + split (chat)
+npm run ai:aria:model   # Modelfile + ollama create (sin GPU)
+npm run ai:embeddings   # recalcula image_vec de productos nuevos
+npm run ai:vision       # reentrena las tres cabezas (1 s)
+\end{lstlisting}
+
+Orden importante: si se reentrena la visión sin recalcular embeddings, las
+imágenes nuevas no existen para el modelo. Y si se regenera el dataset, el split
+cambia: hay que comparar el nuevo \archivo{manifiesto.json} con el anterior antes
+de dar por bueno un modelo.
+
+% =====================================================================
+\section{Riesgos y cómo se mitigan}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}p{5.4cm}p{8.2cm}@{}}
+\toprule
+\rowcolor{suave}\textbf{Riesgo} & \textbf{Mitigación en el kit} \\
+\midrule
+Alucinación de precios o stock & Datos inyectados en contexto; regla explícita en el prompt; verificación por API \\
+Olvido del tono tras cuantizar & Verificación posterior al export; volver al base con un comando \\
+Sobreajuste a 33 tipos con 1 fila & Se documenta; se suben las categorías antes de reentrenar \\
+Fuga train/val & Comprobación por hash que aborta el split \\
+Dataset desactualizado & \archivo{manifiesto.json} con SHA-256; regeneración con un comando \\
+Pérdida de la GPU en la nube & Adaptador guardado fuera de la sesión; \archivo{entrenamiento.json} versionado \\
+Confundir fallback con modelo & \archivo{model} y \archivo{providerLabel} en la respuesta \\
+\bottomrule
+\end{tabular}
+\caption{Riesgos conocidos. Ninguno se elimina; todos se detectan.}
+\end{table}
+
+\aviso{Estado real del kit}{El dataset, el split, el modelo de Ollama y el
+reconocedor están generados y verificados por API. El entrenamiento QLoRA
+\emph{no} se ha ejecutado: falta una GPU utilizable. Los scripts están probados a
+nivel de sintaxis y el procedimiento es el de este documento.}
+
+\end{document}

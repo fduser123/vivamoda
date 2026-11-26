@@ -211,6 +211,16 @@ export async function buildChatContext({ userId, sessionKey, message, intent, ge
     contextParts.push(`PROMOCIONES ACTIVAS: ${offers.ofertas} prenda(s) con descuento real y stock disponible (desde $${Number(offers.desde || 0).toFixed(2)}).`);
   }
 
+  // Sucursales reales. Sin este bloque el modelo inventaba nombres de tienda
+  // al preguntar por retiro o por dónde recoger un pedido.
+  if (/(tienda|sucursal|recoger|recogida|retiro|retirar|punto f[ií]sico)/i.test(String(message))) {
+    const { rows: tiendas } = await pool.query('SELECT name, city FROM stores WHERE is_active ORDER BY id');
+    if (tiendas.length) {
+      contextParts.push('SUCURSALES REALES DE VIVAMODA (retiro en 2 horas, sin costo):\n- '
+        + tiendas.map((t) => `${t.name} · ${t.city}`).join('\n- '));
+    }
+  }
+
   // Internet solo cuando la pregunta es de conocimiento, no del catálogo.
   let web = null;
   if (needsWebSearch(message, intent)) {

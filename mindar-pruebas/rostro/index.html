@@ -1,0 +1,277 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prueba de rostro · MindAR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../estilo.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+      "mindar-face-three": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-face-three.prod.js"
+    }
+  }
+  </script>
+</head>
+<body class="prueba-pagina">
+  <div id="escena" class="escena"></div>
+
+  <div class="hud">
+    <a class="volver" href="../">← banco de pruebas</a>
+    <p><span class="punto" id="punto"></span><span id="estado">en espera</span></p>
+    <p id="fps">— fps</p>
+  </div>
+
+  <form class="panel" id="panel" autocomplete="off">
+    <div class="botones">
+      <button type="button" class="principal" id="iniciar">Activar cámara</button>
+      <button type="button" id="parar" hidden>Detener</button>
+      <button type="button" id="centrar" hidden>Recentrar gafas</button>
+    </div>
+
+    <label for="escala">
+      escala
+      <input type="range" id="escala" min="0.5" max="6" step="0.05" value="1.2">
+      <output for="escala" id="escalaVal">1.20</output>
+    </label>
+    <label for="altura">
+      altura
+      <input type="range" id="altura" min="-0.15" max="0.15" step="0.005" value="0">
+      <output for="altura" id="alturaVal">0.00</output>
+    </label>
+    <label class="casilla" for="malla">
+      ver malla facial
+      <input type="checkbox" id="malla" checked>
+    </label>
+
+    <p class="pista">
+      La malla aparece en cuanto MindAR te encuentra. Si no ves nada: de frente, a medio metro, con luz,
+      y sube la escala.
+    </p>
+
+    <p class="aviso" id="aviso" role="status"></p>
+  </form>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { MindARThree } from 'mindar-face-three';
+
+    const escenaEl = document.getElementById('escena');
+    const estadoEl = document.getElementById('estado');
+    const puntoEl = document.getElementById('punto');
+    const fpsEl = document.getElementById('fps');
+    const avisoEl = document.getElementById('aviso');
+    const botonIniciar = document.getElementById('iniciar');
+    const botonParar = document.getElementById('parar');
+    const botonCentrar = document.getElementById('centrar');
+    const escalaEl = document.getElementById('escala');
+    const alturaEl = document.getElementById('altura');
+    const escalaVal = document.getElementById('escalaVal');
+    const alturaVal = document.getElementById('alturaVal');
+    const mallaEl = document.getElementById('malla');
+
+    const ESCALA_BASE = 1.2;
+    const AJUSTES = { escala: ESCALA_BASE, altura: 0 };
+
+    let mindar = null;
+    let gafas = null;
+    let malla = null;
+    let cuadros = 0;
+    let ventana = performance.now();
+
+    function marcar(activo, texto) {
+      puntoEl.classList.toggle('activo', activo);
+      estadoEl.textContent = texto;
+    }
+
+    /**
+     * Las gafas se construyen en unidades del modelo facial canónico de MindAR
+     * (la cara mide aproximadamente una unidad de ancho). El aro se coloca en el
+     * plano XY, mirando a la cámara, y las patillas se abren hacia atrás en Z.
+     */
+    function construirGafas() {
+      const grupo = new THREE.Group();
+      // Clara a propósito: sobre un vídeo oscuro un accesorio negro no se ve y
+      // parece que el rastreo no funciona.
+      const metal = new THREE.MeshStandardMaterial({
+        color: 0xe7edf4, metalness: 0.42, roughness: 0.38, emissive: 0x2a3138,
+      });
+      const cristal = new THREE.MeshStandardMaterial({
+        color: 0xf4533f, metalness: 0.1, roughness: 0.12, transparent: true, opacity: 0.26,
+      });
+
+      const aro = new THREE.TorusGeometry(0.082, 0.0075, 10, 42);
+
+      for (const lado of [-1, 1]) {
+        const marco = new THREE.Mesh(aro, metal);
+        marco.position.x = lado * 0.088;
+        grupo.add(marco);
+
+        const lente = new THREE.Mesh(new THREE.CircleGeometry(0.078, 32), cristal);
+        lente.position.set(lado * 0.088, 0, -0.001);
+        grupo.add(lente);
+
+        const patilla = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.006, 0.006), metal);
+        patilla.position.set(lado * 0.196, 0.004, -0.035);
+        patilla.rotation.y = lado * -0.55;
+        grupo.add(patilla);
+      }
+
+      const puente = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.006, 0.006), metal);
+      puente.position.y = 0.002;
+      grupo.add(puente);
+
+      grupo.name = 'gafas';
+      return grupo;
+    }
+
+    function aplicarAjustes() {
+      escalaVal.textContent = Number(escalaEl.value).toFixed(2);
+      alturaVal.textContent = Number(alturaEl.value).toFixed(2);
+      AJUSTES.escala = Number(escalaEl.value);
+      AJUSTES.altura = Number(alturaEl.value);
+      if (!gafas) return;
+      gafas.scale.setScalar(AJUSTES.escala);
+      gafas.position.y = AJUSTES.altura;
+    }
+
+    /** 'granted' | 'denied' | 'prompt' | 'desconocido' (Firefox y Safari no lo exponen). */
+    async function permisoCamara() {
+      try {
+        return (await navigator.permissions.query({ name: 'camera' })).state;
+      } catch {
+        return 'desconocido';
+      }
+    }
+
+    async function iniciar() {
+      if (mindar) return;
+      avisoEl.textContent = '';
+
+      // Con el permiso ya denegado, `getUserMedia` no rechaza: se queda colgado
+      // y la página parecería rota. Mejor decirlo antes de intentarlo.
+      if (await permisoCamara() === 'denied') {
+        marcar(false, 'sin permiso de cámara');
+        avisoEl.textContent = 'La cámara está bloqueada para ' + location.origin
+          + '. Permítela en el candado de la barra de direcciones, o ábrela con tu navegador habitual en'
+          + ' http://localhost:3300/rostro/ (el permiso se guarda por navegador y por origen).';
+        return;
+      }
+
+      botonIniciar.disabled = true;
+      marcar(false, 'preparando');
+
+      // Si la cámara está ocupada por otra pestaña, `start()` no falla: se queda
+      // esperando. Un tope evita que la página se quede en «preparando» para siempre.
+      const tope = setTimeout(async () => {
+        if (mindar && document.getElementById('estado').textContent !== 'preparando') return;
+        let permiso = 'desconocido';
+        try {
+          const r = await navigator.permissions.query({ name: 'camera' });
+          permiso = r.state;
+        } catch { /* Firefox y Safari no consultan este permiso */ }
+        avisoEl.textContent = permiso === 'denied'
+          ? 'Permiso de cámara denegado en ' + location.origin + ': actívalo en el candado de la barra de direcciones y recarga.'
+          : permiso === 'granted'
+            ? 'El permiso está concedido pero la cámara no arranca: puede tenerla otro programa o pestaña.'
+            : 'No llegó respuesta de la cámara en 20 s (' + location.origin + '). Prueba en tu navegador habitual.';
+        marcar(false, 'sin cámara');
+        botonIniciar.disabled = false;
+      }, 20000);
+
+      try {
+        mindar = new MindARThree({ container: escenaEl, maxTrack: 1 });
+        const { renderer, scene, camera } = mindar;
+
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x1b2430, 1.7));
+        const luz = new THREE.DirectionalLight(0xffffff, 1.1);
+        luz.position.set(0, 1, 2);
+        scene.add(luz);
+
+        // Referencia visual de lo que detecta el modelo: la malla completa.
+        malla = mindar.addFaceMesh();
+        malla.material = new THREE.MeshBasicMaterial({
+          color: 0xf4533f, wireframe: true, transparent: true, opacity: 0.55,
+        });
+        malla.visible = mallaEl.checked;
+        scene.add(malla);
+
+        // 168 es el puente de la nariz en el modelo canónico.
+        const ancla = mindar.addAnchor(168);
+        gafas = construirGafas();
+        ancla.group.add(gafas);
+        aplicarAjustes();
+
+        await mindar.start();
+
+        renderer.setAnimationLoop(() => {
+          renderer.render(scene, camera);
+          cuadros += 1;
+          const ahora = performance.now();
+          if (ahora - ventana >= 700) {
+            fpsEl.textContent = Math.round((cuadros * 1000) / (ahora - ventana)) + ' fps';
+            cuadros = 0;
+            ventana = ahora;
+          }
+        });
+
+        clearTimeout(tope);
+        marcar(true, 'buscando rostro');
+        botonParar.hidden = false;
+        botonCentrar.hidden = false;
+
+        // Enganche de depuración: permite comprobar desde la consola si el
+        // ancla está recibiendo una pose (grupo visible) o sigue sin rostro.
+        window.prueba = { mindar: () => mindar, gafas: () => gafas, malla: () => malla };
+      } catch (error) {
+        clearTimeout(tope);
+        avisoEl.textContent = 'No pude abrir la cámara: ' + (error && error.message ? error.message : error);
+        marcar(false, 'sin cámara');
+        botonIniciar.disabled = false;
+      }
+    }
+
+    function parar() {
+      if (!mindar) return;
+      try {
+        mindar.renderer.setAnimationLoop(null);
+        mindar.stop();
+      } catch { /* la instancia puede quedar a medias si la cámara falló */ }
+      escenaEl.replaceChildren();
+      mindar = null;
+      gafas = null;
+      malla = null;
+      marcar(false, 'detenida');
+      fpsEl.textContent = '— fps';
+      botonParar.hidden = true;
+      botonCentrar.hidden = true;
+      botonIniciar.disabled = false;
+    }
+
+    botonIniciar.addEventListener('click', iniciar);
+    botonParar.addEventListener('click', parar);
+
+    escalaEl.addEventListener('input', aplicarAjustes);
+    alturaEl.addEventListener('input', aplicarAjustes);
+
+    botonCentrar.addEventListener('click', () => {
+      escalaEl.value = String(ESCALA_BASE);
+      alturaEl.value = '0';
+      aplicarAjustes();
+    });
+
+    mallaEl.addEventListener('change', () => {
+      if (malla) malla.visible = mallaEl.checked;
+    });
+
+    // Una webcam UVC admite un solo cliente: si la pestaña se va sin soltar el
+    // stream, la siguiente apertura se queda esperando para siempre.
+    window.addEventListener('pagehide', parar);
+  </script>
+</body>
+</html>

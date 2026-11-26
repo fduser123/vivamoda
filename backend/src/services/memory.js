@@ -21,7 +21,7 @@ const OCCASIONS = ['boda', 'matrimonio', 'cóctel', 'coctel', 'gala', 'entrevist
 const STYLES = ['clásico', 'clasico', 'romántico', 'romantico', 'minimalista', 'urbano', 'boho',
   'elegante', 'deportivo', 'streetwear', 'vintage', 'casual'];
 
-/** Etiquetas legibles para mostrar en la UI ("🧠 Recordé: …"). */
+/** Etiquetas legibles para mostrar en la UI ("Recordé: …"). */
 export const FACT_LABELS = {
   talla: 'talla', presupuesto: 'presupuesto', color_favorito: 'color favorito',
   color_evitar: 'color a evitar', ocasion: 'ocasión', estilo: 'estilo',

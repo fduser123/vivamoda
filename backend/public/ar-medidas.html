@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VivaModa · Medidas y talla (AR)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" />
+  <script src="/js/pages/vr-store/ar/camara.js"></script>
+  <script>
+    // El espejo de medidas (medidas.js) vive en la tienda y espera dos
+    // ayudantes de common.js. Aquí se replican los mínimos para no cargar
+    // common.js: la petición con token y un aviso flotante.
+    window.VM = window.VM || {};
+    window.VM.api = async function (ruta, opciones) {
+      const o = opciones || {};
+      const token = localStorage.getItem('vm_token');
+      const cabeceras = Object.assign({ Accept: 'application/json' }, o.headers || {});
+      if (o.body) cabeceras['Content-Type'] = 'application/json';
+      const conSesion = o.auth !== false && !!token;
+      if (o.auth !== false && !conSesion) return { guardado: false };   // sin sesión: sólo en el dispositivo
+      if (conSesion) cabeceras.Authorization = 'Bearer ' + token;
+      const res = await fetch('/api' + ruta, {
+        method: o.method || 'GET',
+        headers: cabeceras,
+        body: o.body ? JSON.stringify(o.body) : undefined,
+      });
+      let datos = null;
+      try { datos = await res.json(); } catch (_) { datos = null; }
+      if (!res.ok) throw new Error((datos && datos.error) || ('Error ' + res.status));
+      return datos;
+    };
+    window.VM.toast = function (texto) {
+      const caja = document.createElement('div');
+      caja.className = 'fixed left-1/2 -translate-x-1/2 bottom-6 z-[120] max-w-[92vw] rounded-xl bg-black/85 border border-white/15 px-4 py-2.5 text-sm text-white shadow-xl';
+      caja.setAttribute('role', 'status');
+      caja.textContent = texto;
+      document.body.appendChild(caja);
+      setTimeout(() => caja.remove(), 3600);
+    };
+    // El módulo de medidas avisa de lo que hace; aquí sólo interesa saber
+    // cuándo se han guardado las medidas para refrescar la talla.
+    window.VRAR = window.VRAR || {};
+    window.VRAR.evento = function (nombre) {
+      if (nombre === 'ar_measure_save' && window.__alGuardarMedidas) window.__alGuardarMedidas();
+    };
+  </script>
+  <script src="/js/pages/vr-store/ar/medidas.js"></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    .tarjeta { background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.1); }
+  </style>
+</head>
+<body class="bg-[#0b0a0f] text-white min-h-screen">
+
+  <header class="sticky top-0 z-20 flex items-center justify-between gap-2 px-4 py-3 bg-black/80 backdrop-blur border-b border-white/10">
+    <a href="/ver-en-tu-espacio" class="flex items-center gap-2 min-w-0">
+      <span class="bg-gradient-to-br from-[#b60055] to-[#4b41e1] text-white font-extrabold rounded-xl px-3 py-1.5 shrink-0">VivaModa</span>
+      <span class="text-sm text-white/80 truncate hidden sm:inline">Medidas y talla · RA</span>
+    </a>
+    <nav class="flex items-center gap-2 shrink-0">
+      <a href="/ar-cuerpo.html" class="text-xs sm:text-sm px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20">Probador</a>
+      <a href="/ar-vitrina.html" class="text-xs sm:text-sm px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20">Vitrina</a>
+    </nav>
+  </header>
+
+  <main class="mx-auto max-w-2xl px-4 py-6 space-y-4">
+
+    <div>
+      <h1 class="text-2xl font-extrabold leading-tight">¿Qué talla eres?</h1>
+      <p class="mt-1 text-sm text-white/60 leading-snug">
+        Mídete con la cámara delante de un espejo o escribe tus medidas a mano.
+        Te devolvemos la talla con la misma calculadora que usa la asesora de VivaModa.
+      </p>
+    </div>
+
+    <!-- Paso 1 · estatura: es la escala de todo lo demás -->
+    <section class="tarjeta rounded-3xl p-4">
+      <div class="flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-[#e4006c] text-[11px] font-extrabold flex items-center justify-center shrink-0">1</span>
+        <h2 class="text-sm font-extrabold">Tu estatura</h2>
+      </div>
+      <p class="mt-1 text-[12px] text-white/55 leading-snug">
+        Es lo único que la cámara no puede saber: sin estatura no hay escala y las medidas salen inventadas.
+      </p>
+      <div class="mt-2.5 flex items-center gap-2">
+        <label class="flex-1 text-[11px] font-bold text-white/70">
+          Estatura (cm)
+          <input id="alto" type="number" inputmode="numeric" min="100" max="250" step="1" placeholder="168"
+                 class="mt-1 w-full rounded-xl bg-white/10 border border-white/20 px-3 py-2.5 text-white text-base outline-none focus:border-[#e4006c]" />
+        </label>
+        <span class="text-[11px] text-white/40 self-end pb-3">100–250</span>
+      </div>
+    </section>
+
+    <!-- Paso 2 · cámara -->
+    <section class="tarjeta rounded-3xl p-4">
+      <div class="flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-[#4b41e1] text-[11px] font-extrabold flex items-center justify-center shrink-0">2</span>
+        <h2 class="text-sm font-extrabold">Mídete con la cámara</h2>
+      </div>
+      <ul class="mt-2 space-y-1 text-[12px] text-white/60 leading-snug">
+        <li>· De pie y de frente, con la cabeza y los pies dentro del cuadro.</li>
+        <li>· Brazos separados del cuerpo unos 10 cm, ropa ajustada.</li>
+        <li>· La cámara frontal te mide a ti; la trasera sirve para que te mida otra persona.</li>
+      </ul>
+      <button id="btnMedir"
+              class="mt-3 w-full rounded-2xl bg-gradient-to-br from-[#b60055] to-[#4b41e1] hover:brightness-110 text-white font-extrabold py-3.5 flex items-center justify-center gap-2">
+        <span class="material-symbols-outlined text-lg">straighten</span>Medir mi cuerpo ahora
+      </button>
+      <p class="mt-2 text-[11px] text-white/40 leading-snug">
+        El vídeo no se graba ni se envía: los fotogramas se leen en tu dispositivo y sólo viajan los números.
+      </p>
+      <p id="notaMedir" class="mt-1 text-[11px] text-amber-300/80 leading-snug hidden"></p>
+    </section>
+
+    <!-- Alternativa sin cámara -->
+    <section class="tarjeta rounded-3xl p-4">
+      <h2 class="text-sm font-extrabold">Sin cámara · a mano</h2>
+      <p class="mt-1 text-[12px] text-white/55 leading-snug">
+        El contorno de busto es el dato que manda en la tabla. Si no lo sabes, deja el campo vacío y
+        calculamos por estatura.
+      </p>
+      <div class="mt-2.5 flex items-end gap-2">
+        <label class="flex-1 text-[11px] font-bold text-white/70">
+          Contorno de busto (cm)
+          <input id="busto" type="number" inputmode="numeric" min="40" max="160" step="1" placeholder="92"
+                 class="mt-1 w-full rounded-xl bg-white/10 border border-white/20 px-3 py-2.5 text-white text-base outline-none focus:border-[#e4006c]" />
+        </label>
+        <button id="btnManual"
+                class="rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-sm font-bold px-4 py-3">
+          Calcular
+        </button>
+      </div>
+    </section>
+
+    <!-- Resultado -->
+    <section id="res" class="hidden rounded-3xl p-5 border border-[#e4006c]/40 bg-gradient-to-br from-[#2a0a1c] to-[#12101c]">
+      <div class="flex items-center justify-between gap-3">
+        <div>
+          <p class="text-[10px] font-extrabold uppercase tracking-widest text-[#ff8ab5]">Tu talla</p>
+          <p id="resTalla" class="text-5xl font-black leading-none">—</p>
+        </div>
+        <span id="resConf" class="text-[10px] font-bold rounded-full px-2.5 py-1 bg-white/10 whitespace-nowrap"></span>
+      </div>
+      <p id="resMsg" class="mt-3 text-[13px] text-white/75 leading-snug"></p>
+      <p id="resMedidas" class="mt-2 text-[12px] text-white/55 leading-snug"></p>
+      <p id="resOrigen" class="mt-1 text-[11px] text-white/35 leading-snug"></p>
+      <div class="mt-4 flex flex-wrap gap-2">
+        <a href="/ar-cuerpo.html"
+           class="flex-1 min-w-[150px] text-center rounded-xl bg-[#e4006c] hover:bg-[#ff2d86] text-white text-sm font-extrabold py-2.5">
+          Probármela en AR
+        </a>
+        <a href="/guia-de-tallas"
+           class="flex-1 min-w-[150px] text-center rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-white text-sm font-bold py-2.5">
+          Guía de tallas
+        </a>
+      </div>
+      <p class="mt-3 text-[10px] text-white/40 leading-snug">
+        Estimación orientativa: ±3–6 cm por contorno. Si dudas entre dos tallas, elige la mayor.
+      </p>
+    </section>
+
+    <!-- Tabla de referencia -->
+    <section class="tarjeta rounded-3xl p-4">
+      <h2 class="text-sm font-extrabold">Tabla que aplicamos</h2>
+      <p class="mt-1 text-[11px] text-white/45">Contorno de busto en cm, la misma regla que la calculadora de la tienda.</p>
+      <table class="mt-2 w-full text-[12px]">
+        <thead class="text-white/45 text-[10px] uppercase tracking-wider">
+          <tr>
+            <th class="text-left font-bold py-1">Talla</th>
+            <th class="text-left font-bold py-1">Busto</th>
+          </tr>
+        </thead>
+        <tbody id="tablaTallas" class="text-white/75">
+          <tr class="border-t border-white/10"><td class="py-1.5 font-extrabold">XS</td><td class="py-1.5">hasta 84 cm</td></tr>
+          <tr class="border-t border-white/10"><td class="py-1.5 font-extrabold">S</td><td class="py-1.5">85–90 cm</td></tr>
+          <tr class="border-t border-white/10"><td class="py-1.5 font-extrabold">M</td><td class="py-1.5">91–96 cm</td></tr>
+          <tr class="border-t border-white/10"><td class="py-1.5 font-extrabold">L</td><td class="py-1.5">97–102 cm</td></tr>
+          <tr class="border-t border-white/10"><td class="py-1.5 font-extrabold">XL</td><td class="py-1.5">más de 102 cm</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <p class="pb-6 text-center text-[11px] text-white/35">
+      Las medidas se guardan en tu cuenta si inicias sesión; si no, sólo en este dispositivo.
+      <a href="/ar-vitrina.html" class="underline">Ver piezas en RA</a>.
+    </p>
+  </main>
+
+  <script>
+  (function () {
+    'use strict';
+    const $ = (id) => document.getElementById(id);
+    const CLAVE_ALTO = 'vivamoda.ar.alto';
+    const CLAVE_MEDIDAS = 'vivamoda.ar.medidas';
+
+    /* ================= Taller de talla ================= */
+    /** Misma tabla que `recommendSize` del backend, para poder responder sin red. */
+    function tallaLocal(busto) {
+      if (!(busto > 40 && busto < 160)) return null;
+      if (busto <= 84) return 'XS';
+      if (busto <= 90) return 'S';
+      if (busto <= 96) return 'M';
+      if (busto <= 102) return 'L';
+      return 'XL';
+    }
+
+    /**
+     * Pide la talla al mismo motor que usa la asesora (`POST /api/ai/size`) y,
+     * si no hay red o el dato no pasa la validación, cae a la tabla local.
+     */
+    async function tallaDe(datos) {
+      const cuerpo = {};
+      if (Number.isFinite(datos.height)) cuerpo.height = datos.height;
+      if (Number.isFinite(datos.bust)) cuerpo.bust = datos.bust;
+      try {
+        const res = await fetch('/api/ai/size', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(cuerpo),
+        });
+        if (res.ok) {
+          const j = await res.json();
+          if (j && j.size) {
+            return {
+              size: j.size,
+              mensaje: String(j.message || '').replace(/\*\*/g, ''),
+              confianza: Number(j.confidence) || null,
+              origen: 'la calculadora de VivaModa',
+            };
+          }
+        }
+      } catch (_) { /* sin red: se sigue con la tabla */ }
+      const size = tallaLocal(datos.bust || datos.height * 0.52);
+      if (!size) return null;
+      return {
+        size,
+        mensaje: 'Según la tabla de tallas de VivaModa, esta es tu talla.',
+        confianza: null,
+        origen: 'la tabla de tallas (sin conexión con el servidor)',
+      };
+    }
+
+    /* ================= Pintado ================= */
+    function textoMedidas(m) {
+      const partes = [];
+      const push = (etiqueta, valor) => {
+        const n = Number(valor);
+        if (Number.isFinite(n) && n > 0) partes.push(etiqueta + ' ' + Math.round(n) + ' cm');
+      };
+      if (m.bust) push('Busto', m.bust);
+      if (m.waist) push('Cintura', m.waist);
+      if (m.hips) push('Cadera', m.hips);
+      if (m.shoulders) push('Hombros', m.shoulders);
+      if (!m.bust && m.height) partes.push('Estatura ' + Math.round(m.height) + ' cm');
+      return partes.join(' · ');
+    }
+
+    function pintar(r, m) {
+      m = m || {};
+      $('resTalla').textContent = r.size;
+      $('resMsg').textContent = r.mensaje || '';
+      const medidas = textoMedidas(m);
+      $('resMedidas').textContent = medidas ? 'Medidas usadas: ' + medidas + '.' : '';
+      const origen = 'Calculado con ' + r.origen + '.';
+      const fecha = m.guardadoEn ? ' Medición del ' + new Date(m.guardadoEn).toLocaleString('es') + '.' : '';
+      $('resOrigen').textContent = origen + fecha;
+
+      const chip = $('resConf');
+      // La cámara devuelve 0–1 y la calculadora 0–100: se normaliza.
+      let pct = Number(r.confianza);
+      if (!Number.isFinite(pct) || pct <= 0) pct = Number(m.confidence) * (Number(m.confidence) <= 1 ? 100 : 1);
+      if (Number.isFinite(pct) && pct > 0 && pct <= 100) {
+        const v = Math.round(pct);
+        chip.textContent = 'confianza ' + v + '%';
+        chip.style.background = v >= 70 ? 'rgba(52,211,153,.18)' : v >= 45 ? 'rgba(251,191,36,.2)' : 'rgba(248,113,113,.22)';
+        chip.style.color = v >= 70 ? '#6ee7b7' : v >= 45 ? '#fcd34d' : '#fca5a5';
+        chip.classList.remove('hidden');
+      } else {
+        chip.classList.add('hidden');
+      }
+      $('res').classList.remove('hidden');
+      $('res').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function aviso(texto) {
+      const el = $('notaMedir');
+      if (!el) return;
+      el.textContent = texto || '';
+      el.classList.toggle('hidden', !texto);
+    }
+
+    /* ================= Entradas ================= */
+    const leerAlto = () => Number($('alto').value);
+    const leerBusto = () => Number($('busto').value);
+
+    function guardarAlto() {
+      const v = leerAlto();
+      if (v >= 100 && v <= 250) { try { localStorage.setItem(CLAVE_ALTO, String(v)); } catch (_) {} }
+    }
+
+    async function calcularManual() {
+      const height = leerAlto();
+      const bust = leerBusto();
+      if (!(height >= 100 && height <= 250) && !(bust >= 40 && bust < 160)) {
+        aviso('Escribe tu estatura (100–250 cm) o tu contorno de busto para calcular la talla.');
+        return;
+      }
+      if (height >= 100 && height <= 250) guardarAlto();
+      const r = await tallaDe({ height, bust: bust >= 40 ? bust : undefined });
+      if (!r) { aviso('Con esos datos no se puede estimar una talla: revisa los centímetros.'); return; }
+      aviso('');
+      pintar(r, { height, bust: bust >= 40 ? bust : null });
+    }
+
+    /** Relee la última medición guardada por el espejo y recalcula la talla. */
+    async function refrescar() {
+      let m = null;
+      try { m = JSON.parse(localStorage.getItem(CLAVE_MEDIDAS) || 'null'); } catch (_) { m = null; }
+      if (!m || !(m.bust || m.height)) return;
+      if (m.height) $('alto').value = Math.round(m.height);
+      if (m.bust) $('busto').value = Math.round(m.bust);
+      const r = await tallaDe({ height: Number(m.height) || undefined, bust: Number(m.bust) || undefined });
+      if (r) pintar(r, m);
+    }
+
+    function medir() {
+      if (!(leerAlto() >= 100 && leerAlto() <= 250)) {
+        aviso('Escribe tu estatura en cm (100–250) antes de encender la cámara.');
+        $('alto').focus();
+        return;
+      }
+      guardarAlto();
+      aviso('');
+      if (!window.VRAR || !VRAR.medidas) {
+        aviso('El espejo de medidas no está disponible en esta página: recarga e inténtalo de nuevo.');
+        return;
+      }
+      if (VRAR.camara && !VRAR.camara.disponible()) {
+        aviso('Este navegador no puede abrir la cámara. Mientras tanto, usa la talla a mano.');
+        return;
+      }
+      VRAR.medidas.abrir();
+    }
+
+    /* ================= Arranque ================= */
+    $('btnMedir').addEventListener('click', medir);
+    $('btnManual').addEventListener('click', calcularManual);
+    $('alto').addEventListener('change', guardarAlto);
+    $('busto').addEventListener('keydown', (e) => { if (e.key === 'Enter') calcularManual(); });
+    $('alto').addEventListener('keydown', (e) => { if (e.key === 'Enter') calcularManual(); });
+
+    // El espejo avisa al guardar; al volver el foco también se refresca (cierre del panel).
+    window.__alGuardarMedidas = refrescar;
+    addEventListener('focus', () => { refrescar(); });
+
+    let guardado = 0;
+    try { guardado = Number(localStorage.getItem(CLAVE_ALTO)) || 0; } catch (_) {}
+    if (guardado) $('alto').value = guardado;
+
+    const q = new URLSearchParams(location.search);
+    if (q.get('alto')) $('alto').value = String(Number(q.get('alto')) || '');
+    if (q.get('busto')) $('busto').value = String(Number(q.get('busto')) || '');
+
+    refrescar().then(() => { if (q.get('busto') || q.get('alto')) calcularManual(); });
+
+    // Para pruebas automatizadas desde la consola.
+    window.__prueba = {
+      tallaLocal, tallaDe, pintar, calcularManual, refrescar,
+      get ultima() { try { return JSON.parse(localStorage.getItem(CLAVE_MEDIDAS) || 'null'); } catch (_) { return null; } },
+    };
+  })();
+  </script>
+</body>
+</html>

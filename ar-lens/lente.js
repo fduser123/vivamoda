@@ -237,6 +237,163 @@ function metricasCuerpo(enc, lm) {
   };
 }
 
+/**
+ * Pies en píxeles de la imagen (sin espejar) para el probador de calzado.
+ *
+ * El largo del zapato no se mide con el pie: si apuntas la cámara a los pies,
+ * el pie se ve escorzado y el zapato saldría diminuto. Se saca una escala en
+ * px/m de una medida del cuerpo (cadera en 3D, espinilla, hombros) y se le da
+ * al zapato su medida real, 0,29 m. El giro sí sale del talón → puntera.
+ */
+const v3 = {
+  resta: (a, b) => [a.x - b.x, a.y - b.y, a.z - b.z],
+  punto: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2],
+  norma: (v) => Math.hypot(v[0], v[1], v[2]),
+  unitario: (v) => {
+    const n = Math.hypot(v[0], v[1], v[2]) || 1;
+    return [v[0] / n, v[1] / n, v[2] / n];
+  },
+  cruz: (a, b) => [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ],
+};
+
+/**
+ * Base ortonormal del pie para colocar el zapato en 3D.
+ *
+ * Sin esto el zapato sólo gira en el plano de la imagen: con la cámara alta
+ * enseña el perfil cuando debería enseñar la pala, y la textura no cuadra con
+ * el ángulo. Con el larguero talón → puntera y la espinilla (tobillo → rodilla)
+ * como "arriba" del pie se arma la base del zapato: el largo hacia la puntera,
+ * la suela en el plano del suelo y el ancho hacia el lado que toca.
+ *
+ * El mundo de MediaPipe va con x a la derecha, y hacia abajo y z hacia el fondo
+ * (más negativo = más cerca). La capa 3D es x derecha, y arriba, z hacia la
+ * cámara, así que se niegan y y z al pasar la base.
+ */
+function baseDePie(mundo, talon, puntera, tobillo, rodilla) {
+  if (!mundo || !mundo[talon] || !mundo[puntera] || !mundo[tobillo] || !mundo[rodilla]) return null;
+  const adelante = v3.resta(mundo[puntera], mundo[talon]);
+  const arriba = v3.resta(mundo[rodilla], mundo[tobillo]);
+  if (v3.norma(adelante) < 0.03 || v3.norma(arriba) < 0.06) return null;
+
+  const f = v3.unitario(adelante);
+  // La espinilla no es perpendicular al pie: se le quita la parte paralela.
+  const proyeccion = v3.punto(arriba, f);
+  const u = v3.unitario([arriba[0] - f[0] * proyeccion, arriba[1] - f[1] * proyeccion, arriba[2] - f[2] * proyeccion]);
+  if (!Number.isFinite(u[0]) || v3.norma(u) < 0.5) return null;
+  const r = v3.cruz(f, u);
+  if (!Number.isFinite(r[0])) return null;
+
+  // A la capa: y arriba (se niega) y z hacia la cámara (se niega).
+  const capa = (v) => [v[0], -v[1], -v[2]];
+  return { f: capa(f), u: capa(u), r: capa(r) };
+}
+
+function metricasPies(enc, lm, mundo) {
+  const p = (i) => ({ x: enc.x + lm[i].x * enc.w, y: enc.y + lm[i].y * enc.h });
+  const ver = (i) => lm[i]?.visibility ?? 1;
+  const metros = (a, b) => (mundo ? Math.hypot(mundo[b].x - mundo[a].x, mundo[b].y - mundo[a].y, mundo[b].z - mundo[a].z) : 0);
+
+  // Escala en px/m, de la medida más fiable a la menos. El ancho de cadera en
+  // 3D manda cuando el torso entra en cuadro, pero en el probador de calzado lo
+  // normal es encuadrar sólo pies y piernas: la espinilla (rodilla → tobillo,
+  // ≈0,42 m) es el respaldo que de verdad está a la vista, y el pie queda al
+  // final porque escorzado miente hacia abajo.
+  let pxPorMetro = 0;
+  if (mundo && ver(23) > 0.4 && ver(24) > 0.4) {
+    const ancho = metros(23, 24);
+    if (ancho > 0.03) pxPorMetro = dist(p(23), p(24)) / ancho;
+  }
+  const espinilla = (rodilla, tobillo) => (
+    ver(rodilla) > 0.4 && ver(tobillo) > 0.4 ? dist(p(rodilla), p(tobillo)) / 0.42 : 0
+  );
+  if (!pxPorMetro) pxPorMetro = espinilla(25, 27) || espinilla(26, 28);
+  if (!pxPorMetro && mundo && ver(11) > 0.4 && ver(12) > 0.4) {
+    const ancho = metros(11, 12);
+    if (ancho > 0.05) pxPorMetro = dist(p(11), p(12)) / ancho;
+  }
+  // Con sólo los pies en cuadro puede faltar hasta la rodilla: el pie es el
+  // único largo a mano. Escorzado se queda corto, así que este respaldo peca de
+  // zapato pequeño, nunca de gigante.
+  const empeine = (talon, puntera) => (
+    ver(talon) > 0.4 && ver(puntera) > 0.4 ? dist(p(talon), p(puntera)) / 0.22 : 0
+  );
+  if (!pxPorMetro) pxPorMetro = empeine(29, 31) || empeine(30, 32);
+  // Respaldo: un ancho de hombros adulto ronda 0,42 m.
+  if (!pxPorMetro) pxPorMetro = Math.max(dist(p(11), p(12)), 40) / 0.42;
+
+  const pie = (talon, puntera, tobillo, rodilla) => {
+    // El zapato se pinta sobre una pierna real, no sobre puntos adivinados: en
+    // un primer plano de pies el detector coloca los pies con 0,2 de confianza
+    // y cualquier escala es ruido.
+    if (ver(talon) <= 0.4 || ver(puntera) <= 0.4 || ver(tobillo) <= 0.4 || ver(rodilla) <= 0.4) return { ok: false };
+    const a = p(talon);
+    const b = p(puntera);
+    if (dist(a, b) < 6) return { ok: false };
+    const centro = entre(a, b, 0.5);
+    // La capa 3D se compone fuera del espejo: el vector se pasa con las dos
+    // componentes negadas (x espejada, y hacia arriba).
+    let giro = Math.atan2(a.y - b.y, a.x - b.x);
+    // El largo del zapato es una línea, no una flecha: -170° y 10° son lo mismo.
+    if (giro > Math.PI / 2) giro -= Math.PI;
+    if (giro < -Math.PI / 2) giro += Math.PI;
+    // Pies apuntando a la cámara: el pie se ve escorzado, el ángulo proyectado
+    // salta a ±90° y el zapato se dibujaría de pie. Cuando el pie se ve muy
+    // corto se deja casi de frente, con una apertura mínima hacia su lado; si
+    // se ve de verdad (de perfil o en diagonal) manda el ángulo medido, con
+    // tope de ±34°.
+    const escorzo = dist(a, b) / Math.max(0.24 * pxPorMetro, 1);
+    const apertura = (giro >= 0 ? 1 : -1) * 0.12;
+    giro = escorzo < 0.55 ? apertura : clamp(giro, -0.6, 0.6);
+    // Un pie que apunta a la cámara se ve corto: si el zapato se dibuja con su
+    // largo real, sale como una tabla de perfil. Se acorta en el eje de la
+    // suela (el alto no se toca), que es lo que hace la perspectiva. El 0,9
+    // descuenta que talón → puntera ya se ve algo más corto que el zapato.
+    const acorta = clamp(escorzo / 0.9, 0.5, 1);
+    // Con base 3D el escorzo lo resuelve la propia orientación del zapato.
+    const base = baseDePie(mundo, talon, puntera, tobillo, rodilla);
+    return {
+      ok: true,
+      x: centro.x,
+      y: centro.y,
+      giro,
+      acorta: base ? 1 : acorta,
+      base,
+      // Extremos del pie en píxeles: sirven para recortar el zapato cuando el
+      // otro pie o una mano pasan por delante.
+      a,
+      b,
+      // La z de mundo sirve para pintar delante el zapato del pie más cercano.
+      z: mundo?.[talon]?.z,
+      largo: 0.29 * pxPorMetro,
+    };
+  };
+
+  const izq = pie(29, 31, 27, 25);
+  const der = pie(30, 32, 28, 26);
+  return { izq, der, pxPorMetro, ok: izq.ok || der.ok };
+}
+
+/**
+ * ¿El resultado trae una pierna como para probar calzado?
+ *
+ * Se mide con clips reales y el corte es amplio: en un cuerpo bien encuadrado
+ * rodilla, tobillo, talón y puntera pasan de 0,69 de visibilidad; en un primer
+ * plano de pies el modelo «lite» inventa el cuerpo entero (hombros con 0,99)
+ * y deja los pies en 0,16–0,23, con caderas de 4–16 cm. Sin una rodilla y un
+ * tobillo de verdad no se pinta nada, porque el zapato saldría con una escala
+ * de cientos de píxeles por metro.
+ */
+function piernasEnCuadro(lm) {
+  const ver = (i) => lm[i]?.visibility ?? 0;
+  const lado = (rodilla, tobillo, talon, puntera) => ver(rodilla) > 0.4 && ver(tobillo) > 0.4
+    && ver(talon) > 0.4 && ver(puntera) > 0.4;
+  return lado(25, 27, 29, 31) || lado(26, 28, 30, 32);
+}
+
 /** Recorta la foto de prueba al cuerpo para que la prenda no salga diminuta. */
 function recorteCuerpo(img, puntos) {
   let minX = 1, minY = 1, maxX = 0, maxY = 0;
@@ -871,6 +1028,113 @@ function prendaPolo(ctx, P, t, escala) {
   return prendaCamiseta(ctx, P, t, escala);
 }
 
+/**
+ * Prendas 3D del repositorio que está en `pruebas-repos/softwear`, pasadas por
+ * `tools/preparar-prendas.mjs`: Draco decodificado, decimadas a 30-50 k
+ * triángulos, cuantizadas y con texturas WebP de 1024 px.
+ *
+ * Van al final de la tira para no mover los atajos de teclado (1-8) ni los ids
+ * de los enlaces `?prenda=` que ya existían. `holgura` es cuánto cae la prenda
+ * por debajo de la cadera respecto a una camiseta: una gabardina, 1,3.
+ */
+const ICONO_CAMISETA_3D = icono('<path d="M8.6 3.8L4.2 6.1l1.5 4 2.2-.7V20h8.2V9.4l2.2.7 1.5-4-4.4-2.3a3.4 3.4 0 0 1-6.8 0z"/>');
+const ICONO_CHAQUETA_3D = icono('<path d="M8.6 3.8L4.2 6.1l1.5 4 2.2-.7V20h8.2V9.4l2.2.7 1.5-4-4.4-2.3"/><path d="M8.6 3.8L12 6.8l3.4-3"/><path d="M12 6.8V20"/>');
+const ICONO_VESTIDO_3D = icono('<path d="M8.8 4L5 6.2l1.4 3.4 1.9-.5V12l-2.6 8h12.6l-2.6-8V9.1l1.9.5L19 6.2 15.2 4z"/><path d="M9 12h6"/>');
+const ICONO_ZAPATILLA = icono('<path d="M3 17c0-1.1.8-1.9 1.9-2.1l4-.7 3.4-3.4 3.1.9 1.6 3.1 3.5.8c1 .2 1.6.9 1.6 1.9V18H3z"/><path d="M13 10.8l1.2 2.1"/>');
+const ICONO_TACON = icono('<path d="M4 16.4c0-.9.6-1.6 1.5-1.8l8.6-1.9V6.4h3.4l.6 5.8-3 4.2H4z"/><path d="M14.2 16.4h3.2l1.8 2.6h-4"/>');
+const ICONO_BOTA = icono('<path d="M8 3.6h4.2v8.9l6.2 2.1c1.3.4 1.9 1.2 1.9 2.4V20H8z"/><path d="M8 15.6h12.3"/>');
+const ICONO_SANDALIA = icono('<path d="M4 17.8h16"/><path d="M7 17.8c0-3.9 2-5.9 5-5.9s5 2 5 5.9"/><path d="M9.2 8.4l2.8 1.9 2.8-1.9"/>');
+
+/* Esqueleto de una prenda de tronco superior: sólo torso y mangas. Los nombres
+   son los del rig de `prenda3d.js`; el probador le pasa la lista y el rig monta
+   únicamente esos huesos (`opciones.huesos`). */
+const HUESOS_TRONCO = ['pelvis', 'pecho', 'brazoL', 'brazoR'];
+const HUESOS_MANGA_LARGA = [...HUESOS_TRONCO, 'antebrazoL', 'antebrazoR'];
+
+const PRENDAS_SOFTWEAR = [
+  // id · nombre · holgura · tipo · manga
+  ['basictee', 'Camiseta básica (H)', 1, 'top', 'corta'],
+  ['birkbecktee', 'Camiseta Birkbeck', 1, 'top', 'corta'],
+  ['polotee', 'Polo (H)', 1, 'top', 'corta'],
+  ['soccertee', 'Camiseta de fútbol', 1.05, 'top', 'corta'],
+  ['smartshirttop', 'Camisa sport', 1.04, 'top', 'larga'],
+  ['nycardigantop', 'Cárdigan NY', 1.1, 'top', 'larga'],
+  ['woolvesttop', 'Chaleco de lana', 0.98, 'top', 'corta'],
+  ['baseballjacket', 'Cazadora universitaria', 1.12, 'chaqueta', 'larga'],
+  ['leatherjacket', 'Chaqueta de cuero', 1.06, 'chaqueta', 'larga'],
+  ['puffajacket', 'Plumífero', 1.18, 'chaqueta', 'larga'],
+  ['suitjacket', 'Americana', 1.12, 'chaqueta', 'larga'],
+  ['oxfordBlouse', 'Blusa Oxford', 1.02, 'top', 'larga'],
+  ['sunflowertee', 'Camiseta girasol', 1, 'top', 'corta'],
+  ['skylinecroptee', 'Top corto Skyline', 0.82, 'top', 'corta'],
+  ['cableknitjumper', 'Jersey de trenza', 1.02, 'top', 'larga'],
+  ['mintjacket', 'Chaqueta menta', 1.06, 'chaqueta', 'larga'],
+  ['pufferski', 'Anorak de esquí', 1.22, 'chaqueta', 'larga'],
+  ['regenttrenchcoat', 'Gabardina Regent', 1.28, 'chaqueta', 'larga'],
+  ['suedebikerjacket', 'Chaqueta de ante', 1.04, 'chaqueta', 'larga'],
+  ['ysljacket', 'Chaqueta YSL', 1.08, 'chaqueta', 'larga'],
+  ['atldress', 'Vestido ATL', 1.32, 'vestido', 'larga'],
+  ['azure', 'Vestido Azure', 1.3, 'vestido', 'larga'],
+  ['mondriandress', 'Vestido Mondrian', 1.28, 'vestido', 'larga'],
+  ['sportsoutfit', 'Conjunto deportivo', 1.2, 'vestido', 'corta'],
+].map(([id, nombre, holgura, tipo, manga]) => ({
+  id,
+  nombre,
+      nota: `Prenda 3D del repositorio Softwear, adaptada al rig de tronco (${tipo}, manga ${manga}): sólo pelvis y pecho para el tronco, y brazo${manga === 'larga' ? ' y antebrazo' : ''} para las mangas. El repositorio no declara licencia: úsala sólo en pruebas hasta confirmar derechos.`,
+  dibujar: tipo === 'chaqueta' ? prendaBlazer : tipo === 'vestido' ? prendaVestido : prendaCamiseta,
+  tres: {
+    url: `./modelos/prendas/${id}.glb`,
+    holgura,
+    huesos: manga === 'larga' ? HUESOS_MANGA_LARGA : HUESOS_TRONCO,
+  },
+  icono: tipo === 'chaqueta' ? ICONO_CHAQUETA_3D : tipo === 'vestido' ? ICONO_VESTIDO_3D : ICONO_CAMISETA_3D,
+}));
+
+/* Calzado: los 22 .glb de zapatos del proyecto, copiados a `modelos/calzado`
+   para servirlos junto a la lente.
+
+   - Los 17 `VM-CAL-*` / `VM-DAM-SH*` salen del generador paramétrico del
+     catálogo: son mallas de bloque de 200-600 triángulos, no esculturas; el
+     nombre es el del producto, la forma es la plantilla del generador.
+   - Los otros cinco son de verdad: la sneaker de Khronos (estática y con su
+     animación), `zapatos.glb` (Poly), `zapatos-par` y las zapatillas beige de
+     Sketchfab.
+
+   `giro` corrige la puntera al cargar (los generados vienen con el tacón
+   hacia +Z, así que se les da media vuelta), `mitad` borra el zapato que sobra
+   en los tres modelos que traen el par (`x` o `z`: el eje por el que están
+   separados) y `largo` es un factor sobre la medida real de 0,29 m. */
+const ZAPATOS = [
+  ['cal-sneaker-realista', 'Sneaker realista (Khronos)', 'sneaker-realista.glb', 'zapatilla', {}],
+  ['cal-beige', 'Zapatillas beige (Sketchfab)', 'zapatillas-beige.glb', 'zapatilla', { mitad: 'x' }],
+  ['cal-zapatos-par', 'Par de zapatos (Poly)', 'zapatos-par.glb', 'zapato', { mitad: 'x' }],
+  ['cal-zapatos', 'Zapatos clásicos (Poly)', 'zapatos.glb', 'zapato', { mitad: 'z' }],
+  ['cal-sneaker-animada', 'Sneaker animada', 'sneaker-animada.glb', 'zapatilla', {}],
+  ['cal-8811', 'Stiletto negro 95 mm', 'VM-CAL-8811.glb', 'tacon', { giro: Math.PI }],
+  ['cal-9910', 'Sneakers plataforma', 'VM-CAL-9910.glb', 'zapatilla', { giro: Math.PI }],
+  ['cal-ext185', 'Zapatillas negras y marrones', 'VM-CAL-EXT185.glb', 'zapatilla', { giro: Math.PI }],
+  ['cal-ext186', 'Tacones Calvin Klein', 'VM-CAL-EXT186.glb', 'tacon', { giro: Math.PI }],
+  ['cal-ext187', 'Zapatos dorados', 'VM-CAL-EXT187.glb', 'tacon', { giro: Math.PI }],
+  ['cal-ext188', 'Zapatos Pampi', 'VM-CAL-EXT188.glb', 'tacon', { giro: Math.PI }],
+  ['cal-ext189', 'Zapatos rojos', 'VM-CAL-EXT189.glb', 'tacon', { giro: Math.PI }],
+  ['cal-ext88', 'Nike Air Jordan 1', 'VM-CAL-EXT88.glb', 'zapatilla', { giro: Math.PI }],
+  ['cal-ext89', 'Nike tacos de béisbol', 'VM-CAL-EXT89.glb', 'zapatilla', { giro: Math.PI }],
+  ['cal-ext90', 'Puma Future Rider', 'VM-CAL-EXT90.glb', 'zapatilla', { giro: Math.PI }],
+  ['cal-ext91', 'Deportivas Off White', 'VM-CAL-EXT91.glb', 'zapatilla', { giro: Math.PI }],
+  ['cal-ext92', 'Deportivas Off White 2', 'VM-CAL-EXT92.glb', 'zapatilla', { giro: Math.PI }],
+  ['cal-nike-flex', 'Nike Flex Experience', 'VM-DAM-SH33593076.glb', 'zapatilla', { giro: Math.PI }],
+  ['cal-asics', 'Asics Gel Kayano 30', 'VM-DAM-SH39598728.glb', 'zapatilla', { giro: Math.PI }],
+  ['cal-sandalias', 'Sandalias de plataforma', 'VM-DAM-SH40278970.glb', 'sandalia', { giro: Math.PI }],
+  ['cal-jordan13', 'Jordan 13 Retro Low', 'VM-DAM-SH40427648.glb', 'zapatilla', { giro: Math.PI }],
+  ['cal-botines', 'Botines kitten', 'VM-DAM-SH41375404.glb', 'bota', { giro: Math.PI }],
+].map(([id, nombre, archivo, tipo, extra]) => ({
+  id,
+  nombre,
+  nota: `Calzado 3D en pruebas: se ancla en talón, puntera y tobillo del cuerpo detectado y se escala con tu medida (0,29 m de zapato). El archivo es modelos/calzado/${archivo}.`,
+  tres: { url: `./modelos/calzado/${archivo}`, ...extra },
+  icono: tipo === 'tacon' ? ICONO_TACON : tipo === 'bota' ? ICONO_BOTA : tipo === 'sandalia' ? ICONO_SANDALIA : ICONO_ZAPATILLA,
+}));
+
 const PRENDAS = [
   {
     id: 'ninguna',
@@ -879,76 +1143,7 @@ const PRENDAS = [
     dibujar: null,
     icono: icono('<circle cx="12" cy="12" r="8.5"/><path d="M7 7l10 10"/>'),
   },
-  {
-    id: 'camiseta',
-    nombre: 'Camiseta',
-    nota: 'Algodón crudo, cuello de canalé coral y emblema al pecho.',
-    dibujar: prendaCamiseta,
-    icono: icono('<path d="M8.6 3.8L4.2 6.1l1.5 4 2.2-.7V20h8.2V9.4l2.2.7 1.5-4-4.4-2.3a3.4 3.4 0 0 1-6.8 0z"/>'),
-  },
-  {
-    id: 'camiseta-femenina',
-    nombre: 'Camiseta 3D',
-    nota: 'T-shirt femenina con textura 4K y rig de 13 huesos. Modelo de DaaGHrii, CC BY 4.0.',
-    dibujar: prendaCamiseta,
-    icono: icono('<path d="M8.6 3.8L4.2 6.1l1.5 4 2.2-.7V20h8.2V9.4l2.2.7 1.5-4-4.4-2.3a3.4 3.4 0 0 1-6.8 0z"/>'),
-  },
-  {
-    id: 'camiseta-basica',
-    nombre: 'Camiseta 3D básica',
-    nota: 'Camiseta ligera sin textura, con cuello de canoa. Modelo de brasileiro, CC BY 4.0.',
-    dibujar: prendaCamiseta,
-    icono: icono('<path d="M8.6 3.8L4.2 6.1l1.5 4 2.2-.7V20h8.2V9.4l2.2.7 1.5-4-4.4-2.3a3.4 3.4 0 0 1-6.8 0z"/><path d="M9 3.8h6"/>'),
-  },
-  {
-    id: 'top-hombros',
-    nombre: 'Top 3D',
-    nota: 'Top de hombros descubiertos con cinco texturas. Modelo de HiepVu, CC BY 4.0.',
-    dibujar: prendaCamiseta,
-    icono: icono('<path d="M8.6 3.8L4.2 6.1l1.5 4 2.2-.7V20h8.2V9.4l2.2.7 1.5-4-4.4-2.3a3.4 3.4 0 0 1-6.8 0z"/><path d="M8.6 3.8c.8 2.6 6 2.6 6.8 0"/>'),
-  },
-  {
-    id: 'chaqueta-3d',
-    nombre: 'Chaqueta 3D',
-    nota: 'Chaqueta con textura y rig de 13 huesos. Modelo de Muroy, CC BY 4.0.',
-    dibujar: prendaVaqueros,
-    icono: icono('<path d="M8.6 3.8L4.2 6.1l1.5 4 2.2-.7V20h8.2V9.4l2.2.7 1.5-4-4.4-2.3"/><path d="M8.6 3.8L12 6.8l3.4-3"/><path d="M12 6.8V20"/>'),
-  },
-  {
-    id: 'vestido-3d',
-    nombre: 'Vestido 3D',
-    nota: 'Vestido ligero con textura. Modelo de ZahraAmini, CC BY 4.0.',
-    dibujar: prendaVestido,
-    icono: icono('<path d="M8.8 4L5 6.2l1.4 3.4 1.9-.5V12l-2.6 8h12.6l-2.6-8V9.1l1.9.5L19 6.2 15.2 4z"/><path d="M9 12h6"/>'),
-  },
-  {
-    id: 'conjunto-3d',
-    nombre: 'Conjunto 3D',
-    nota: 'Conjunto de falda y camiseta con cuatro materiales, hecho en CLO3D. Modelo de Virtual Pandora, CC BY 4.0.',
-    dibujar: prendaVestido,
-    icono: icono('<path d="M8.8 4L5 6.2l1.4 3.4 1.9-.5V12l-2.6 8h12.6l-2.6-8V9.1l1.9.5L19 6.2 15.2 4z"/><path d="M9 12h6"/><path d="M7 15h10"/>'),
-  },
-  {
-    id: 'moldeable',
-    nombre: 'Moldeable 2D',
-    nota: 'Modelo 2D frontal sin talla fija: mide tu silueta real y se ciñe a la cintura, se abre en la cadera y se inclina contigo.',
-    dibujar: prendaMoldeable,
-    icono: icono('<path d="M8.6 3.8L4.2 6.1l1.5 4 2.2-.7V20h8.2V9.4l2.2.7 1.5-4-4.4-2.3a3.4 3.4 0 0 1-6.8 0z"/><path d="M2.4 10.2c1.7 2.1 1.7 4.6 0 6.6M21.6 10.2c-1.7 2.1-1.7 4.6 0 6.6"/>'),
-  },
-  {
-    id: 'polo',
-    nombre: 'Polo',
-    nota: 'Polo piqué de manga corta con cuello camisero, tapeta de tres botones y bolsillo al pecho. Mide tu silueta real, igual que la moldeable.',
-    dibujar: prendaPolo,
-    icono: icono('<path d="M8.6 3.8L4.2 6.1l1.5 4 2.2-.7V20h8.2V9.4l2.2.7 1.5-4-4.4-2.3a3.4 3.4 0 0 1-6.8 0z"/><path d="M12 4.2v5.4"/><circle cx="12" cy="11.6" r="1.1"/>'),
-  },
-  {
-    id: 'vestido',
-    nombre: 'Vestido',
-    nota: 'Terracota ceñido al cuerpo, con falda de vuelo hasta la rodilla.',
-    dibujar: prendaVestido,
-    icono: icono('<path d="M8.8 4L5 6.2l1.4 3.4 1.9-.5V12l-2.6 8h12.6l-2.6-8V9.1l1.9.5L19 6.2 15.2 4z"/><path d="M9 12h6"/>'),
-  },
+  ...PRENDAS_SOFTWEAR,
 ];
 
 const CATEGORIAS = {
@@ -964,11 +1159,20 @@ const CATEGORIAS = {
   ropa: {
     antetitulo: 'Prenda activa',
     ajuste: 'Ajuste a la prenda',
-    nota: 'El modelo de cuerpo (~5,5 MB) y su WASM se descargan del CDN la primera vez. Las prendas 3D son de Sketchfab y llevan crédito CC BY 4.0 en sus fichas. Esta pestaña no envía la imagen a ningún sitio.',
+    nota: 'El modelo de cuerpo (~5,5 MB) y su WASM se descargan del CDN la primera vez. Hay prendas 3D de Sketchfab (CC BY 4.0) y del repositorio Softwear (sin licencia declarada: sólo pruebas). Cada GLB se descarga al elegir su chip. Esta pestaña no envía la imagen a ningún sitio.',
     demo: './cuerpo.jpg',
     demoBoton: 'Probar con una foto',
     aviso: 'Enciende la cámara para probarte la prenda.',
     items: PRENDAS,
+  },
+  calzado: {
+    antetitulo: 'Zapato activo',
+    ajuste: 'Ajuste al zapato',
+    nota: 'El modelo de cuerpo (~5,5 MB) y su WASM se descargan del CDN la primera vez. Se colocan dos zapatos con talón, puntera y tobillo: alcance hasta 22 modelos del catálogo, uno por chip. Cada GLB se descarga al elegir su chip y nada de esta pestaña sale del navegador.',
+    demo: './cuerpo.jpg',
+    demoBoton: 'Probar con una foto',
+    aviso: 'Enciende la cámara y enseña los pies para probarte el zapato.',
+    items: ZAPATOS,
   },
 };
 
@@ -1003,14 +1207,27 @@ const antetitulo = $('#antetitulo');
 const etiquetaAjuste = $('#etiquetaAjuste');
 const pistasCara = $('#pistasCara');
 const pistasRopa = $('#pistasRopa');
+const pistasCalzado = $('#pistasCalzado');
 const notaModelo = $('#notaModelo');
 const modoCara = $('#modoCara');
 const modoRopa = $('#modoRopa');
+const modoCalzado = $('#modoCalzado');
+
+// Enlace directo al probador de ropa: `?modo=ropa` abre la página ya en ropa y
+// `?prenda=<id>` elige la prenda (si el id no existe se usa la de siempre).
+const parametros = new URLSearchParams(location.search);
+const modoPedido = parametros.get('modo');
+const categoriaInicial = modoPedido === 'ropa' ? 'ropa' : modoPedido === 'calzado' ? 'calzado' : 'cara';
+const prendaPedida = parametros.get('prenda');
+const prendaInicial = PRENDAS.some((p) => p.id === prendaPedida) ? prendaPedida : 'basictee';
+const zapatoPedido = parametros.get('zapato');
+const zapatoInicial = ZAPATOS.some((z) => z.id === zapatoPedido) ? zapatoPedido : ZAPATOS[0].id;
 
 const estado = {
   modo: 'apagado',
-  categoria: 'cara',
-  filtro: 'visor',    seleccion: { cara: 'visor', ropa: 'camiseta-femenina' },
+  categoria: categoriaInicial,
+  filtro: categoriaInicial === 'ropa' ? prendaInicial : categoriaInicial === 'calzado' ? zapatoInicial : 'visor',
+  seleccion: { cara: 'visor', ropa: prendaInicial, calzado: zapatoInicial },
   escala: 1,
   stream: null,
   retrato: null,
@@ -1023,6 +1240,8 @@ const estado = {
   tres: null,
   rostro: false,
   cuerpo: false,
+  piesOk: false,
+  oclusionCalzado: false,
   ultimoVisto: 0,
   ultimoCuerpo: 0,
   ultimoTiempoVideo: -1,
@@ -1069,6 +1288,12 @@ function elegirFiltro(id) {
   estado.seleccion[estado.categoria] = id;
   nombreLente.textContent = item.nombre;
   notaLente.textContent = item.nota;
+  // Un chip con modelo 3D arranca la carga en cuanto se elige; el dibujo 2D
+  // queda de respaldo mientras llega el GLB (pintarPrenda3d lo avisa).
+  if (item.tres) {
+    if (estado.categoria === 'calzado') window.VRAR?.calzado?.cargar(item.tres.url, item.tres);
+    else cargarPrenda3d(item.tres);
+  }
   for (const chip of tira.querySelectorAll('.chip')) {
     chip.setAttribute('aria-checked', chip.dataset.id === id ? 'true' : 'false');
   }
@@ -1084,9 +1309,11 @@ function aplicarCategoria() {
   etiquetaAjuste.textContent = cfg.ajuste;
   notaModelo.textContent = cfg.nota;
   pistasCara.hidden = estado.categoria !== 'cara';
-  pistasRopa.hidden = estado.categoria === 'cara';
+  pistasRopa.hidden = estado.categoria !== 'ropa';
+  pistasCalzado.hidden = estado.categoria !== 'calzado';
   modoCara.setAttribute('aria-selected', estado.categoria === 'cara' ? 'true' : 'false');
   modoRopa.setAttribute('aria-selected', estado.categoria === 'ropa' ? 'true' : 'false');
+  modoCalzado.setAttribute('aria-selected', estado.categoria === 'calzado' ? 'true' : 'false');
   btnRetrato.textContent = estado.modo === 'retrato' ? 'Quitar la foto' : cfg.demoBoton;
 
   const activo = cfg.items.find((i) => i.id === estado.filtro);
@@ -1113,7 +1340,7 @@ async function cambiarCategoria(cat) {
     try {
       await cargarDetector();
       await detectorActivo().setOptions({ runningMode: 'VIDEO' });
-      decir(cat === 'ropa' ? 'Buscando tu cuerpo…' : 'Buscando tu rostro…');
+      decir(cat === 'ropa' ? 'Buscando tu cuerpo…' : cat === 'calzado' ? 'Buscando tus pies…' : 'Buscando tu rostro…');
     } catch (err) {
       console.error('[lente] cambio de modo', err);
     }
@@ -1162,18 +1389,19 @@ function cargarDetector() {
   if (estado.promesas[cat]) return estado.promesas[cat];
 
   estado.promesas[cat] = (async () => {
-    decir(cat === 'ropa' ? 'Cargando el modelo de cuerpo…' : 'Cargando el modelo de rostro…');
+    decir(cat === 'cara' ? 'Cargando el modelo de rostro…' : 'Cargando el modelo de cuerpo…');
     const { FilesetResolver, FaceLandmarker, PoseLandmarker } = await import(MP_BUNDLE);
     const vision = await FilesetResolver.forVisionTasks(MP_WASM);
 
-    if (cat === 'ropa') {
+    if (cat === 'ropa' || cat === 'calzado') {
       estado.detectores[cat] = await PoseLandmarker.createFromOptions(vision, {
         baseOptions: { modelAssetPath: MP_MODELO_POSE, delegate: 'GPU' },
         runningMode: 'VIDEO',
         numPoses: 1,
         // Máscara de la persona: la prenda moldeable mide con ella la silueta
-        // real fila a fila. Sólo se lee cuando ese chip está activo.
-        outputSegmentationMasks: true,
+        // real fila a fila. Sólo se lee cuando ese chip está activo; el calzado
+        // no la necesita y se ahorra la transferencia GPU→CPU.
+        outputSegmentationMasks: cat === 'ropa',
         minPoseDetectionConfidence: 0.5,
         minPosePresenceConfidence: 0.5,
         minTrackingConfidence: 0.45,
@@ -1291,6 +1519,7 @@ async function encenderCamara() {
 
 function apagarCamara() {
   detenerStream();
+  detenerVideoArchivo();
   estado.modo = 'apagado';
   estado.rostro = false;
   estado.cuerpo = false;
@@ -1344,10 +1573,11 @@ async function cargarDemo(silencioso = false) {
     await detector.setOptions({ runningMode: 'IMAGE' });
     const resultado = detector.detect(img);
     const esRopa = estado.categoria === 'ropa';
+    const esPose = esRopa || estado.categoria === 'calzado';
 
     let fuenteFoto = img;
 
-    if (esRopa) {
+    if (esPose) {
       const inicial = resultado.landmarks?.[0];
       if (!inicial) throw new Error('La foto de prueba no tiene un cuerpo detectable');
 
@@ -1356,7 +1586,8 @@ async function cargarDemo(silencioso = false) {
       let puntos = inicial;
       let mundo = resultado.worldLandmarks?.[0] || null;
       let mascara = resultado.segmentationMasks?.[0] || null;
-      const recorte = recorteCuerpo(img, inicial);
+      // El recorte al cuerpo cortaría los pies en el calzado: sólo se usa en ropa.
+      const recorte = esRopa ? recorteCuerpo(img, inicial) : null;
       if (recorte) {
         const otra = detector.detect(recorte);
         if (otra.landmarks?.[0]) {
@@ -1391,7 +1622,7 @@ async function cargarDemo(silencioso = false) {
 
     ocultarAviso();
     habilitarCaptura(true);
-    decir(esRopa ? 'Foto de prueba · sin cámara' : 'Retrato de prueba · sin cámara', 'vivo');
+    decir(esPose ? 'Foto de prueba · sin cámara' : 'Retrato de prueba · sin cámara', 'vivo');
     btnRetrato.textContent = 'Quitar la foto';
   } catch (err) {
     console.error('[lente] foto de prueba', err);
@@ -1409,6 +1640,65 @@ async function usarRetrato() {
     return;
   }
   await cargarDemo();
+}
+
+/**
+ * Reproduce un archivo de vídeo como si fuese la cámara. Sirve para repetir
+ * una prueba concreta (un clip grabado en el móvil) fotograma a fotograma y
+ * medir cómo se deforma la prenda sin depender de una persona delante.
+ * Devuelve cuando el primer fotograma ya se está detectando.
+ */
+async function usarVideo(url, opciones) {
+  const opt = Object.assign({ bucle: true }, opciones || {});
+  if (!url) throw new Error('falta la ruta del vídeo');
+
+  detenerStream();
+  btnCamara.textContent = 'Encender cámara';
+  if (!opt.silencioso) decir('Abriendo el vídeo…');
+
+  video.pause();
+  video.srcObject = null;
+  video.loop = opt.bucle !== false;
+  video.muted = true;
+  video.src = url;
+  await new Promise((listo, falla) => {
+    if (video.readyState >= 1 && video.videoWidth) { listo(); return; }
+    video.onloadeddata = () => listo();
+    video.onerror = () => falla(new Error(`No se pudo abrir el vídeo: ${url}`));
+  });
+  await video.play();
+
+  estado.modo = 'video';
+  estado.ultimoTiempoVideo = -1;
+  estado.retratoDetectado = false;
+  estado.cuerpo = false;
+  estado.rostro = false;
+  suave = null;
+  suaveCuerpo = null;
+  ocultarAviso();
+  habilitarCaptura(true);
+
+  await cargarDetector();
+  await detectorActivo().setOptions({ runningMode: 'VIDEO' });
+  window.Prenda2D?.reiniciar();
+  btnRetrato.textContent = CATEGORIAS[estado.categoria].demoBoton;
+  decir('Vídeo de prueba · sin cámara', 'vivo');
+  return video;
+}
+
+/** Suelta el archivo de vídeo y vuelve al estado apagado. */
+function detenerVideoArchivo() {
+  if (estado.modo !== 'video') return;
+  video.pause();
+  video.removeAttribute('src');
+  video.loop = false;
+  video.load();
+  estado.modo = 'apagado';
+  estado.ultimoTiempoVideo = -1;
+  estado.cuerpo = false;
+  suaveCuerpo = null;
+  avisoInicial();
+  decir('Cámara apagada');
 }
 
 function mapaGestos(resultado) {
@@ -1450,7 +1740,7 @@ function detectar(ahora) {
   if (!detector || estado.detectando) return;
 
   let fuente = null;
-  if (estado.modo === 'camara') {
+  if (estado.modo === 'camara' || estado.modo === 'video') {
     if (video.readyState < 2 || video.videoWidth === 0) return;
     if (video.currentTime === estado.ultimoTiempoVideo) return;
     estado.ultimoTiempoVideo = video.currentTime;
@@ -1468,16 +1758,20 @@ function detectar(ahora) {
     const dt = Math.min(ahora - ultimoInstante, 120);
     ultimoInstante = ahora;
 
-    if (estado.categoria === 'ropa') {
+    if (estado.categoria === 'ropa' || estado.categoria === 'calzado') {
       const puntos = resultado.landmarks?.[0];
-      const hay = Boolean(puntos) && (puntos[11]?.visibility ?? 1) > 0.5 && (puntos[12]?.visibility ?? 1) > 0.5;
+      // Ropa necesita los hombros. Calzado vale también con una pierna: es el
+      // encuadre normal de este modo y antes dejaba la pantalla vacía. Los pies
+      // solos no cuentan (ver `piernasEnCuadro`).
+      const hombros = Boolean(puntos) && (puntos[11]?.visibility ?? 1) > 0.5 && (puntos[12]?.visibility ?? 1) > 0.5;
+      const hay = Boolean(puntos) && (estado.categoria === 'calzado' ? hombros || piernasEnCuadro(puntos) : hombros);
       if (hay) {
         suaveCuerpo = suavizar(suaveCuerpo, puntos, dt, 0.2, 64);
         estado.mundoCuerpo = resultado.worldLandmarks?.[0] || estado.mundoCuerpo;
         // La prenda moldeable se mide con la máscara de la persona, que llega
         // en el mismo resultado. Leerla cuesta una transferencia GPU→CPU, así
         // que sólo se pide cuando ese chip está activo.
-        if ((estado.filtro === 'moldeable' || estado.filtro === 'polo') && resultado.segmentationMasks?.[0]) {
+        if (estado.categoria === 'ropa' && (estado.filtro === 'moldeable' || estado.filtro === 'polo') && resultado.segmentationMasks?.[0]) {
           window.Prenda2D?.medir(resultado.segmentationMasks[0], suaveCuerpo, ahora);
         }
         estado.cuerpo = true;
@@ -1660,6 +1954,9 @@ function separarMangas(pieza) {
     seg[i] = [h.userData.p0, h.userData.p1];
     (esBrazo(h.name) ? cadenaBrazo : cadenaTorso).push(i);
   });
+  // Sin huesos de manga no hay nada que separar (una prenda sin mangas, o el
+  // torso de un vestido con el esqueleto recortado).
+  if (!cadenaBrazo.length) return 0;
 
   // Distancia al cuadrado punto-segmento, sin allocaciones.
   const d2 = (x, y, z, a, b) => {
@@ -1760,6 +2057,9 @@ function restaurarMangas(pieza) {
 
 /** Mide la silueta de la prenda: media anchura de torso y altura de hombros. */
 function medirPrendaPerfil(pieza) {
+  // `prenda3d.js` ya deduce la línea de hombros de la manga real (los GLB
+  // vienen en T-pose); esta heurística por bandas era el respaldo.
+  if (pieza.hombro != null) return;
   const posiciones = pieza.geometria.attributes.position;
   const bandas = new Array(10).fill(0);
   for (let i = 0; i < posiciones.count; i++) {
@@ -1808,7 +2108,7 @@ async function cargarPrenda3d(conf) {
     if (!window.VRAR?.prenda) await cargarScript('./prenda3d.js');
     if (!estado.tres) crearEscena3d();
 
-    const pieza = await window.VRAR.prenda.cargar(url, { rotacion: cfg.rotacion });
+    const pieza = await window.VRAR.prenda.cargar(url, { rotacion: cfg.rotacion, huesos: cfg.huesos });
     const materiales = Array.isArray(pieza.malla.material) ? pieza.malla.material : [pieza.malla.material];
     for (const material of materiales) {
       if (!material) continue;
@@ -1870,7 +2170,12 @@ function pintarPrenda3d(enc, prenda) {
   const W = lienzo.clientWidth;
   pieza.malla.position.set(W - hombroX, -(hombroY + (pieza.hombro || 0.8) * s), 0);
   pieza.malla.scale.setScalar(s);
-  pieza.malla.rotation.y = pieza.ultimo ? -pieza.ultimo.yaw : 0;
+  // La malla se gira 180° sobre Y respecto a la orientación en que venía, y el
+  // seguimiento del giro de la persona va con el signo contrario al de antes:
+  // al invertir el frente de la prenda, su x local también cambia de sentido, así
+  // que el yaw del cuerpo hay que aplicarlo en positivo para que siga girando
+  // con la persona en vez de contra ella.
+  pieza.malla.rotation.y = Math.PI + (pieza.ultimo ? pieza.ultimo.yaw : 0);
 
   if (tres.ancho !== W) ajustarCamara3d();
   tres.renderer.render(tres.scene, tres.camera);
@@ -1914,17 +2219,37 @@ function profundidadTramo(a, b, enc, muestras = 7) {
 }
 
 /**
+ * Comprueba un tramo con la máscara de parsing. Devuelve true si no hay
+ * máscara vigente: en ese caso la decisión sigue siendo solo de profundidad,
+ * igual que antes de integrar SCHP.
+ */
+function tramoConParsing(a, b, enc, tipo, muestras = 5) {
+  const PR = window.Parsing;
+  if (!PR || !PR.vigente()) return true;
+  const probar = tipo === 'brazo' ? PR.esBrazo : PR.esTorso;
+  if (typeof probar !== 'function') return true;
+  let aciertos = 0;
+  for (let i = 0; i < muestras; i++) {
+    const t = muestras === 1 ? 0 : i / (muestras - 1);
+    if (probar(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t, enc)) aciertos += 1;
+  }
+  return aciertos >= Math.max(1, Math.ceil(muestras / 3));
+}
+
+/**
  * Borra la manga donde el brazo pasa por delante del torso.
  *
  * La decisión no es geométrica: se compara la profundidad medida del brazo con
  * la del centro del cuerpo. En el mapa de DA V2 el valor alto es lo cercano,
  * así que el brazo tapa la prenda cuando su mediana supera la del torso.
- * El borrado usa `destination-out` sobre la capa de la prenda, nunca sobre el
- * canvas principal, para no agujerear el vídeo.
+ * SCHP decide *dónde* se recorta (solo píxeles etiquetados como brazo sobre
+ * torso); la profundidad decide *cuándo*. El borrado usa `destination-out`
+ * sobre la capa de la prenda, nunca sobre el canvas principal.
  */
 function ocluirBrazos(c, P, enc) {
   const D = window.Profundo;
   if (!D || !D.vigente()) return false;
+  if (!tramoConParsing(P.cuello, P.caderaMed, enc, 'torso')) return false;
 
   const torso = profundidadTramo(P.cuello, P.caderaMed, enc);
   if (torso === null) return false;
@@ -1942,6 +2267,9 @@ function ocluirBrazos(c, P, enc) {
 
   let ocluido = false;
   for (const tramos of lados) {
+    // Sin máscara de parsing se mantiene el comportamiento anterior; con
+    // máscara, un tramo que no es brazo no puede recortar la manga.
+    if (!tramos.every(([a, b]) => tramoConParsing(a, b, enc, 'brazo'))) continue;
     const valores = tramos
       .map(([a, b]) => profundidadTramo(a, b, enc))
       .filter((v) => v !== null);
@@ -1968,6 +2296,104 @@ function ocluirBrazos(c, P, enc) {
   return ocluido;
 }
 
+/** Capa donde se copia el zapato para recortarlo por oclusión. */
+let capaCalzado = null;
+
+function capaDeCalzado(dpr, W, H) {
+  if (!capaCalzado) capaCalzado = document.createElement('canvas');
+  capaCalzado.width = Math.round(W * dpr);
+  capaCalzado.height = Math.round(H * dpr);
+  const c = capaCalzado.getContext('2d');
+  c.setTransform(1, 0, 0, 1, 0, 0);
+  c.clearRect(0, 0, capaCalzado.width, capaCalzado.height);
+  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return c;
+}
+
+/**
+ * Borra del zapato lo que de verdad está delante: el otro pie cuando se cruzan
+ * las piernas y la mano o el antebrazo cuando se ponen por delante del pie.
+ *
+ * El criterio es el mismo que `ocluirBrazos`: el mapa de profundidad de DA V2
+ * da 0 en lo lejano y 1 en lo cercano, así que se compara la mediana del tramo
+ * del pie con la del otro pie o la de la muñeca. El margen de 0,12 evita
+ * recortar cuando están a la misma distancia (pies juntos, mano apoyada al
+ * lado); con una pierna cruzada de verdad la diferencia pasa de 0,2.
+ *
+ * `pies` viene en coordenadas del vídeo (sin espejar) porque así muestrea la
+ * profundidad; el borrado se hace en la capa compuesta, que va espejada.
+ */
+function ocluirCalzado(c, pies, P, enc, ancho) {
+  const D = window.Profundo;
+  if (!D || !D.vigente()) return false;
+
+  const medido = {};
+  for (const nombre of ['izq', 'der']) {
+    const pie = pies?.[nombre];
+    if (!pie || !pie.ok || !pie.a || !pie.b) continue;
+    const prof = profundidadTramo(pie.a, pie.b, enc);
+    if (prof !== null) medido[nombre] = { pie, prof };
+  }
+  const nombres = Object.keys(medido);
+  if (!nombres.length) return false;
+
+  const MARGEN = 0.12;
+  const espejo = (p) => ({ x: ancho - p.x, y: p.y });
+  let borrado = false;
+
+  c.save();
+  c.globalCompositeOperation = 'destination-out';
+  c.strokeStyle = 'rgba(0, 0, 0, 1)';
+  c.fillStyle = 'rgba(0, 0, 0, 1)';
+  c.lineCap = 'round';
+  c.shadowColor = 'rgba(0, 0, 0, 1)';
+
+  // Trazo ancho y con borde suave, para que el recorte no se vea a tijera.
+  const tachar = (a, b, radio) => {
+    c.lineWidth = Math.max(6, radio * 2);
+    c.shadowBlur = radio * 0.8;
+    if (a && b) {
+      const A = espejo(a);
+      const B = espejo(b);
+      c.beginPath();
+      c.moveTo(A.x, A.y);
+      c.lineTo(B.x, B.y);
+      c.stroke();
+    } else {
+      const A = espejo(a || b);
+      c.beginPath();
+      c.arc(A.x, A.y, radio, 0, Math.PI * 2);
+      c.fill();
+    }
+    borrado = true;
+  };
+
+  // El otro pie por delante: se recorta el zapato lejano donde pasa el cercano.
+  for (const nombre of nombres) {
+    const otro = medido[nombre === 'izq' ? 'der' : 'izq'];
+    if (!otro || otro.prof <= medido[nombre].prof + MARGEN) continue;
+    tachar(otro.pie.a, otro.pie.b, Math.max(8, otro.pie.largo * 0.22));
+  }
+
+  // Mano o antebrazo por delante del pie más cercano a esa mano.
+  if (P) {
+    for (const [codo, muneca] of [[P.codoA, P.munecaA], [P.codoB, P.munecaB]]) {
+      if (!codo || !muneca) continue;
+      const prof = D.muestrear(muneca.x, muneca.y, enc);
+      if (prof === null) continue;
+      const distancia = (pie) => Math.hypot(pie.x - muneca.x, pie.y - muneca.y);
+      const objetivo = nombres
+        .map((n) => medido[n])
+        .sort((a, b) => distancia(a.pie) - distancia(b.pie))[0];
+      if (!objetivo || prof <= objetivo.prof + MARGEN) continue;
+      tachar(codo, muneca, Math.max(8, objetivo.pie.largo * 0.2));
+    }
+  }
+
+  c.restore();
+  return borrado;
+}
+
 function pintar(ahora) {
   const W = lienzo.clientWidth;
   const H = lienzo.clientHeight;
@@ -1985,15 +2411,23 @@ function pintar(ahora) {
   ctx.clearRect(0, 0, lienzo.width, lienzo.height);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-  const fuente = estado.modo === 'camara' ? video : estado.modo === 'retrato' ? estado.retrato : null;
-  const listoVideo = estado.modo === 'camara' ? video.readyState >= 2 && video.videoWidth > 0 : Boolean(fuente);
+  const fuente = estado.modo === 'camara' || estado.modo === 'video' ? video : estado.modo === 'retrato' ? estado.retrato : null;
+  const listoVideo = estado.modo === 'camara' || estado.modo === 'video' ? video.readyState >= 2 && video.videoWidth > 0 : Boolean(fuente);
   if (!fuente || !listoVideo) return;
 
   const enc = encaje(fuente);
-  if (estado.categoria === 'ropa' && window.Profundo) window.Profundo.enviar(fuente, ahora);
+  // La profundidad también hace falta en calzado: decide qué pie (o qué mano)
+  // tapa el zapato. Cuesta ~3 inferencias/s del modelo pequeño.
+  if ((estado.categoria === 'ropa' || estado.categoria === 'calzado') && window.Profundo) window.Profundo.enviar(fuente, ahora);
+  if (estado.categoria === 'ropa' && window.Parsing) {
+    window.Parsing.iniciar();
+    window.Parsing.enviar(fuente, ahora);
+  }
   let hayPrenda3d = false;
   let hayAccesorio3d = false;
+  let hayCalzado3d = false;
   let hayCapaPrenda = false;
+  let capaCalzadoLista = false;
 
   // Todo el cuadro se pinta espejado: video y lente comparten el mismo espacio.
   ctx.save();
@@ -2022,6 +2456,26 @@ function pintar(ahora) {
         }
       }
     }
+  } else if (estado.categoria === 'calzado') {
+    const cuerpoVigente = estado.cuerpo && suaveCuerpo && (estado.modo === 'retrato' || ahora - estado.ultimoCuerpo < 700);
+    if (cuerpoVigente) {
+      const pies = metricasPies(enc, suaveCuerpo, estado.mundoCuerpo);
+      estado.piesOk = pies.ok;
+      const zapato = ZAPATOS.find((z) => z.id === estado.filtro);
+      if (pies.ok && zapato?.tres) {
+        hayCalzado3d = window.VRAR?.calzado?.pintar(zapato.tres, pies, estado.escala, W, H) || false;
+        // Con profundidad vigente, el zapato pasa por una capa 2D para poder
+        // recortarlo donde algo real está delante.
+        const lienzoZapato = hayCalzado3d ? window.VRAR?.calzado?.lienzo() : null;
+        if (lienzoZapato && window.Profundo?.vigente?.()) {
+          const capa = capaDeCalzado(dpr, W, H);
+          capa.drawImage(lienzoZapato, 0, 0, W, H);
+          const P = metricasCuerpo(enc, suaveCuerpo);
+          estado.oclusionCalzado = ocluirCalzado(capa, pies, P.hombrosOk ? P : null, enc, W);
+          capaCalzadoLista = true;
+        }
+      }
+    }
   } else {
     const vigente = estado.rostro && suave && (estado.modo === 'retrato' || ahora - estado.ultimoVisto < 600);
     if (vigente && suave.length >= 468) {
@@ -2046,6 +2500,10 @@ function pintar(ahora) {
     const capa = window.VRAR?.accesorio?.lienzo();
     if (capa) ctx.drawImage(capa, 0, 0, W, H);
   }
+  if (hayCalzado3d) {
+    const capa = capaCalzadoLista ? capaCalzado : window.VRAR?.calzado?.lienzo();
+    if (capa) ctx.drawImage(capa, 0, 0, W, H);
+  }
 
   // sombra suave abajo para que la tira de filtros siempre se lea
   const degradado = ctx.createLinearGradient(0, H * 0.74, 0, H);
@@ -2066,7 +2524,7 @@ function bucle(ahora) {
   const dt = ahora - ultimoCuadro;
   if (dt > 33) ultimoCuadro = ahora; // pestaña en segundo plano: no acumules
 
-  if (estado.modo === 'camara' || estado.modo === 'retrato') {
+  if (estado.modo === 'camara' || estado.modo === 'retrato' || estado.modo === 'video') {
     detectar(ahora);
   }
 
@@ -2085,6 +2543,10 @@ function bucle(ahora) {
     if (estado.categoria === 'ropa') {
       if (estado.cuerpo) decir('Cuerpo detectado', 'vivo');
       else decir('Buscando tu cuerpo… entra de frente', 'alerta');
+    } else if (estado.categoria === 'calzado') {
+      if (estado.cuerpo && estado.piesOk) decir('Pies detectados', 'vivo');
+      else if (estado.cuerpo) decir('Te veo, pero no los pies: que entren pies y piernas', 'alerta');
+      else decir('Buscando tus pies… aléjate hasta verlos', 'alerta');
     } else if (estado.rostro) decir('Rostro detectado', 'vivo');
     else decir('Buscando tu rostro…', 'alerta');
   }
@@ -2192,6 +2654,7 @@ btnCamara.addEventListener('click', () => {
 btnRetrato.addEventListener('click', usarRetrato);
 modoCara.addEventListener('click', () => cambiarCategoria('cara'));
 modoRopa.addEventListener('click', () => cambiarCategoria('ropa'));
+modoCalzado.addEventListener('click', () => cambiarCategoria('calzado'));
 btnFoto.addEventListener('click', capturarFoto);
 btnGrabar.addEventListener('click', alternarGrabacion);
 
@@ -2221,7 +2684,10 @@ window.Lente = {
   elegirFiltro,
   cambiarCategoria,
   cargarPrenda3d,
+  ZAPATOS,
   Prenda2D: window.Prenda2D,
+  Profundo: window.Profundo,
+  Parsing: window.Parsing,
   medirPrendaPerfil,
   separarMangas,
   restaurarMangas,
@@ -2229,20 +2695,58 @@ window.Lente = {
   alternarGrabacion,
   encenderCamara,
   usarRetrato,
+  usarVideo,
+  detenerVideoArchivo,
   metricas,
   pintar,
   metricasActuales() {
-    const fuente = estado.modo === 'camara' ? video : estado.modo === 'retrato' ? estado.retrato : null;
+    const fuente = estado.modo === 'camara' || estado.modo === 'video' ? video : estado.modo === 'retrato' ? estado.retrato : null;
     if (!fuente || !suave || !lienzo.clientWidth) return null;
     return metricas(encaje(fuente), suave);
   },
   metricasCuerpoActuales() {
-    const fuente = estado.modo === 'camara' ? video : estado.modo === 'retrato' ? estado.retrato : null;
+    const fuente = estado.modo === 'camara' || estado.modo === 'video' ? video : estado.modo === 'retrato' ? estado.retrato : null;
     if (!fuente || !suaveCuerpo || !lienzo.clientWidth) return null;
     return metricasCuerpo(encaje(fuente), suaveCuerpo);
+  },
+  metricasPiesActuales() {
+    const fuente = estado.modo === 'camara' || estado.modo === 'video' ? video : estado.modo === 'retrato' ? estado.retrato : null;
+    if (!fuente || !suaveCuerpo || !lienzo.clientWidth) return null;
+    return metricasPies(encaje(fuente), suaveCuerpo, estado.mundoCuerpo);
+  },
+  // Para herramientas de `test/`: mide unos landmarks crudos sin pasar por el
+  // estado vivo de la página.
+  metricasPiesDe(landmarks, mundo) {
+    // Vale también con la página apartada del bucle (`estado.modo = 'diag'`),
+    // que es como muestrean las herramientas de `test/`.
+    const fuente = video && video.videoWidth ? video : estado.retrato || null;
+    if (!fuente || !lienzo.clientWidth) return null;
+    return metricasPies(encaje(fuente), landmarks, mundo);
   },
 };
 
 pintarTira();
 aplicarCategoria();
+// `?video=<ruta>` (o `?video=` con `&prenda=<id>`) arranca con un clip grabado
+// como fuente en lugar de la cámara, para repetir una prueba concreta.
+const videoPedido = parametros.get('video');
+if (videoPedido) {
+  usarVideo(videoPedido).catch((err) => {
+    console.error('[lente] vídeo de prueba', err);
+    decir('No se pudo abrir el vídeo de prueba', 'alerta');
+  });
+}
+// Un enlace directo a un chip 3D (`?modo=ropa&prenda=<id>`) tiene que descargar
+// el GLB sin esperar al clic: en el arranque no se pasa por `elegirFiltro`.
+const chipInicial = CATEGORIAS[estado.categoria].items.find((f) => f.id === estado.filtro);
+if (chipInicial?.tres) {
+  if (estado.categoria === 'calzado') window.VRAR?.calzado?.cargar(chipInicial.tres.url, chipInicial.tres);
+  else cargarPrenda3d(chipInicial.tres);
+}
+if (estado.categoria === 'ropa') {
+  document.title = 'Probador de ropa AR · Pruébate prendas con la cámara · VivaModa';
+}
+if (estado.categoria === 'calzado') {
+  document.title = 'Probador de calzado AR · Pruébate zapatos con la cámara · VivaModa';
+}
 requestAnimationFrame(bucle);

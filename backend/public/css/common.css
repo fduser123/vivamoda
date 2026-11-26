@@ -163,6 +163,36 @@ body {
 
 .theme-toggle:active { transform: translateY(0); }
 
+/* ---------- 5b. Accesos rápidos de cabecera (IA / AR) ---------- */
+.vm-head-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  color: var(--text-muted, #5c3f45);
+  text-decoration: none;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.vm-head-action:hover,
+.vm-head-action:focus-visible {
+  background-color: var(--primary-soft, #ffe3ee);
+  color: var(--primary);
+  outline: none;
+}
+
+.vm-head-action .material-symbols-outlined {
+  font-size: 1.3rem;
+  line-height: 1;
+}
+
+@media (max-width: 640px) {
+  .vm-head-action { width: 2.25rem; height: 2.25rem; }
+  .vm-head-action .material-symbols-outlined { font-size: 1.15rem; }
+}
+
 .theme-toggle svg {
   width: 1.15rem;
   height: 1.15rem;
@@ -206,6 +236,62 @@ body {
     color: #ffffff;
     border-color: rgba(255, 255, 255, 0.7);
   }
+}
+
+/* ---------- 5.b Selector de moneda ----------
+   Flota sobre la esquina inferior izquierda, encima del botón de tema.
+   Solo aparece en las vistas de tienda (common.js omite las apps internas). */
+.vm-currency {
+  position: fixed;
+  left: max(1rem, env(safe-area-inset-left));
+  bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 3.4rem);
+  z-index: 90;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  height: 2.25rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background-color: var(--bg-surface);
+  color: var(--text-main);
+  box-shadow: var(--shadow-toggle);
+  cursor: pointer;
+}
+
+.vm-currency:hover { border-color: var(--primary); }
+
+.vm-currency .material-symbols-outlined {
+  font-size: 15px;
+  color: var(--primary);
+  pointer-events: none;
+}
+
+.vm-currency select {
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  padding: 0 0.15rem 0 0;
+  outline: none;
+}
+
+@media (max-width: 640px) {
+  .vm-currency {
+    left: max(0.85rem, env(safe-area-inset-left));
+    bottom: calc(max(0.85rem, env(safe-area-inset-bottom)) + 3.05rem);
+    height: 2rem;
+  }
+}
+
+@media print {
+  .vm-currency { display: none !important; }
 }
 
 /* ---------- 6. Compatibilidad con los tokens del design system ----------
@@ -357,4 +443,131 @@ body {
   .vm-container { padding-inline: var(--container-pad); }
 
   .card { border-radius: 14px; }
+}
+
+/* ---------- 8. Pulido profesional ----------
+   Ajustes globales de tipografía y cabecera que no cambian la estructura de
+   los mockups: titulares equilibrados, barra de anuncio en una sola línea. */
+h1, h2, h3 { text-wrap: balance; }
+p { text-wrap: pretty; }
+body { -webkit-font-smoothing: antialiased; }
+:where(a, button) { -webkit-tap-highlight-color: transparent; }
+
+/* La barra de anuncio superior no debe partirse en varias líneas */
+header .bg-inverse-surface > div > div:first-child {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+header .bg-inverse-surface > div > div:first-child > span:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 640px) {
+  header .bg-inverse-surface > div > div:first-child > span:last-child {
+    font-size: 11px;
+  }
+}
+
+/* ---------- 9. Vistas de asesor y guía · tema oscuro ----------
+   Estas tres vistas están hechas con clases de valor fijo de Tailwind
+   (`bg-white`, `text-[#1c1b1d]`…) mientras el resto usa los tokens del design
+   system. Como el body aplica --bg-body y --text-main con !important, en tema
+   oscuro el fondo y el texto cambiaban pero las tarjetas seguían blancas:
+   texto claro sobre blanco. Aquí se traduce esa paleta a los tokens, solo en
+   las páginas marcadas con la clase `vm-app`.
+   Los selectores usan [class~=""] para no tener que escapar los valores
+   arbitrarios de Tailwind (`bg-[#fdf6fa]`, etc.). */
+
+/* Superficies */
+[data-theme="dark"] .vm-app [class~="bg-white"],
+[data-theme="dark"] .vm-app [class~="bg-white/90"] {
+  background-color: var(--bg-surface) !important;
+}
+
+[data-theme="dark"] .vm-app [class~="bg-[#fcf8fb]"] {
+  background-color: var(--bg-body) !important;
+}
+
+[data-theme="dark"] .vm-app [class~="bg-[#fdf6fa]"],
+[data-theme="dark"] .vm-app [class~="bg-[#fcf3f8]"],
+[data-theme="dark"] .vm-app [class~="bg-[#fde7f1]"] {
+  background-color: var(--primary-soft) !important;
+}
+
+[data-theme="dark"] .vm-app [class~="bg-[#f6f2f5]"],
+[data-theme="dark"] .vm-app [class~="bg-[#f5f4ff]"],
+[data-theme="dark"] .vm-app [class~="bg-[#efe9ee]"],
+[data-theme="dark"] .vm-app [class~="bg-gray-100"] {
+  background-color: var(--bg-subtle) !important;
+}
+
+[data-theme="dark"] .vm-app [class~="hover:bg-[#f6f2f5]"]:hover,
+[data-theme="dark"] .vm-app [class~="hover:bg-[#fdf6fa]"]:hover,
+[data-theme="dark"] .vm-app [class~="hover:bg-[#f5f4ff]"]:hover {
+  background-color: var(--bg-subtle) !important;
+}
+
+/* Texto */
+[data-theme="dark"] .vm-app [class~="text-[#1c1b1d]"],
+[data-theme="dark"] .vm-app [class~="text-[#3b2b33]"],
+[data-theme="dark"] .vm-app [class~="text-[#4b3a42]"],
+[data-theme="dark"] .vm-app [class~="text-gray-700"] {
+  color: var(--text-main) !important;
+}
+
+[data-theme="dark"] .vm-app [class~="text-gray-400"],
+[data-theme="dark"] .vm-app [class~="text-gray-500"],
+[data-theme="dark"] .vm-app [class~="text-gray-600"],
+[data-theme="dark"] .vm-app [class~="text-[#7b5468]"],
+[data-theme="dark"] .vm-app [class~="text-[#d9ccd5]"] {
+  color: var(--text-muted) !important;
+}
+
+[data-theme="dark"] .vm-app [class~="text-[#b60055]"],
+[data-theme="dark"] .vm-app [class~="hover:text-[#b60055]"]:hover,
+[data-theme="dark"] .vm-app [class~="hover:text-[#b60052]"]:hover {
+  color: var(--primary) !important;
+}
+
+[data-theme="dark"] .vm-app [class~="text-[#4b41e1]"] {
+  color: #b8b2ff !important;
+}
+
+/* Bordes */
+[data-theme="dark"] .vm-app [class~="border-[#f0dbe6]"],
+[data-theme="dark"] .vm-app [class~="border-[#eadfe6]"],
+[data-theme="dark"] .vm-app [class~="border-[#e0ddff]"],
+[data-theme="dark"] .vm-app [class~="border-gray-100"] {
+  border-color: var(--border-color) !important;
+}
+
+[data-theme="dark"] .vm-app [class~="border-[#b60055]"] {
+  border-color: var(--primary) !important;
+}
+
+/* Campos: el navegador los pintaba negros sobre la tarjeta oscura */
+[data-theme="dark"] .vm-app input:not([type="file"]):not([type="checkbox"]):not([type="radio"]),
+[data-theme="dark"] .vm-app select,
+[data-theme="dark"] .vm-app textarea {
+  background-color: var(--bg-subtle);
+  border-color: var(--border-color);
+  color: var(--text-main);
+}
+
+[data-theme="dark"] .vm-app input::placeholder,
+[data-theme="dark"] .vm-app textarea::placeholder {
+  color: var(--text-muted);
+  opacity: 1;
+}
+
+/* Navegación compacta en móvil: con seis módulos, el relleno de escritorio
+   dejaba la barra en tres filas y se comía 160 px de alto. */
+@media (max-width: 640px) {
+  .vm-app header nav > a {
+    flex: 0 0 auto;
+    padding-left: .5rem;
+    padding-right: .5rem;
+  }
 }

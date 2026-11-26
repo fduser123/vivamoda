@@ -95,8 +95,10 @@ Rellena:
 | `JWT_SECRET` | `openssl rand -base64 48` |
 | `SITE_ADDRESS` | `TU_IP.sslip.io` (p. ej. `129.213.44.10.sslip.io`). sslip.io resuelve al IP y Caddy emite el certificado sin comprar dominio |
 
-Opcional: una clave de LLM (`GEMINI_API_KEY` tiene tier gratuito) y las de
-Cloudflare si quieres el probador con FLUX.
+Opcional: una clave de LLM (`GEMINI_API_KEY` tiene tier gratuito). El probador
+virtual usa IDM-VTON en un Space público de HuggingFace y **no necesita
+credenciales**; las de Cloudflare solo hacen falta si activas `TRYON_ENGINE=flux`
+o `TRYON_FALLBACK_FLUX=true`.
 
 ### 5. Arrancar
 
@@ -195,10 +197,30 @@ asesor RAG y la búsqueda visual devuelven 503.
    NODE_VERSION      = 20
    GEMINI_API_KEY    = <opcional>
    AI_DAILY_BUDGET_USD = 2
+   EMBED_SERVICE_URL = https://<usuario>-<space>.hf.space
+   JOBS_WORKER       = true
+   JOBS_PYTHON       = false
+   JOBS_CONCURRENCY  = 1
    ```
 
    `render.yaml` de la raíz ya declara el servicio; si lo usas, solo rellena
    los valores marcados `sync: false`.
+
+   **Cola de trabajos (migración 003).** Se crea sola al arrancar, como el
+   resto del esquema. El worker corre dentro del backend y atiende los trabajos
+   de Node (`sales.sync`, `events.simulate`, `sidecar.probe`). En Render los de
+   Python (atributos, embeddings, reentrenamiento) no caben en 512 MB: deja
+   `JOBS_PYTHON=false` y encólalos desde tu máquina con el venv, apuntando
+   `DATABASE_URL` a la misma base:
+
+   ```bash
+   cd backend
+   DATABASE_URL="postgresql://…" npm run jobs:worker
+   ```
+
+   El panel los muestra en `GET /api/admin/ia/jobs` y permite reintentar los
+   fallidos. Si el proceso se reinicia a mitad, `recoverStale` los devuelve a
+   la cola a los 30 minutos.
 
 4. **Con Supabase**, ojo con la conexión: la directa es **IPv6**, y Render no
    siempre tiene salida IPv6. Usa el pooler **Supavisor en modo sesión**:

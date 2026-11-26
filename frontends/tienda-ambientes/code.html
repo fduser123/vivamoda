@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>VivaModa · Ambientes de tienda en 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root { --vm-acento: #d6103c; }
+  html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { background: #141016; font-family: 'Plus Jakarta Sans', sans-serif; color: #fff; }
+  #vm-set { position: fixed; inset: 0; display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+  #vm-set:active { cursor: grabbing; }
+  .glass { background: rgba(20, 15, 22, 0.78); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.10); }
+  .vista-btn, .modo-btn { transition: background .18s ease, color .18s ease, transform .18s ease; }
+  .vista-btn:hover, .modo-btn:hover { transform: translateY(-1px); background: rgba(255,255,255,0.12); }
+  .vista-btn[aria-pressed="true"] { background: #e4006c; color: #fff; border-color: transparent; }
+  .modo-btn[aria-pressed="true"], #vm-colisiones[aria-pressed="true"] { background: var(--vm-acento); color: #fff; border-color: transparent; }
+  .vista-btn:focus-visible, .modo-btn:focus-visible, .vm-chip:focus-visible, #vm-colisiones:focus-visible, #vm-buscar:focus-visible { outline: 2px solid var(--vm-acento); outline-offset: 2px; }
+  .vm-chip { transition: background .18s ease, color .18s ease, transform .18s ease; border: 1px solid rgba(255,255,255,0.10); }
+  .vm-chip:hover { transform: translateY(-1px); background: rgba(255,255,255,0.10); }
+  #vm-cat-chips { scrollbar-width: none; -ms-overflow-style: none; }
+  #vm-cat-chips::-webkit-scrollbar { display: none; }
+  #vm-buscar-lista { scrollbar-width: thin; }
+  #vm-buscar-lista::-webkit-scrollbar { width: 6px; }
+  #vm-buscar-lista::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 3px; }
+  #vm-set-cargando { transition: opacity .5s ease; }
+  @media (prefers-reduced-motion: reduce) { .vista-btn, .modo-btn, .vm-chip { transition: none; } }
+</style>
+</head>
+<body>
+
+<canvas id="vm-set" aria-label="Ambiente de tienda de tres paredes renderizado en 3D" role="img"></canvas>
+
+<!-- ═══════════ Cargando ═══════════ -->
+<div id="vm-set-cargando" class="fixed inset-0 z-50 flex flex-col items-center justify-center gap-4 bg-[#141016]">
+  <div class="w-11 h-11 rounded-full border-4 border-white/10 border-t-[#e4006c] animate-spin"></div>
+  <p class="text-sm font-semibold tracking-wide text-white/75">Montando el ambiente…</p>
+</div>
+
+<!-- ═══════════ Cabecera: marca · buscador · vistas · clasificaciones ═══════════ -->
+<header class="fixed top-0 inset-x-0 z-40 pointer-events-none">
+  <div class="mx-auto flex max-w-[1500px] flex-col gap-2 px-4 pt-3">
+
+    <div class="flex flex-col gap-2 lg:flex-row lg:items-start lg:justify-between">
+      <!-- Marca y datos del ambiente -->
+      <div class="glass pointer-events-auto rounded-2xl px-4 py-3">
+        <div class="flex items-center gap-2.5">
+          <span class="flex h-8 w-8 items-center justify-center rounded-lg text-sm font-extrabold" style="background: linear-gradient(135deg, var(--vm-acento), #4b41e1)">V</span>
+          <div>
+            <p class="text-[13px] font-extrabold leading-tight tracking-tight">Ambiente · <span id="vm-cat-nombre">Vestidos</span></p>
+            <p id="vm-cat-meta" class="text-[11px] font-semibold text-white/55">Damas · 9 productos</p>
+          </div>
+        </div>
+        <dl class="mt-2.5 flex gap-4 border-t border-white/10 pt-2 text-[10px] uppercase tracking-widest text-white/45">
+          <div><dt class="inline">Set</dt> <dd class="inline font-bold text-white/75">3 paredes</dd></div>
+          <div><dt class="inline">Ancho</dt> <dd class="inline font-bold text-white/75">10 m</dd></div>
+          <div><dt class="inline">Fondo</dt> <dd class="inline font-bold text-white/75">8 m</dd></div>
+        </dl>
+      </div>
+
+      <!-- Buscador: producto o categoría → cubículo -->
+      <div class="pointer-events-auto relative w-full lg:max-w-md lg:flex-1">
+        <div class="glass flex items-center gap-2.5 rounded-full px-4 py-2.5">
+          <svg class="h-4 w-4 shrink-0 text-white/45" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path>
+          </svg>
+          <label for="vm-buscar" class="sr-only">Buscar producto o categoría</label>
+          <input id="vm-buscar" type="search" autocomplete="off" spellcheck="false"
+                 placeholder="Busca un producto y te lleva a su cubículo…"
+                 class="w-full min-w-0 bg-transparent text-[13px] font-semibold text-white placeholder-white/40 outline-none"
+                 role="combobox" aria-expanded="false" aria-controls="vm-buscar-lista" aria-autocomplete="list"/>
+          <span class="hidden shrink-0 rounded-md border border-white/15 px-1.5 py-0.5 text-[10px] font-bold text-white/40 sm:inline">Enter</span>
+        </div>
+        <div id="vm-buscar-lista" class="glass absolute inset-x-0 top-full z-50 mt-2 hidden max-h-72 overflow-y-auto rounded-2xl p-1.5" role="listbox" aria-label="Resultados de búsqueda"></div>
+      </div>
+
+      <!-- Vistas y modos -->
+      <div class="flex flex-col items-stretch gap-2 lg:items-end">
+        <nav class="glass pointer-events-auto flex items-center gap-1 self-start rounded-full px-2 py-1.5" aria-label="Vistas de cámara">
+          <button class="vista-btn rounded-full px-3.5 py-1.5 text-[11px] font-bold text-white/85" data-vista="frontal" aria-pressed="true">Frontal</button>
+          <button class="vista-btn rounded-full px-3.5 py-1.5 text-[11px] font-bold text-white/85" data-vista="angulo" aria-pressed="false">Ángulo</button>
+          <button class="vista-btn rounded-full px-3.5 py-1.5 text-[11px] font-bold text-white/85" data-vista="detalle" aria-pressed="false">Detalle</button>
+        </nav>
+
+        <div class="glass pointer-events-auto flex items-center gap-1 self-start rounded-full px-2 py-1.5" aria-label="Modo de recorrido">
+          <button class="modo-btn rounded-full px-3.5 py-1.5 text-[11px] font-bold text-white/85" data-modo="ambiente" aria-pressed="true">Ambiente</button>
+          <button class="modo-btn rounded-full px-3.5 py-1.5 text-[11px] font-bold text-white/85" data-modo="mercado" aria-pressed="false">Pasillo</button>
+          <span class="mx-1 h-4 w-px bg-white/15"></span>
+          <button id="vm-colisiones" class="modo-btn rounded-full px-3 py-1.5 text-[11px] font-bold text-white/70" aria-pressed="false" title="Mostrar los límites de colisión">Colisiones</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Clasificaciones del catálogo -->
+    <nav class="glass pointer-events-auto flex items-center gap-2 overflow-x-auto rounded-full px-2 py-1.5" aria-label="Clasificaciones del catálogo">
+      <span class="shrink-0 pl-2 pr-1 text-[10px] font-bold uppercase tracking-widest text-white/40">Clasificaciones</span>
+      <div id="vm-cat-chips" class="flex gap-1" role="group" aria-label="26 categorías"></div>
+    </nav>
+  </div>
+</header>
+
+<!-- Acceso a la colección 3D -->
+<button id="vm-exhibicion" class="modo-btn glass fixed bottom-16 right-4 z-40 rounded-full px-4 py-2.5 text-[11px] font-extrabold text-white shadow-[0_10px_26px_-10px_rgba(0,0,0,0.7)]" aria-pressed="false" title="Ver la colección de siete modelos 3D">✦ Modelos 3D</button>
+
+<!-- ═══════════ Ayuda inferior ═══════════ -->
+<footer class="fixed bottom-4 left-1/2 z-40 max-w-[94vw] -translate-x-1/2 overflow-x-auto whitespace-nowrap rounded-full px-4 py-2 text-[11px] font-semibold text-white/60 glass">
+  Arrastra para orbitar · Rueda o pinza para acercar · Busca un producto arriba para saltar a su cubículo
+</footer>
+
+<noscript><p class="fixed inset-0 z-50 flex items-center justify-center bg-[#141016] p-6 text-center text-sm">Activa JavaScript para ver los ambientes en 3D.</p></noscript>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/BufferGeometryUtils.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="/js/modelos-prendas.js"></script>
+<script src="/js/exhibidores-data.js"></script>
+
+</body>
+</html>

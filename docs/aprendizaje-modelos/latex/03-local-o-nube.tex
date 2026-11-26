@@ -1,0 +1,253 @@
+\documentclass[11pt,a4paper]{article}
+\input{preambulo}
+\newcommand{\documento}{03 · ¿Local o en la nube?}
+
+\begin{document}
+
+\portada{03}{¿Local o en la nube?}{Memoria, tiempo y costo reales para decidir dónde entrenar y dónde servir. El hardware es el de este equipo, medido; las cuotas y precios de la nube están citados con su fuente.}
+
+\vspace{0.4cm}
+\tableofcontents
+\newpage
+
+% =====================================================================
+\section{La pregunta correcta}
+
+``¿Local o nube?'' se responde mejor en dos preguntas separadas, porque las
+respuestas suelen ser opuestas:
+
+\begin{enumerate}
+  \item \textbf{¿Dónde cabe el entrenamiento?} Depende de la memoria de la GPU y
+        del software instalado, no de la comodidad.
+  \item \textbf{¿Dónde conviene servir el modelo?} Depende de la latencia, del
+        costo por consulta y de la privacidad del dato en tiempo de ejecución.
+\end{enumerate}
+
+En este proyecto la respuesta es mixta y conviene decirla desde el principio:
+\clave{entrenar en la nube, servir en local}. Las razones están en las secciones
+siguientes.
+
+% =====================================================================
+\section{El hardware de este equipo, medido}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}p{4.2cm}p{9.4cm}@{}}
+\toprule
+\rowcolor{suave}\textbf{Componente} & \textbf{Valor medido} \\
+\midrule
+CPU & 12th Gen Intel Core i5-12500H, 16 hilos \\
+RAM & 15 GiB totales, 6,6 GiB disponibles en la medición \\
+Swap & 23 GiB \\
+GPU & NVIDIA GeForce RTX 3050 Laptop, 4.096 MiB (4 GB) \\
+Driver / compute & 595.104.02 / 8.6 \\
+Sistema & Pop!\_OS 24.04 LTS, kernel 7.1.5 \\
+Python del proyecto & 3.14 en \archivo{backend/ai/.venv} \\
+PyTorch & 2.14.1+\textbf{cpu}, \archivo{torch.cuda.is\_available() == False} \\
+\bottomrule
+\end{tabular}
+\caption{Hardware y entorno reales. Comandos: \archivo{lscpu}, \archivo{free -h}, \archivo{nvidia-smi}, intérprete del \archivo{.venv}.}
+\end{table}
+
+Dos hechos separan esta máquina de un entorno de entrenamiento:
+
+\begin{itemize}
+  \item \textbf{4 GB de VRAM.} Alcanzan para inferir un 3B cuantizado a 4 bits
+        (2,0 GB de pesos), y de hecho \archivo{vivamoda-aria} responde a 45,04
+        tokens por segundo. No alcanzan para el estado del optimizador de un
+        ajuste QLoRA cómodo.
+  \item \textbf{PyTorch sin CUDA.} El paquete instalado es
+        \archivo{2.14.1+cpu}. Aunque la GPU existe, ninguna operación de
+        entrenamiento la usa. Es un bloqueo de software, no de hardware.
+\end{itemize}
+
+\caja{Qué haría falta para entrenar aquí}{Una build de PyTorch con CUDA 12.x, \archivo{bitsandbytes}, \archivo{peft} y
+\archivo{trl}, y un Python con ruedas disponibles (3.10--3.12). Con 4 GB de VRAM
+habría que bajar la secuencia a 512 y aceptar riesgo de desbordamiento. Es
+posible, pero es una tarde de configuración para un entrenamiento que en la nube
+tarda 15--30 minutos.}
+
+% =====================================================================
+\section{Aritmética de memoria: por qué 4 GB no bastan}
+
+La memoria necesaria no depende solo del tamaño del modelo. Para un ajuste con
+AdamW, el orden de magnitud es:
+
+\begin{align*}
+\text{VRAM} \approx\;& \underbrace{P \cdot b_{\text{pesos}}}_{\text{modelo}} +
+\underbrace{P_{\text{entrenables}} \cdot 16}_{\text{gradientes + Adam}} +
+\underbrace{\text{activaciones}}_{\text{lote} \times \text{secuencia}} +
+\underbrace{\text{buffers}}_{\text{0,5--1 GB}}
+\end{align*}
+
+Con $P = 3\cdot10^{9}$:
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+\rowcolor{suave}\textbf{Modo} & \textbf{Pesos} & \textbf{Optimizador} & \textbf{Activaciones} & \textbf{Total aprox.} \\
+\midrule
+Completo fp16 & 6,0 GB & 24 GB & 6--10 GB & 36--40 GB \\
+LoRA fp16 & 6,0 GB & 0,3 GB & 4--6 GB & 10--13 GB \\
+QLoRA 4-bit & 1,5 GB & 0,3 GB & 3--5 GB & \textbf{5--7 GB} \\
+\bottomrule
+\end{tabular}
+\caption{Estimación de orden de magnitud para un modelo de 3B, lote 1 y secuencia 1024. Sirve para descartar; solo una prueba real confirma que entra.}
+\end{table}
+
+Con 4 GB, incluso QLoRA queda por debajo del mínimo cómodo. Forzarlo con
+secuencia 512 y \emph{gradient checkpointing} agresivo es posible en teoría y
+frágil en la práctica: cualquier lote algo mayor desborda y el sistema empieza a
+usar memoria del sistema, con una caída de velocidad de un orden de magnitud.
+
+% =====================================================================
+\section{Tiempo: lo que se midió y lo que se estima}
+
+La única medida de velocidad real de este equipo es de inferencia, no de
+entrenamiento:
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}lrl@{}}
+\toprule
+\rowcolor{suave}\textbf{Medida} & \textbf{Valor} & \textbf{Cómo se obtuvo} \\
+\midrule
+Generación & 45,04 tok/s & 44 tokens en 977 ms (\archivo{/api/generate}) \\
+Lectura del prompt & 1.596 tokens en 788 ms & mismo request \\
+Tiempo total & 7,33 s & incluye carga en memoria \\
+Latencia del chat con contexto & 1,8--3,9 s & 3 peticiones a \archivo{/api/ai/chat} \\
+Reconocedor de imágenes & 197--259 ms & 3 imágenes de validación \\
+\bottomrule
+\end{tabular}
+\caption{Medidas de este equipo. La generación a 45 tok/s es la que hace viable servir el chat en local.}
+\end{table}
+
+Para el entrenamiento, el cálculo es: 1.811 ejemplos $\times$ 3 épocas $=$ 5.433
+pasos hacia adelante y atrás; con lote 1 y 8 pasos de acumulación son 679
+actualizaciones de pesos. En una T4 de 16 GB, el orden de magnitud es de 15--30
+minutos por corrida. \textbf{Esa cifra es una estimación del kit, no una
+medición}: no se ha ejecutado aquí por falta de GPU utilizable.
+
+% =====================================================================
+\section{Opciones gratuitas en la nube}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}p{2.9cm}p{3.5cm}p{3.4cm}p{3.6cm}@{}}
+\toprule
+\rowcolor{suave}\textbf{Servicio} & \textbf{Hardware} & \textbf{Cuota} & \textbf{Límite práctico} \\
+\midrule
+Kaggle Notebooks & 2$\times$ Tesla T4 de 16 GB, 29 GB RAM & 30 h GPU/semana (a veces más); sesión de 12 h & Requiere verificar teléfono; hay cola \\
+Google Colab (gratis) & T4 sujeta a disponibilidad & No publicada; 12 h por sesión & Se corta por inactividad; sin garantía \\
+HF Spaces (ZeroGPU) & GPU compartida & Cuota diaria por usuario & Pensado para demos, no para entrenar \\
+SageMaker Studio Lab & 1 GPU, 16 GB RAM & 4 h por sesión & Requiere aprobación de cuenta \\
+\bottomrule
+\end{tabular}
+\caption{Alternativas sin costo. Fuentes: documentación de Kaggle (\url{https://www.kaggle.com/docs/notebooks}), FAQ de Colab (\url{https://research.google.com/colaboratory/faq.html}), Spaces ZeroGPU (\url{https://huggingface.co/docs/hub/spaces-zerogpu}).}
+\end{table}
+
+Para este proyecto, Kaggle es la opción gratuita más adecuada: 30 horas semanales
+frente a las 0,5 horas que consume una corrida de 3 épocas. Sobra cuota; lo que
+falta es disciplina para no perder el trabajo cuando la sesión se reinicia, y eso
+se resuelve guardando el adaptador en \archivo{/kaggle/working} o en un
+repositorio privado.
+
+% =====================================================================
+\section{Costo si se paga}
+
+Los precios publicados permiten calcular un techo realista. En Hugging Face
+Spaces, una T4 de 16 GB cuesta 0,40 USD por hora y una L4 de 24 GB, 0,80 USD por
+hora (\url{https://huggingface.co/docs/hub/spaces-gpus}). Una corrida de media
+hora, con una hora de margen para instalar dependencias, cuesta entre 0,40 y
+0,80 USD. Diez iteraciones de ajuste caben en menos de 10 USD.
+
+En local el costo marginal es electricidad. Con un consumo de 60--90 W durante
+el entrenamiento, una corrida de 8 horas consume 0,5--0,7 kWh; a la tarifa
+residencial típica, céntimos. El costo real de entrenar en local no es dinero:
+es tiempo de configuración y riesgo de que algo no compile.
+
+\aviso{El costo que no aparece en las tablas}{Reentrenar no es el gasto
+grande: lo es mantener el dataset. Cada cambio de catálogo invalida parte de los
+datos y exige regenerar, revisar y volver a medir. Ese trabajo es el mismo en
+local o en la nube.}
+
+% =====================================================================
+\section{Inferencia: por qué quedarse en local}
+
+\begin{itemize}
+  \item \textbf{Costo por consulta cero.} El modelo de 2,0 GB ya está en disco y
+        responde en 1,8--3,9 s con contexto inyectado.
+  \item \textbf{Privacidad.} Las preguntas de clientes y el contexto del catálogo
+        no salen del equipo.
+  \item \textbf{Disponibilidad.} No depende de una cuota ni de una cola; si
+        Ollama no está, el proyecto cae al motor de reglas
+        \archivo{aria-local-v1}, no a un proveedor externo.
+  \item \textbf{Suficiente.} 45 tok/s superan con holgura lo que un chat necesita
+        para leerse de forma natural.
+\end{itemize}
+
+La contrapartida es la calidad: un 3B cuantizado no razona como un modelo de
+API. En este caso el diseño lo compensa inyectando los datos reales en el
+contexto en lugar de pedirle al modelo que los recuerde.
+
+% =====================================================================
+\section{Tabla de decisión}
+
+\begin{table}[h]
+\centering\small
+\begin{tabular}{@{}p{4.6cm}p{3.2cm}p{6.0cm}@{}}
+\toprule
+\rowcolor{suave}\textbf{Situación} & \textbf{Recomendación} & \textbf{Motivo} \\
+\midrule
+Prototipo, menos de 1.000 pares & Local (CPU) & Entrenar una cabeza lineal o probar prompts no necesita GPU \\
+Ajuste QLoRA de 1--4B & Nube gratuita (Kaggle) & 16 GB de VRAM y 30 h/semana; en local no cabe \\
+Modelo de 7B o más & Nube de pago & QLoRA de 7B pide 12--16 GB; alquilar por hora es más barato que una GPU \\
+Datos con información sensible & Local o nube privada & La cuota gratuita no garantiza aislamiento \\
+Servir el modelo en producción & Local & Costo cero por consulta y latencia estable \\
+Entrenamientos repetidos y grandes & Nube de pago con reserva & La cuota gratuita no es un SLA \\
+\bottomrule
+\end{tabular}
+\caption{Criterio por caso. La decisión se toma por memoria y por frecuencia, no por preferencia.}
+\end{table}
+
+% =====================================================================
+\section{Recomendación para VivaModa}
+
+\begin{enumerate}
+  \item \textbf{Entrenar el adaptador en Kaggle}, con el kit de
+        \archivo{ai/aria/}. Guardar \archivo{aria-lora} y
+        \archivo{entrenamiento.json} fuera de la sesión.
+  \item \textbf{Exportar a GGUF en local}, donde ya están \archivo{llama.cpp} y
+        Ollama; la cuantización no necesita GPU.
+  \item \textbf{Servir con Ollama en el equipo}, como hoy: 2,0 GB, 45 tok/s,
+        costo cero.
+  \item \textbf{Medir después de sustituir}: pérdida de validación en
+        \archivo{entrenamiento.json} y tres preguntas reales por API antes de
+        dejarlo en producción.
+  \item \textbf{Reentrenar el reconocedor en local}: 400 épocas sobre 268
+        vectores tardan del orden de un segundo en Node, sin GPU.
+\end{enumerate}
+
+% =====================================================================
+\section*{Cómo comprobar estas cifras}
+\addcontentsline{toc}{section}{Cómo comprobar estas cifras}
+
+\begin{lstlisting}[language=bash]
+# hardware
+lscpu | grep -E "Model name|^CPU\(s\)"; free -h; nvidia-smi
+# torch y CUDA
+backend/ai/.venv/bin/python -c "import torch;print(torch.__version__, torch.cuda.is_available())"
+# velocidad del modelo local (devuelve eval_count y eval_duration)
+curl -s http://127.0.0.1:11434/api/generate -d '{"model":"vivamoda-aria","prompt":"hola","stream":false}' \
+  | node -e "let s='';process.stdin.on('data',d=>s+=d).on('end',()=>{const j=JSON.parse(s);console.log(j.eval_count/(j.eval_duration/1e9),'tok/s')})"
+# cuotas de nube: abrir las URLs citadas y comparar
+\end{lstlisting}
+
+\aviso{Límite de este documento}{Las cifras de cuota y precio de la nube cambian
+sin aviso; están fechadas el 20 de noviembre de 2026 y citadas con su URL. Las
+cifras locales se midieron en este equipo y se reproducen con los comandos de
+arriba. Las estimaciones de VRAM y de tiempo de entrenamiento están marcadas como
+tales: no se ejecutó un entrenamiento QLoRA en esta máquina.}
+
+\end{document}

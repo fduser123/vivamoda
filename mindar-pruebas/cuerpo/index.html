@@ -1,0 +1,1520 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prueba de cuerpo · MediaPipe Pose</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../estilo.css">
+  <style>
+    #lienzo { pointer-events: none; }
+    /* contain en vez de cover: un vídeo vertical recortado deja al cuerpo fuera */
+    #video { object-fit: contain; z-index: 0; }
+    .escena canvas { z-index: 1; }
+  </style>
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+    }
+  }
+  </script>
+</head>
+<body class="prueba-pagina">
+  <div class="escena">
+    <video id="video" playsinline muted autoplay></video>
+    <canvas id="lienzo"></canvas>
+  </div>
+
+  <div class="hud">
+    <a class="volver" href="../">← banco de pruebas</a>
+    <p><span class="punto" id="punto"></span><span id="estado">en espera</span></p>
+    <p id="fps">— fps</p>
+    <p id="cuenta">0 puntos</p>
+    <p id="vista">—</p>
+    <p id="temblor">±— px</p>
+  </div>
+
+  <form class="panel" id="panel" autocomplete="off">
+    <div class="botones">
+      <button type="button" class="principal" id="iniciar">Activar cámara</button>
+      <button type="button" id="sinCamara">Probar sin cámara</button>
+      <button type="button" id="perfil">Pose de perfil</button>
+      <label class="boton" for="archivoVideo">Cargar vídeo</label>
+      <input type="file" id="archivoVideo" accept="video/*" hidden>
+      <button type="button" id="parar" hidden>Detener</button>
+    </div>
+
+    <label class="casilla" for="huesos">
+      malla de huesos
+      <input type="checkbox" id="huesos" checked>
+    </label>
+    <label class="casilla" for="mallaCuerpo">
+      malla del cuerpo (superficie)
+      <input type="checkbox" id="mallaCuerpo" checked>
+    </label>
+    <label class="casilla" for="aspectoCuerpo">
+      aspecto
+      <select id="aspectoCuerpo">
+        <option value="piel">piel (malla densa)</option>
+        <option value="uv">textura UV</option>
+        <option value="alambre">alambre</option>
+      </select>
+    </label>
+    <label class="casilla" for="camiseta">
+      camiseta con textura UV
+      <input type="checkbox" id="camiseta" checked>
+    </label>
+    <label class="casilla" for="anclas">
+      anclas múltiples (sombrero, hombreras, pulseras, tobillos)
+      <input type="checkbox" id="anclas" checked>
+    </label>
+    <label class="casilla" for="suave">
+      suavizado temporal (One Euro)
+      <input type="checkbox" id="suave" checked>
+    </label>
+    <label class="casilla" for="oclusion">
+      prueba de oclusión
+      <input type="checkbox" id="oclusion" checked>
+    </label>
+    <label class="casilla" for="oclusionReal">
+      oclusión real con el mapa de profundidad
+      <input type="checkbox" id="oclusionReal" checked>
+    </label>
+
+    <p class="pista">
+      MindAR no rastrea el cuerpo. Esta página usa MediaPipe PoseLandmarker (33 puntos), el mismo modelo
+      que ya usa la lente de la tienda. La malla densa del cuerpo son 15 tubos (650 vértices, 1.008
+      triángulos) cuya profundidad y relieve salen píxel a píxel del mapa de Depth Anything V2 que ya usa la lente; la escala se
+      apoya en el torso, no en el ancho de hombros, que se desploma de perfil. «Pose de perfil» prueba
+      ese caso sin cámara.
+    </p>
+
+    <p class="pista" id="profundidad">profundidad: cargando modelo</p>
+
+    <p class="aviso" id="aviso" role="status"></p>
+  </form>
+
+  <script type="module" src="./profundo.js"></script>
+  <script type="module">
+    import * as THREE from 'three';
+    import { FilesetResolver, PoseLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14';
+
+    const MP_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+    const MP_MODELO = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task';
+
+    // Índices del modelo de 33 puntos.
+    const NARIZ = 0, HOMBRO_IZQ = 11, HOMBRO_DER = 12, CODO_IZQ = 13, CODO_DER = 14;
+    const MUNECA_IZQ = 15, MUNECA_DER = 16, CADERA_IZQ = 23, CADERA_DER = 24;
+    const RODILLA_IZQ = 25, RODILLA_DER = 26, TOBILLO_IZQ = 27, TOBILLO_DER = 28;
+
+    const HUESOS = [
+      [HOMBRO_IZQ, HOMBRO_DER], [HOMBRO_IZQ, CADERA_IZQ], [HOMBRO_DER, CADERA_DER],
+      [CADERA_IZQ, CADERA_DER], [HOMBRO_IZQ, CODO_IZQ], [CODO_IZQ, MUNECA_IZQ],
+      [HOMBRO_DER, CODO_DER], [CODO_DER, MUNECA_DER], [CADERA_IZQ, RODILLA_IZQ],
+      [RODILLA_IZQ, TOBILLO_IZQ], [CADERA_DER, RODILLA_DER], [RODILLA_DER, TOBILLO_DER],
+      [NARIZ, HOMBRO_IZQ], [NARIZ, HOMBRO_DER],
+    ];
+
+    // Capas de profundidad: más negativo = más lejos de la cámara.
+    const Z = { huesos: -1, brazos: -2, anclas: -10, medalla: -20, camiseta: -30, cuerpo: -34 };
+
+    const video = document.getElementById('video');
+    const lienzo = document.getElementById('lienzo');
+    const estadoEl = document.getElementById('estado');
+    const puntoEl = document.getElementById('punto');
+    const fpsEl = document.getElementById('fps');
+    const cuentaEl = document.getElementById('cuenta');
+    const vistaEl = document.getElementById('vista');
+    const temblorEl = document.getElementById('temblor');
+    const avisoEl = document.getElementById('aviso');
+    const profundidadEl = document.getElementById('profundidad');
+    const botonIniciar = document.getElementById('iniciar');
+    const botonSinCamara = document.getElementById('sinCamara');
+    const botonParar = document.getElementById('parar');
+    const botonVideo = document.getElementById('archivoVideo');
+    const casillaHuesos = document.getElementById('huesos');
+    const casillaCamiseta = document.getElementById('camiseta');
+    const casillaAnclas = document.getElementById('anclas');
+    const casillaOclusion = document.getElementById('oclusion');
+    const casillaOclusionReal = document.getElementById('oclusionReal');
+    const casillaSuave = document.getElementById('suave');
+    const casillaMallaCuerpo = document.getElementById('mallaCuerpo');
+    const selectorCuerpo = document.getElementById('aspectoCuerpo');
+
+    const escena = new THREE.Scene();
+    const camara = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 1000);
+    // preserveDrawingBuffer deja leer los píxeles desde la consola para comprobar
+    // que la escena se dibuja de verdad; en una prueba no cuesta nada.
+    const renderizador = new THREE.WebGLRenderer({ canvas: lienzo, alpha: true, antialias: true, preserveDrawingBuffer: true });
+
+    let ancho = 1, alto = 1;
+    let flujo = null;
+    let detector = null;
+    let resultado = null;
+    let modoSinCamara = false;
+    let cuadros = 0, ventana = performance.now();
+
+    const puntos = Array.from({ length: 33 }, () => ({ x: 0, y: 0, z: 0, v: 0 }));
+    // Normalizados y ya filtrados; `puntos` es la misma cosa en píxeles.
+    const normal = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, z: 0 }));
+    const visto = new Array(33).fill(-1e9);
+    const VIS_ALTA = 0.5;   // por encima de esto el punto cuenta como visto
+    const VIS_BAJA = 0.3;   // por debajo se olvida (histéresis entre ambos)
+    const AGUANTE_MS = 300; // cuánto sobrevive un punto que se pierde
+
+    /* ---------------- suavizado ---------------- */
+
+    /**
+     * One Euro: suaviza mucho cuando el punto está quieto y poco cuando se mueve,
+     * que es justo lo que hace falta para quitar el temblor sin añadir retardo.
+     */
+    // minCutoff alto = menos retardo; beta alto = deja pasar el movimiento rápido.
+    function crearFiltroUnoEuro(minCutoff = 3, beta = 0.12, dCutoff = 1) {
+      let previo = null, derivada = 0, tPrevio = 0;
+      const alfa = (corte, dt) => 1 / (1 + 1 / (2 * Math.PI * corte) / dt);
+      return {
+        filtrar(v, t) {
+          if (previo === null) { previo = v; tPrevio = t; return v; }
+          const dt = Math.max(1e-3, (t - tPrevio) / 1000);
+          tPrevio = t;
+          const d = (v - previo) / dt;
+          derivada += alfa(dCutoff, dt) * (d - derivada);
+          previo += alfa(minCutoff + beta * Math.abs(derivada), dt) * (v - previo);
+          return previo;
+        },
+        reiniciar() { previo = null; derivada = 0; },
+      };
+    }
+
+    const filtros = Array.from({ length: 33 }, () => ({
+      x: crearFiltroUnoEuro(),
+      y: crearFiltroUnoEuro(),
+      // La profundidad llega más ruidosa: un corte más bajo la deja quieta.
+      z: crearFiltroUnoEuro(1.5, 0.1),
+    }));
+    const anchosHombro = [];
+    const largosTorso = [];
+    const muestrasTemblor = [];
+    let escalaActual = 60;
+    // 1 de frente, ~0,55 de perfil: estrecha el torso sin hacerlo desaparecer.
+    let giroCuerpo = 1;
+    // Rectángulo donde el vídeo se dibuja en el canvas: lo necesita el mapa de
+    // profundidad para pasar de coordenadas del lienzo a su rejilla.
+    let encuadre = null;
+
+    function reiniciarSuavizado() {
+      filtros.forEach((f) => { f.x.reiniciar(); f.y.reiniciar(); f.z.reiniciar(); });
+      visto.fill(-1e9);
+      anchosHombro.length = 0;
+      largosTorso.length = 0;
+      muestrasTemblor.length = 0;
+    }
+
+    /** Filtra, aplica histéresis y guarda el resultado en `normal`. */
+    function suavizar(lms, t) {
+      if (!lms) return;
+      const conFiltro = casillaSuave.checked;
+      for (let i = 0; i < 33; i++) {
+        const lm = lms[i];
+        if (!lm) continue;
+        const v = lm.visibility === undefined ? 1 : lm.visibility;
+        if (v >= VIS_ALTA) visto[i] = t;
+        else if (v < VIS_BAJA) visto[i] = -1e9;
+
+        normal[i].x = conFiltro ? filtros[i].x.filtrar(lm.x, t) : lm.x;
+        normal[i].y = conFiltro ? filtros[i].y.filtrar(lm.y, t) : lm.y;
+        // La z no se usa para colocar, sino para saber qué parte del cuerpo
+        // está delante: es lo que hace que un perfil se lea como un volumen.
+        normal[i].z = conFiltro ? filtros[i].z.filtrar(lm.z || 0, t) : (lm.z || 0);
+      }
+    }
+
+    /* ---------------- escena ---------------- */
+
+    // 1 · camiseta: malla con UV real, deformada por hombros y caderas
+    const COLS = 12, FILAS = 16;
+    const geoCamiseta = new THREE.BufferGeometry();
+    const posiciones = new Float32Array(COLS * FILAS * 3);
+    const uvs = new Float32Array(COLS * FILAS * 2);
+    for (let j = 0; j < FILAS; j++) {
+      for (let i = 0; i < COLS; i++) {
+        const k = j * COLS + i;
+        uvs[k * 2] = i / (COLS - 1);
+        uvs[k * 2 + 1] = 1 - j / (FILAS - 1);
+      }
+    }
+    const indices = [];
+    for (let j = 0; j < FILAS - 1; j++) {
+      for (let i = 0; i < COLS - 1; i++) {
+        const a = j * COLS + i, b = a + 1, c = a + COLS, d = c + 1;
+        indices.push(a, c, b, b, c, d);
+      }
+    }
+    geoCamiseta.setIndex(indices);
+    geoCamiseta.setAttribute('position', new THREE.BufferAttribute(posiciones, 3));
+    geoCamiseta.attributes.position.setUsage(THREE.DynamicDrawUsage);
+    geoCamiseta.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
+    // Profundidad del mapa que corresponde a la tela; la usa el descarte del shader.
+    const profundoCamiseta = new THREE.BufferAttribute(new Float32Array(COLS * FILAS), 1);
+    geoCamiseta.setAttribute('aProfundo', profundoCamiseta);
+    // Relieve por vértice de la tela: cuánto se adelanta o atrasa cada punto
+    // respecto de la profundidad media de la camiseta, y su valor normalizado.
+    const relieveCamiseta = new Float32Array(COLS * FILAS);
+    const relieveNormaCamiseta = new Float32Array(COLS * FILAS).fill(0.5);
+
+    const textura = (() => {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#f2ece1';
+      ctx.fillRect(0, 0, 512, 512);
+      ctx.fillStyle = '#f4533f';
+      ctx.fillRect(0, 96, 512, 26);
+      ctx.fillRect(0, 470, 512, 42);
+      ctx.strokeStyle = '#0e1216';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(150, 190, 212, 212);
+      ctx.fillStyle = '#0e1216';
+      ctx.font = 'bold 74px "Space Grotesk", system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('VM', 256, 300);
+      ctx.font = '500 26px "IBM Plex Mono", monospace';
+      ctx.fillText('VIVAMODA', 256, 350);
+      ctx.strokeStyle = '#1d6b73';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(256, 240, 150, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.stroke();
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
+
+    const camiseta = new THREE.Mesh(
+      geoCamiseta,
+      // Estándar y no básico: con normales el relieve de la tela se ilumina y el
+      // volumen se lee, en vez de quedar como una pegatina plana.
+      new THREE.MeshStandardMaterial({ map: textura, roughness: 0.9, metalness: 0.02, side: THREE.DoubleSide }),
+    );
+    camiseta.frustumCulled = false;
+    camiseta.renderOrder = 1;
+    escena.add(camiseta);
+
+    // 2 · huesos: 33 puntos y las uniones
+    const geoHuesos = new THREE.BufferGeometry();
+    geoHuesos.setAttribute('position', new THREE.BufferAttribute(new Float32Array(HUESOS.length * 6), 3));
+    const huesos = new THREE.LineSegments(
+      geoHuesos,
+      new THREE.LineBasicMaterial({ color: 0xf4533f, transparent: true, opacity: 0.75 }),
+    );
+    huesos.frustumCulled = false;
+    escena.add(huesos);
+
+    const geoPuntos = new THREE.BufferGeometry();
+    geoPuntos.setAttribute('position', new THREE.BufferAttribute(new Float32Array(33 * 3), 3));
+    const articulaciones = new THREE.Points(
+      geoPuntos,
+      new THREE.PointsMaterial({ color: 0xe7edf4, size: 5, sizeAttenuation: false }),
+    );
+    articulaciones.frustumCulled = false;
+    escena.add(articulaciones);
+
+    // 3 · anclas múltiples
+    function crearAnclas() {
+      const grupo = new THREE.Group();
+      const metal = new THREE.MeshBasicMaterial({ color: 0x1b2430 });
+      const brillo = new THREE.MeshBasicMaterial({ color: 0xf4533f });
+      const hueso = new THREE.MeshBasicMaterial({ color: 0xe7edf4 });
+
+      const sombrero = new THREE.Group();
+      const copa = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.66, 0.62, 20), metal);
+      copa.position.y = -0.28;
+      const ala = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.09, 28), metal);
+      sombrero.add(copa, ala);
+      sombrero.name = 'sombrero';
+
+      const hombreraIzq = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), brillo);
+      const hombreraDer = hombreraIzq.clone();
+      const pulseraIzq = new THREE.Mesh(new THREE.TorusGeometry(1, 0.26, 10, 22), hueso);
+      const pulseraDer = pulseraIzq.clone();
+      const tobilloIzq = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.7, 0.7), metal);
+      const tobilloDer = tobilloIzq.clone();
+
+      grupo.add(sombrero, hombreraIzq, hombreraDer, pulseraIzq, pulseraDer, tobilloIzq, tobilloDer);
+      grupo.userData = { sombrero, hombreraIzq, hombreraDer, pulseraIzq, pulseraDer, tobilloIzq, tobilloDer };
+      return grupo;
+    }
+    const anclas = crearAnclas();
+    escena.add(anclas);
+
+    // La cámara ortográfica va con top=0 y bottom=alto para que las coordenadas
+    // y crezcan hacia abajo, como en un canvas. Eso invierte el frustum, y three
+    // descarta todo lo que lo comprueba: en esta escena el culling va apagado.
+    const sinCulling = (obj) => obj.traverse((o) => { o.frustumCulled = false; });
+    sinCulling(anclas);
+
+    // 4 · oclusión: cápsulas de los brazos que sólo escriben profundidad
+    const materialOclusor = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true });
+    const brazos = [0, 1, 2, 3].map(() => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 14), materialOclusor);
+      m.renderOrder = -1;
+      m.frustumCulled = false;
+      escena.add(m);
+      return m;
+    });
+
+    // Disco plano y quieto: silueta constante, para poder medir la oclusión
+    // comparando píxeles con la casilla encendida y apagada.
+    const medalla = new THREE.Mesh(
+      new THREE.CircleGeometry(1, 48),
+      new THREE.MeshBasicMaterial({ color: 0x69d3c4, side: THREE.DoubleSide }),
+    );
+    medalla.renderOrder = 0;
+    escena.add(medalla);
+    sinCulling(medalla);
+
+    /* ---------------- malla densa del cuerpo ---------------- */
+
+    // Misma idea que la malla facial de MindAR: una superficie continua con
+    // topología fija que se recalcula cada cuadro, no un puñado de quads sueltos.
+    // Quince tubos de sección elíptica —torso, cuello, cabeza y tres por cada
+    // extremidad— dan 682 vértices y 944 triángulos, con UV propios.
+    //
+    // La profundidad de cada tubo sale del mapa de Depth Anything V2 (el ONNX que
+    // usa la lente) y, mientras ese mapa no esté fresco, de la z de los 33 puntos.
+    // Así el cuerpo tiene volumen de verdad y un perfil se ordena solo.
+
+    const ESCALA_MAPA = 0.9; // cuánto se abre el mapa de profundidad, en px
+    // Cuánto se exagera el relieve por vértice: 1 deja la misma escala que la
+    // profundidad de los tubos, y el tope evita que un hueco del mapa estire la
+    // malla hasta el fondo de la escena.
+    const ESCALA_RELIEVE = 1;
+    const TOPE_RELIEVE = 0.35; // fracción de la unidad de cuerpo
+
+    let camisetaZ = 0;
+    let camisetaD = 0.5;
+
+    function p3(i) {
+      return { x: puntos[i].x, y: puntos[i].y, z: normal[i].z };
+    }
+
+    function medio3(i, j) {
+      return {
+        x: (puntos[i].x + puntos[j].x) / 2,
+        y: (puntos[i].y + puntos[j].y) / 2,
+        z: (normal[i].z + normal[j].z) / 2,
+      };
+    }
+
+    // Prolonga un hueso para dar largo a manos y pies.
+    function alargar3(i, j, k) {
+      const dx = puntos[j].x - puntos[i].x;
+      const dy = puntos[j].y - puntos[i].y;
+      const d = Math.hypot(dx, dy) || 1;
+      return {
+        x: puntos[j].x + (dx / d) * escalaActual * k,
+        y: puntos[j].y + (dy / d) * escalaActual * k,
+        z: normal[j].z,
+      };
+    }
+
+    /** Profundidad del mapa en un punto, en la unidad 0..1 del mapa; null si no hay mapa fresco. */
+    function profundidadMapaNorma(x, y) {
+      const mapa = window.Profundo;
+      if (!mapa || !mapa.vigente() || !encuadre) return null;
+      return mapa.muestrear(x, y, encuadre);
+    }
+
+    /** La misma profundidad, en px de mundo; null si no hay mapa fresco. */
+    function profundidadMapa(x, y) {
+      const d = profundidadMapaNorma(x, y);
+      return d === null ? null : (d - 0.5) * escalaActual * ESCALA_MAPA;
+    }
+
+    // r0 = radio en el extremo `a` (unidades de cuerpo: 1 = ancho de hombros),
+    // r1 = radio en `b`. El primer valor es el ancho visible; el segundo, la
+    // profundidad del tubo, que es lo que hace que un perfil sea un volumen.
+    const PARTES = [
+      { n: 'torso', a: () => medio3(CADERA_IZQ, CADERA_DER), b: () => medio3(HOMBRO_IZQ, HOMBRO_DER),
+        lados: 14, anillos: 9, r0: [0.3, 0.15], r1: [0.4, 0.17], estrecha: true,
+        req: [CADERA_IZQ, CADERA_DER, HOMBRO_IZQ, HOMBRO_DER] },
+      { n: 'cuello', a: () => medio3(HOMBRO_IZQ, HOMBRO_DER),
+        b: () => ({ x: puntos[NARIZ].x, y: puntos[NARIZ].y + escalaActual * 0.12, z: normal[NARIZ].z }),
+        lados: 8, anillos: 3, r0: [0.12, 0.1], r1: [0.09, 0.08],
+        req: [NARIZ, HOMBRO_IZQ, HOMBRO_DER] },
+      { n: 'cabeza', a: () => ({ x: puntos[NARIZ].x, y: puntos[NARIZ].y - escalaActual * 0.22, z: normal[NARIZ].z }),
+        b: () => ({ x: puntos[NARIZ].x, y: puntos[NARIZ].y + escalaActual * 0.22, z: normal[NARIZ].z }),
+        lados: 12, anillos: 7, r0: [0.2, 0.19], r1: [0.2, 0.19], esfera: true,
+        req: [NARIZ] },
+
+      { n: 'brazoIzq', a: () => p3(HOMBRO_IZQ), b: () => p3(CODO_IZQ),
+        lados: 10, anillos: 4, r0: [0.13, 0.115], r1: [0.1, 0.09], req: [HOMBRO_IZQ, CODO_IZQ] },
+      { n: 'antebrazoIzq', a: () => p3(CODO_IZQ), b: () => p3(MUNECA_IZQ),
+        lados: 10, anillos: 4, r0: [0.1, 0.09], r1: [0.062, 0.055], req: [CODO_IZQ, MUNECA_IZQ] },
+      { n: 'manoIzq', a: () => p3(MUNECA_IZQ), b: () => alargar3(CODO_IZQ, MUNECA_IZQ, 0.16),
+        lados: 8, anillos: 3, r0: [0.062, 0.05], r1: [0.038, 0.03], req: [MUNECA_IZQ, CODO_IZQ] },
+
+      { n: 'brazoDer', a: () => p3(HOMBRO_DER), b: () => p3(CODO_DER),
+        lados: 10, anillos: 4, r0: [0.13, 0.115], r1: [0.1, 0.09], req: [HOMBRO_DER, CODO_DER] },
+      { n: 'antebrazoDer', a: () => p3(CODO_DER), b: () => p3(MUNECA_DER),
+        lados: 10, anillos: 4, r0: [0.1, 0.09], r1: [0.062, 0.055], req: [CODO_DER, MUNECA_DER] },
+      { n: 'manoDer', a: () => p3(MUNECA_DER), b: () => alargar3(CODO_DER, MUNECA_DER, 0.16),
+        lados: 8, anillos: 3, r0: [0.062, 0.05], r1: [0.038, 0.03], req: [MUNECA_DER, CODO_DER] },
+
+      { n: 'musloIzq', a: () => p3(CADERA_IZQ), b: () => p3(RODILLA_IZQ),
+        lados: 10, anillos: 4, r0: [0.185, 0.165], r1: [0.12, 0.11], req: [CADERA_IZQ, RODILLA_IZQ] },
+      { n: 'piernaIzq', a: () => p3(RODILLA_IZQ), b: () => p3(TOBILLO_IZQ),
+        lados: 10, anillos: 4, r0: [0.12, 0.11], r1: [0.072, 0.062], req: [RODILLA_IZQ, TOBILLO_IZQ] },
+      { n: 'pieIzq', a: () => p3(TOBILLO_IZQ), b: () => alargar3(RODILLA_IZQ, TOBILLO_IZQ, 0.14),
+        lados: 8, anillos: 3, r0: [0.072, 0.06], r1: [0.04, 0.035], req: [TOBILLO_IZQ, RODILLA_IZQ] },
+
+      { n: 'musloDer', a: () => p3(CADERA_DER), b: () => p3(RODILLA_DER),
+        lados: 10, anillos: 4, r0: [0.185, 0.165], r1: [0.12, 0.11], req: [CADERA_DER, RODILLA_DER] },
+      { n: 'piernaDer', a: () => p3(RODILLA_DER), b: () => p3(TOBILLO_DER),
+        lados: 10, anillos: 4, r0: [0.12, 0.11], r1: [0.072, 0.062], req: [RODILLA_DER, TOBILLO_DER] },
+      { n: 'pieDer', a: () => p3(TOBILLO_DER), b: () => alargar3(RODILLA_DER, TOBILLO_DER, 0.14),
+        lados: 8, anillos: 3, r0: [0.072, 0.06], r1: [0.04, 0.035], req: [TOBILLO_DER, RODILLA_DER] },
+    ];
+
+    const VERTICES_MALLA = PARTES.reduce((n, p) => n + p.lados * p.anillos, 0);
+    const TRIANGULOS_MALLA = PARTES.reduce((n, p) => n + p.lados * (p.anillos - 1) * 2, 0);
+
+    const geoCuerpo = new THREE.BufferGeometry();
+    const posCuerpo = new Float32Array(VERTICES_MALLA * 3);
+    const uvCuerpo = new Float32Array(VERTICES_MALLA * 2);
+    const indiceCuerpo = [];
+    {
+      let v = 0;
+      for (const p of PARTES) {
+        p.inicio = v;
+        p.z = 0;
+        // Profundidad del mapa para esta parte, en la unidad 0..1 del mapa: es
+        // contra ella contra la que se compara cada píxel en la oclusión.
+        p.d = 0.5;
+        for (let i = 0; i < p.anillos; i++) {
+          for (let j = 0; j < p.lados; j++) {
+            const k = v + i * p.lados + j;
+            uvCuerpo[k * 2] = j / p.lados;
+            uvCuerpo[k * 2 + 1] = 1 - i / Math.max(1, p.anillos - 1);
+          }
+        }
+        for (let i = 0; i < p.anillos - 1; i++) {
+          for (let j = 0; j < p.lados; j++) {
+            const j2 = (j + 1) % p.lados;
+            const a = v + i * p.lados + j;
+            const b = v + i * p.lados + j2;
+            const c = v + (i + 1) * p.lados + j;
+            const d = v + (i + 1) * p.lados + j2;
+            indiceCuerpo.push(a, c, b, b, c, d);
+          }
+        }
+        v += p.lados * p.anillos;
+      }
+    }
+    geoCuerpo.setIndex(indiceCuerpo);
+    geoCuerpo.setAttribute('position', new THREE.BufferAttribute(posCuerpo, 3).setUsage(THREE.DynamicDrawUsage));
+    geoCuerpo.setAttribute('uv', new THREE.BufferAttribute(uvCuerpo, 2));
+    const profundoCuerpo = new THREE.BufferAttribute(new Float32Array(VERTICES_MALLA), 1).setUsage(THREE.DynamicDrawUsage);
+    geoCuerpo.setAttribute('aProfundo', profundoCuerpo);
+    // Relieve por vértice (px de escena y profundidad normalizada del mapa). Se
+    // suaviza en el tiempo porque el mapa llega a 3 mapas/s y un vértice no
+    // puede saltar cada vez que se recalcula.
+    const relieveVert = new Float32Array(VERTICES_MALLA);
+    const relieveNorma = new Float32Array(VERTICES_MALLA).fill(0.5);
+    let relieveSuma = 0;
+    let relieveCuenta = 0;
+
+    const texturaCuerpo = (() => {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#d9b6a2';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = 'rgba(14, 18, 22, 0.22)';
+      ctx.lineWidth = 2;
+      for (let x = 0; x <= 256; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 256); ctx.stroke(); }
+      for (let y = 0; y <= 256; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(256, y); ctx.stroke(); }
+      ctx.fillStyle = 'rgba(14, 18, 22, 0.75)';
+      ctx.font = '600 20px "IBM Plex Mono", monospace';
+      ctx.fillText('VM', 14, 30);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    })();
+
+    // Luz: sin ella un material con volumen se ve plano y la malla pierde el
+    // sentido de que se busca. El resto de la escena sigue con MeshBasic.
+    escena.add(new THREE.HemisphereLight(0xffffff, 0x1b2430, 1.5));
+    const luzCuerpo = new THREE.DirectionalLight(0xffffff, 2.2);
+    luzCuerpo.position.set(-0.45, 0.9, 1.6);
+    escena.add(luzCuerpo);
+
+    const MATERIALES_CUERPO = {
+      piel: new THREE.MeshStandardMaterial({ color: 0xd9b6a2, roughness: 0.85, metalness: 0.05, side: THREE.DoubleSide }),
+      uv: new THREE.MeshStandardMaterial({ map: texturaCuerpo, roughness: 0.8, metalness: 0.05, side: THREE.DoubleSide }),
+      alambre: new THREE.MeshBasicMaterial({ color: 0xe7edf4, wireframe: true, transparent: true, opacity: 0.85 }),
+    };
+
+    const mallaCuerpo = new THREE.Mesh(geoCuerpo, MATERIALES_CUERPO.piel);
+    mallaCuerpo.frustumCulled = false;
+    escena.add(mallaCuerpo);
+
+    /* ---------------- oclusión real por píxel ---------------- */
+
+    // El mapa de Depth Anything V2 no sólo da relieve: también dice qué hay
+    // DELANTE del cuerpo. Cada fragmento compara la profundidad del mapa en su
+    // propio píxel con la de la parte que lo dibuja (ambas en la unidad 0..1 del
+    // mapa, así que no hay que calibrar metros) y se descarta si lo real está
+    // más cerca. Es lo que hace que una mano, una silla o una botella pasen por
+    // delante de la malla y de la camiseta en vez de quedar detrás.
+    const uniProfundo = {
+      uMapa: { value: null },
+      uEncuadre: { value: new THREE.Vector4(0, 0, 1, 1) },
+      uUmbral: { value: 0.06 },
+      uActivo: { value: 0 },
+    };
+    let profundoUltimo = 0;
+    let oclusionRealActiva = false;
+
+    function aplicarOclusionReal(material) {
+      material.onBeforeCompile = (shader) => {
+        shader.uniforms.uMapa = uniProfundo.uMapa;
+        shader.uniforms.uEncuadre = uniProfundo.uEncuadre;
+        shader.uniforms.uUmbral = uniProfundo.uUmbral;
+        shader.uniforms.uActivo = uniProfundo.uActivo;
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nattribute float aProfundo;\nvarying float vProfundo;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvProfundo = aProfundo;');
+        shader.fragmentShader = shader.fragmentShader
+          .replace('#include <common>', [
+            '#include <common>',
+            'uniform sampler2D uMapa;',
+            'uniform vec4 uEncuadre;',
+            'uniform float uUmbral;',
+            'uniform float uActivo;',
+            'varying float vProfundo;',
+          ].join('\n'))
+          .replace('#include <clipping_planes_fragment>', [
+            '#include <clipping_planes_fragment>',
+            'if (uActivo > 0.5) {',
+            '  float u = (gl_FragCoord.x - uEncuadre.x) / uEncuadre.z;',
+            '  float v = (gl_FragCoord.y - uEncuadre.y) / uEncuadre.w;',
+            '  if (u > 0.0 && u < 1.0 && v > 0.0 && v < 1.0) {',
+            '    float d = texture2D(uMapa, vec2(u, 1.0 - v)).r;',
+            '    if (d > vProfundo + uUmbral) discard;',
+            '  }',
+            '}',
+          ].join('\n'));
+      };
+      material.needsUpdate = true;
+    }
+
+    aplicarOclusionReal(camiseta.material);
+    aplicarOclusionReal(MATERIALES_CUERPO.piel);
+    aplicarOclusionReal(MATERIALES_CUERPO.uv);
+
+    /** Copia el último mapa a una textura y deja el encuadre del vídeo en píxeles. */
+    function sincronizarProfundo() {
+      const mapa = window.Profundo.crudo();
+      oclusionRealActiva = Boolean(
+        casillaOclusionReal.checked && mapa && window.Profundo.vigente() && encuadre,
+      );
+
+      if (mapa && mapa.t !== profundoUltimo) {
+        profundoUltimo = mapa.t;
+        const bytes = new Uint8Array(mapa.datos.length);
+        for (let i = 0; i < bytes.length; i++) {
+          bytes[i] = Math.max(0, Math.min(255, Math.round(mapa.datos[i] * 255)));
+        }
+        if (!uniProfundo.uMapa.value) {
+          const t = new THREE.DataTexture(bytes, mapa.ancho, mapa.alto, THREE.RedFormat, THREE.UnsignedByteType);
+          t.minFilter = THREE.NearestFilter;
+          t.magFilter = THREE.NearestFilter;
+          t.generateMipmaps = false;
+          uniProfundo.uMapa.value = t;
+        } else {
+          uniProfundo.uMapa.value.image.data = bytes;
+          uniProfundo.uMapa.value.needsUpdate = true;
+        }
+      }
+
+      uniProfundo.uActivo.value = oclusionRealActiva && uniProfundo.uMapa.value ? 1 : 0;
+
+      // Encuadre en píxeles del framebuffer: gl_FragCoord no sabe de CSS y su Y
+      // crece hacia arriba, al revés que el rectángulo del vídeo.
+      if (encuadre) {
+        const pr = renderizador.getPixelRatio();
+        const altoBuffer = renderizador.domElement.height || alto;
+        uniProfundo.uEncuadre.value.set(
+          encuadre.x * pr,
+          altoBuffer - (encuadre.y + encuadre.h) * pr,
+          encuadre.w * pr,
+          encuadre.h * pr,
+        );
+      }
+    }
+
+    const _pa = new THREE.Vector3();
+    const _pb = new THREE.Vector3();
+    const _eje = new THREE.Vector3();
+    const _u = new THREE.Vector3();
+    const _v = new THREE.Vector3();
+    const _c = new THREE.Vector3();
+    const EJE_Z = new THREE.Vector3(0, 0, 1);
+    const FUERA = 1e5;
+
+    function ocultarParte(p, arr) {
+      for (let k = p.inicio; k < p.inicio + p.lados * p.anillos; k++) {
+        arr[k * 3] = 0; arr[k * 3 + 1] = 0; arr[k * 3 + 2] = -FUERA;
+      }
+    }
+
+    function escribirParte(p, arr) {
+      const a = p.a();
+      const b = p.b();
+
+      // Profundidad de la parte: el mapa si está fresco; si no, la z de los puntos.
+      const norma = profundidadMapaNorma((a.x + b.x) / 2, (a.y + b.y) / 2);
+      let objetivo = norma === null ? null : (norma - 0.5) * escalaActual * ESCALA_MAPA;
+      // La misma cifra sin pasar a píxeles, suavizada aparte: es el valor contra
+      // el que el shader descarta los píxeles tapados por algo real.
+      if (norma !== null) p.d += (norma - p.d) * 0.25;
+      if (objetivo === null) {
+        // Media de los puntos que sostienen la parte: la cabeza solo tiene uno.
+        let suma = 0;
+        for (const i of p.req) suma += profundidad(i);
+        objetivo = suma / p.req.length;
+      }
+      p.z += (objetivo - p.z) * 0.25;
+
+      const z = Z.cuerpo + p.z;
+      _pa.set(ax(a.x), ay(a.y), z);
+      _pb.set(ax(b.x), ay(b.y), z);
+      _eje.subVectors(_pb, _pa);
+      if (_eje.lengthSq() < 1) { ocultarParte(p, arr); return; }
+      _eje.normalize();
+      // U queda en el plano de la pantalla y V en la profundidad: la sección del
+      // tubo es una elipse ancha de frente y delgada hacia la cámara.
+      _u.crossVectors(_eje, EJE_Z);
+      if (_u.lengthSq() < 1e-6) _u.set(1, 0, 0);
+      _u.normalize();
+      _v.crossVectors(_eje, _u).normalize();
+
+      const estrecha = p.estrecha ? giroCuerpo : 1;
+      // Hacia dónde de la sección es «cara a la cámara»: un seno positivo en el
+      // eje de profundidad puede ir hacia un lado u otro según cómo quedó `_v`.
+      const haciaCamara = _v.z >= 0 ? 1 : -1;
+      const conMapa = Boolean(window.Profundo.vigente() && encuadre);
+      const tope = escalaActual * TOPE_RELIEVE;
+      const attrProf = profundoCuerpo.array;
+      for (let i = 0; i < p.anillos; i++) {
+        const t = p.anillos === 1 ? 0 : i / (p.anillos - 1);
+        const curva = p.esfera ? Math.sin(Math.PI * t) : 1;
+        const rU = (p.r0[0] + (p.r1[0] - p.r0[0]) * t) * curva * estrecha * escalaActual;
+        const rV = (p.r0[1] + (p.r1[1] - p.r0[1]) * t) * curva * escalaActual;
+        _c.lerpVectors(_pa, _pb, t);
+        for (let j = 0; j < p.lados; j++) {
+          const ang = (j / p.lados) * Math.PI * 2;
+          const co = Math.cos(ang) * rU;
+          const si = Math.sin(ang) * rV;
+          const n = p.inicio + i * p.lados + j;
+          const k = n * 3;
+          const x = _c.x + _u.x * co + _v.x * si;
+          const y = _c.y + _u.y * co + _v.y * si;
+          let z = _c.z + _u.z * co + _v.z * si;
+
+          // Relieve: la cara del tubo que mira a la cámara adopta la profundidad
+          // del mapa en SU píxel, no la del centro de la parte. Así la malla se
+          // hincha donde el cuerpo se hincha (pecho, tripa, hombro) y se hunde
+          // donde se hunde, en vez de ser un tubo de radio fijo.
+          let norma = p.d;
+          if (conMapa) {
+            const d = profundidadMapaNorma(x + ancho / 2, alto / 2 - y);
+            if (d !== null) {
+              norma = d;
+              const peso = Math.max(0, Math.min(1, haciaCamara * Math.sin(ang)));
+              // Hacia la cámara el relieve puede salir bastante (pecho, tripa y
+              // hombro se adelantan); hacia atrás se acota más, porque un hueco
+              // del mapa sólo debe hundir la superficie, no plegarla.
+              const delta = Math.max(-tope * 0.4, Math.min(tope, (d - p.d) * escalaActual * ESCALA_RELIEVE));
+              relieveVert[n] += (delta - relieveVert[n]) * 0.3;
+              z += peso * relieveVert[n];
+              relieveSuma += Math.abs(peso * relieveVert[n]);
+              relieveCuenta += 1;
+            }
+          }
+          relieveNorma[n] += (norma - relieveNorma[n]) * 0.3;
+          // La oclusión compara por vértice, no por parte: así no se recorta la
+          // propia curva del cuerpo cuando el relieve la adelanta.
+          attrProf[n] = relieveNorma[n];
+
+          arr[k] = x;
+          arr[k + 1] = y;
+          arr[k + 2] = z;
+        }
+      }
+    }
+
+    function actualizarMallaCuerpo() {
+      const activo = casillaMallaCuerpo.checked && !!resultado;
+      mallaCuerpo.visible = activo;
+      if (!activo) return;
+
+      mallaCuerpo.material = MATERIALES_CUERPO[selectorCuerpo.value] || MATERIALES_CUERPO.piel;
+      const arr = geoCuerpo.attributes.position.array;
+      relieveSuma = 0;
+      relieveCuenta = 0;
+      for (const p of PARTES) {
+        if (p.req.every(visible)) escribirParte(p, arr);
+        else ocultarParte(p, arr);
+      }
+      geoCuerpo.attributes.position.needsUpdate = true;
+      profundoCuerpo.needsUpdate = true;
+      // Sin normales el material estándar no puede sombrear el relieve: la
+      // silueta se vería, pero el volumen del cuerpo no. Son ~1.000 triángulos.
+      geoCuerpo.computeVertexNormals();
+    }
+
+    /* ---------------- mapeo vídeo → píxeles ---------------- */
+
+    function redimensionar() {
+      ancho = lienzo.clientWidth || innerWidth;
+      alto = lienzo.clientHeight || innerHeight;
+      renderizador.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
+      renderizador.setSize(ancho, alto, false);
+      camara.left = -ancho / 2;
+      camara.right = ancho / 2;
+      camara.top = alto / 2;
+      camara.bottom = -alto / 2;
+      camara.updateProjectionMatrix();
+    }
+    window.addEventListener('resize', redimensionar);
+
+    // La escena se piensa en píxeles con origen arriba a la izquierda; la cámara
+    // va centrada y con la Y hacia arriba, como three espera.
+    const ax = (x) => x - ancho / 2;
+    const ay = (y) => alto / 2 - y;
+
+    // Convierte los puntos normalizados (ya filtrados) a píxeles del lienzo,
+    // con el mismo criterio que el `object-fit: contain` del vídeo.
+    function mapear() {
+      const vw = video.videoWidth || 640;
+      const vh = video.videoHeight || 480;
+      const escala = Math.min(ancho / vw, alto / vh);
+      const dx = (ancho - vw * escala) / 2;
+      const dy = (alto - vh * escala) / 2;
+      encuadre = { x: dx, y: dy, w: vw * escala, h: vh * escala };
+      for (let i = 0; i < 33; i++) {
+        puntos[i].x = normal[i].x * vw * escala + dx;
+        puntos[i].y = normal[i].y * vh * escala + dy;
+        puntos[i].z = normal[i].z;
+        puntos[i].v = visible(i) ? 1 : 0;
+      }
+    }
+
+    const visible = (i) => performance.now() - visto[i] < AGUANTE_MS;
+
+    const mediana = (v) => {
+      if (!v.length) return 0;
+      const orden = [...v].sort((a, b) => a - b);
+      return orden[Math.floor(orden.length / 2)];
+    };
+
+    /**
+     * Profundidad en píxeles a partir de la `z` del modelo. MediaPipe pone el
+     * origen en la cadera y da valores negativos hacia la cámara, así que se
+     * invierte el signo. Se acota para que un salto del detector no estampe una
+     * mano en la otra punta de la escena.
+     */
+    function profundidad(i) {
+      const z = Number.isFinite(normal[i].z) ? normal[i].z : 0;
+      return Math.max(-0.7, Math.min(0.7, -z)) * escalaActual;
+    }
+    const profundidadMedia = (i, j) => (profundidad(i) + profundidad(j)) / 2;
+
+    /**
+     * Unidad de cuerpo en píxeles. Antes era sólo el ancho de hombros, que se
+     * desploma al girar: de perfil ambos hombros caen casi en la misma vertical
+     * y con ellos encogía la camiseta, la malla, las anclas y la medalla. Ahora
+     * se mide también el largo del torso (hombro medio → cadera media), que no
+     * depende del giro: en un cuerpo de frente mide ~1,1 veces el ancho de
+     * hombros, así que `0.9 * largoTorso` es la misma unidad vista de lado.
+     */
+    function medirEscala() {
+      const anchoH = Math.hypot(
+        puntos[HOMBRO_DER].x - puntos[HOMBRO_IZQ].x,
+        puntos[HOMBRO_DER].y - puntos[HOMBRO_IZQ].y,
+      );
+      const mh = {
+        x: (puntos[HOMBRO_IZQ].x + puntos[HOMBRO_DER].x) / 2,
+        y: (puntos[HOMBRO_IZQ].y + puntos[HOMBRO_DER].y) / 2,
+      };
+      const mc = {
+        x: (puntos[CADERA_IZQ].x + puntos[CADERA_DER].x) / 2,
+        y: (puntos[CADERA_IZQ].y + puntos[CADERA_DER].y) / 2,
+      };
+      const largoT = Math.hypot(mc.x - mh.x, mc.y - mh.y);
+
+      if (visible(HOMBRO_IZQ) && visible(HOMBRO_DER) && anchoH > 1) {
+        anchosHombro.push(anchoH);
+        if (anchosHombro.length > 12) anchosHombro.shift();
+      }
+      if (visible(CADERA_IZQ) && visible(CADERA_DER) && largoT > 1) {
+        largosTorso.push(largoT);
+        if (largosTorso.length > 12) largosTorso.shift();
+      }
+
+      const porHombros = mediana(anchosHombro);
+      const porTorso = 0.9 * mediana(largosTorso);
+      const objetivo = Math.max(porHombros, porTorso);
+      if (!objetivo) return escalaActual;
+
+      // Qué fracción del ancho real se ve según el giro: 1 de frente, ~0,55 de
+      // perfil. Con esto el torso se estrecha como un cuerpo girado, sin
+      // desaparecer como hacía antes.
+      const esperado = porTorso || porHombros;
+      const giroObjetivo = Math.max(0.55, Math.min(1, porHombros / (esperado * 1.05)));
+      giroCuerpo += (giroObjetivo - giroCuerpo) * 0.25;
+      escalaActual += (objetivo - escalaActual) * 0.35;
+      return escalaActual;
+    }
+
+    /** Guarda una muestra del hombro por cuadro. */
+    function registrarTemblor() {
+      if (!visible(HOMBRO_IZQ)) { muestrasTemblor.length = 0; return; }
+      muestrasTemblor.push(puntos[HOMBRO_IZQ].x);
+      if (muestrasTemblor.length > 90) muestrasTemblor.shift();
+    }
+
+    /**
+     * Temblor = desviación típica de la segunda diferencia de la posición del
+     * hombro. Así el movimiento de la persona no cuenta, sólo el ruido del
+     * detector: sirve para comparar con el filtro encendido y apagado.
+     */
+    function temblorActual() {
+      if (muestrasTemblor.length < 20) return null;
+      const d2 = [];
+      for (let i = 2; i < muestrasTemblor.length; i++) {
+        d2.push(muestrasTemblor[i] - 2 * muestrasTemblor[i - 1] + muestrasTemblor[i - 2]);
+      }
+      const m = d2.reduce((a, b) => a + b, 0) / d2.length;
+      const varianza = d2.reduce((a, b) => a + (b - m) ** 2, 0) / d2.length;
+      return Math.sqrt(varianza) / Math.sqrt(6);
+    }
+
+    /* ---------------- dibujo ---------------- */
+
+    function actualizarCamiseta() {
+      if (!visible(HOMBRO_IZQ) || !visible(HOMBRO_DER)) { camiseta.visible = false; return; }
+      camiseta.visible = casillaCamiseta.checked;
+
+      const a = puntos[HOMBRO_IZQ], b = puntos[HOMBRO_DER];
+      // De perfil el ancho proyectado se queda en poco más que la profundidad
+      // del tórax: `giroCuerpo` lo acompaña en vez de dejar la camiseta plana.
+      const anchoHombros = escalaActual * giroCuerpo;
+      const arriba = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+
+      let abajo;
+      if (visible(CADERA_IZQ) && visible(CADERA_DER)) {
+        const c = puntos[CADERA_IZQ], d = puntos[CADERA_DER];
+        abajo = { x: (c.x + d.x) / 2, y: (c.y + d.y) / 2, ancho: Math.hypot(d.x - c.x, d.y - c.y) };
+      } else {
+        // Sin caderas en cuadro: se estima el largo con el ancho de hombros.
+        abajo = { x: arriba.x, y: arriba.y + anchoHombros * 1.25, ancho: anchoHombros * 1.05 };
+      }
+
+      const collar = anchoHombros * 0.16;
+      // El mismo mapa de profundidad mueve la camiseta: así el brazo cercano pasa
+      // por delante de la tela y el lejano queda detrás, sin capas a mano.
+      const zMapa = profundidadMapa((arriba.x + abajo.x) / 2, (arriba.y + abajo.y) / 2);
+      camisetaZ += ((zMapa === null ? camisetaZ : zMapa) - camisetaZ) * 0.25;
+      const dMapa = profundidadMapaNorma((arriba.x + abajo.x) / 2, (arriba.y + abajo.y) / 2);
+      if (dMapa !== null) camisetaD += (dMapa - camisetaD) * 0.25;
+      profundoCamiseta.array.fill(camisetaD);
+      profundoCamiseta.needsUpdate = true;
+      const pos = geoCamiseta.attributes.position.array;
+      const tope = escalaActual * TOPE_RELIEVE;
+      for (let j = 0; j < FILAS; j++) {
+        const t = j / (FILAS - 1);
+        const cy = arriba.y - collar + (abajo.y + collar * 0.4 - arriba.y) * t;
+        const cx = arriba.x + (abajo.x - arriba.x) * t;
+        const medio = (anchoHombros * 0.55) * (1 - t) + (abajo.ancho * 0.58) * t;
+        const curva = 1 + 0.06 * Math.sin(Math.PI * t);
+        for (let i = 0; i < COLS; i++) {
+          const s = (i / (COLS - 1)) * 2 - 1;
+          const n = j * COLS + i;
+          const k = n * 3;
+          const x = ax(cx + s * medio * curva);
+          const y = ay(cy + Math.abs(s) * collar * 0.35);
+          pos[k] = x;
+          pos[k + 1] = y;
+
+          // La tela también toma el relieve: sigue el pecho y la tripa en vez de
+          // quedarse en un plano a una sola profundidad.
+          let z = Z.camiseta + camisetaZ;
+          const d = profundidadMapaNorma(x + ancho / 2, alto / 2 - y);
+          if (d !== null) {
+            const delta = Math.max(-tope, Math.min(tope, (d - camisetaD) * escalaActual * ESCALA_RELIEVE));
+            relieveCamiseta[n] += (delta - relieveCamiseta[n]) * 0.3;
+            relieveNormaCamiseta[n] += (d - relieveNormaCamiseta[n]) * 0.3;
+            z += relieveCamiseta[n];
+          }
+          pos[k + 2] = z;
+          profundoCamiseta.array[n] = relieveNormaCamiseta[n];
+        }
+      }
+      geoCamiseta.attributes.position.needsUpdate = true;
+      profundoCamiseta.needsUpdate = true;
+      geoCamiseta.computeVertexNormals();
+    }
+
+    function actualizarHuesos() {
+      const activo = casillaHuesos.checked;
+      huesos.visible = activo;
+      articulaciones.visible = activo;
+      if (!activo) return;
+      const seg = geoHuesos.attributes.position.array;
+      HUESOS.forEach(([i, j], n) => {
+        seg[n * 6] = ax(puntos[i].x); seg[n * 6 + 1] = ay(puntos[i].y); seg[n * 6 + 2] = Z.huesos;
+        seg[n * 6 + 3] = ax(puntos[j].x); seg[n * 6 + 4] = ay(puntos[j].y); seg[n * 6 + 5] = Z.huesos;
+      });
+      geoHuesos.attributes.position.needsUpdate = true;
+      const pts = geoPuntos.attributes.position.array;
+      for (let i = 0; i < 33; i++) {
+        pts[i * 3] = ax(puntos[i].x);
+        pts[i * 3 + 1] = ay(puntos[i].y);
+        pts[i * 3 + 2] = Z.huesos;
+      }
+      geoPuntos.attributes.position.needsUpdate = true;
+    }
+
+    function actualizarAnclas() {
+      const activo = casillaAnclas.checked;
+      anclas.visible = activo;
+      if (!activo) return;
+
+      const escala = escalaActual;
+      const d = anclas.userData;
+
+      const colocar = (obj, i, k, desplazamientoY = 0) => {
+        const ok = visible(i);
+        obj.visible = ok;
+        if (!ok) return;
+        obj.position.set(ax(puntos[i].x), ay(puntos[i].y + escala * desplazamientoY), Z.anclas);
+        // Achatado en Z: si no, una esfera de 30 px de radio se sale de la cámara.
+        obj.scale.set(escala * k, escala * k, escala * k * 0.2);
+      };
+
+      colocar(d.sombrero, NARIZ, 0.34, -0.06);
+      colocar(d.hombreraIzq, HOMBRO_IZQ, 0.11);
+      colocar(d.hombreraDer, HOMBRO_DER, 0.11);
+      colocar(d.pulseraIzq, MUNECA_IZQ, 0.075);
+      colocar(d.pulseraDer, MUNECA_DER, 0.075);
+      colocar(d.tobilloIzq, TOBILLO_IZQ, 0.09);
+      colocar(d.tobilloDer, TOBILLO_DER, 0.09);
+    }
+
+    const ARRIBA = new THREE.Vector3(0, 1, 0);
+    const DIRECCION = new THREE.Vector3();
+
+    function orientar(malla, i, j, radio) {
+      const a = puntos[i], b = puntos[j];
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const largo = Math.hypot(dx, dy) || 1;
+      // La z del hueso decide qué brazo tapa a cuál cuando el cuerpo gira.
+      malla.position.set(ax((a.x + b.x) / 2), ay((a.y + b.y) / 2), Z.brazos + profundidadMedia(i, j));
+      malla.scale.set(radio, largo, 0.5);
+      // La Y de pantalla crece hacia abajo; la de la escena, hacia arriba.
+      malla.quaternion.setFromUnitVectors(ARRIBA, DIRECCION.set(dx / largo, -dy / largo, 0));
+    }
+
+    function actualizarOclusion() {
+      // La medalla se queda siempre: es lo que el oclusor debe tapar. Comparar
+      // con la casilla apagada es la forma de comprobar que el truco funciona.
+      const activo = casillaOclusion.checked;
+      brazos.forEach((m) => { m.visible = activo; });
+
+      const escala = escalaActual;
+      const radio = escala * 0.075;
+
+      if (activo) {
+        const segmentos = [
+          [HOMBRO_IZQ, CODO_IZQ], [CODO_IZQ, MUNECA_IZQ],
+          [HOMBRO_DER, CODO_DER], [CODO_DER, MUNECA_DER],
+        ];
+        brazos.forEach((malla, n) => {
+          const [i, j] = segmentos[n];
+          if (!visible(i) || !visible(j)) { malla.visible = false; return; }
+          malla.visible = true;
+          orientar(malla, i, j, radio);
+        });
+      }
+
+      // La medalla vive detrás de los brazos: si el brazo pasa por delante,
+      // desaparece, que es justo lo que se quiere comprobar.
+      if (!visible(HOMBRO_IZQ) || !visible(HOMBRO_DER)) { medalla.visible = false; return; }
+      const centroX = (puntos[HOMBRO_IZQ].x + puntos[HOMBRO_DER].x) / 2;
+      const centroY = (puntos[HOMBRO_IZQ].y + puntos[HOMBRO_DER].y) / 2 + escala * 0.45;
+      medalla.visible = true;
+      medalla.position.set(ax(centroX), ay(centroY), Z.medalla);
+      medalla.scale.setScalar(escala * 0.16);
+    }
+
+    function actualizarEstado() {
+      if (estadoFijo) return;
+      const lms = resultado;
+      if (!lms) {
+        estadoEl.textContent = modoSinCamara ? 'pose sintética' : 'sin cuerpo';
+        puntoEl.classList.remove('activo');
+        cuentaEl.textContent = '0 puntos';
+        vistaEl.textContent = '—';
+        return;
+      }
+      let n = 0;
+      for (let i = 0; i < 33; i++) if (visible(i)) n++;
+      estadoEl.textContent = modoSinCamara ? 'pose sintética' : 'rastreando cuerpo';
+      puntoEl.classList.add('activo');
+      cuentaEl.textContent = n + ' puntos';
+      const nombreVista = giroCuerpo > 0.88 ? 'frontal' : giroCuerpo > 0.68 ? 'tres cuartos' : 'perfil';
+      vistaEl.textContent = nombreVista + ' · ' + Math.round(escalaActual) + ' px';
+    }
+
+    /* ---------------- bucle ---------------- */
+
+    // El cuadro va en una función con nombre para poder dispararlo a mano desde
+    // la consola (`prueba.cuadro()`): una pestaña en segundo plano congela
+    // requestAnimationFrame y sin esto no hay forma de medir nada.
+    function cuadro() {
+      const ahora = performance.now();
+
+      // El canvas puede cambiar de tamaño sin que lo haga la ventana (panel que
+      // se estrecha, zoom, rotación). Sin esto la escena se dibuja con el tamaño
+      // viejo y acaba fuera de cuadro.
+      const cw = lienzo.clientWidth;
+      const ch = lienzo.clientHeight;
+      if (cw && ch && (cw !== ancho || ch !== alto)) redimensionar();
+
+      if (modoSinCamara) suavizar(resultado, ahora);
+      else {
+        procesarCuadro(ahora);
+        // Un mapa de profundidad cada ~320 ms: es lo que da volumen a la malla.
+        if (video.readyState >= 2) window.Profundo.enviar(video, ahora);
+      }
+
+      if (resultado) {
+        mapear();
+        registrarTemblor();
+        escalaActual = medirEscala();
+        actualizarMallaCuerpo();
+        actualizarCamiseta();
+        actualizarHuesos();
+        actualizarAnclas();
+        actualizarOclusion();
+      } else {
+        camiseta.visible = false;
+        mallaCuerpo.visible = false;
+        huesos.visible = false;
+        articulaciones.visible = false;
+        anclas.visible = false;
+        brazos.forEach((m) => { m.visible = false; });
+        medalla.visible = false;
+      }
+
+      actualizarEstado();
+      sincronizarProfundo();
+      renderizador.render(escena, camara);
+
+      cuadros += 1;
+      if (ahora - ventana >= 700) {
+        fpsEl.textContent = Math.round((cuadros * 1000) / (ahora - ventana)) + ' fps';
+        const t = temblorActual();
+        temblorEl.textContent = t === null ? '±— px' : '±' + t.toFixed(1) + ' px';
+        const d = window.Profundo.datos();
+        const oclusion = oclusionRealActiva
+          ? ' · oclusión real ' + uniProfundo.uUmbral.value.toFixed(2)
+          : ' · oclusión real apagada';
+        const relieve = relieveCuenta ? ' · relieve ±' + Math.round(relieveSuma / relieveCuenta) + ' px' : '';
+        profundidadEl.textContent = (d.error
+          ? 'profundidad: sin modelo (' + d.error.slice(0, 60) + ')'
+          : d.listo
+            ? 'profundidad: ' + (d.inferencias ? Math.round(d.ms) + ' ms por mapa' : 'modelo listo')
+            : 'profundidad: cargando modelo') + relieve + oclusion;
+        cuadros = 0;
+        ventana = ahora;
+      }
+    }
+    renderizador.setAnimationLoop(cuadro);
+
+    /* ---------------- arranque ---------------- */
+
+    function poseSintetica(vista = 'frontal') {
+      const base = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.5, z: 0, visibility: 1 }));
+      const fijar = (i, x, y, z = 0, vis = 1) => { base[i] = { x, y, z, visibility: vis }; };
+
+      if (vista === 'perfil') {
+        // Cuerpo girado: los hombros caen casi en la misma vertical (14 px de
+        // ancho proyectado frente a 270 px de torso), que es justo lo que antes
+        // hundía la escala. La z separa el lado cercano del lejano, y la
+        // visibilidad del lado oculto baja sin llegar a perderse.
+        fijar(NARIZ, 0.40, 0.155, -0.09);
+        fijar(HOMBRO_IZQ, 0.50, 0.27, 0.08, 0.62); fijar(HOMBRO_DER, 0.52, 0.27, -0.06, 0.98);
+        fijar(CODO_IZQ, 0.52, 0.44, 0.10, 0.62); fijar(CODO_DER, 0.50, 0.43, -0.10, 0.98);
+        fijar(MUNECA_IZQ, 0.51, 0.53, 0.11, 0.62); fijar(MUNECA_DER, 0.56, 0.50, -0.12, 0.98);
+        fijar(CADERA_IZQ, 0.49, 0.55, 0.05, 0.72); fijar(CADERA_DER, 0.51, 0.55, -0.03, 0.98);
+        fijar(RODILLA_IZQ, 0.48, 0.72, 0.05, 0.72); fijar(RODILLA_DER, 0.50, 0.72, -0.03, 0.98);
+        fijar(TOBILLO_IZQ, 0.47, 0.90, 0.04, 0.72); fijar(TOBILLO_DER, 0.49, 0.90, -0.02, 0.98);
+        return base;
+      }
+
+      fijar(NARIZ, 0.50, 0.16);
+      fijar(11, 0.38, 0.27); fijar(12, 0.62, 0.27);
+      fijar(13, 0.33, 0.44); fijar(14, 0.67, 0.43);
+      // El antebrazo izquierdo cruza el pecho a propósito: así se ve la medalla
+      // desaparecer cuando la casilla de oclusión está activa.
+      fijar(15, 0.54, 0.37); fijar(16, 0.65, 0.50);
+      fijar(23, 0.42, 0.55); fijar(24, 0.58, 0.55);
+      fijar(25, 0.43, 0.72); fijar(26, 0.57, 0.72);
+      fijar(27, 0.43, 0.90); fijar(28, 0.57, 0.90);
+      return base;
+    }
+
+    async function permisoCamara() {
+      try { return (await navigator.permissions.query({ name: 'camera' })).state; }
+      catch { return 'desconocido'; }
+    }
+
+    // Un navegador puede no contestar nunca a `getUserMedia`: con la cámara
+    // bloqueada para el sitio, o cuando el contenedor incrustado no responde al
+    // aviso, la promesa se queda pendiente en vez de rechazar. Se corta a los 6 s
+    // y, si el stream llega tarde, se apagan sus pistas para no dejar la cámara
+    // encendida sin que nadie la use.
+    const ESPERA_CAMARA = 6000;
+
+    function pedirCamara() {
+      let tarde = null;
+      const pedido = navigator.mediaDevices.getUserMedia({
+        video: {
+          width: { ideal: 960 },
+          height: { ideal: 720 },
+          frameRate: { ideal: 30, max: 60 },
+          facingMode: 'user',
+        },
+        audio: false,
+      }).then((s) => {
+        if (tarde) {
+          s.getTracks().forEach((t) => t.stop());
+          throw tarde;
+        }
+        return s;
+      });
+
+      let reloj = null;
+      const caducado = new Promise((_, rechazar) => {
+        reloj = setTimeout(() => {
+          tarde = new Error('La cámara no contestó en ' + ESPERA_CAMARA / 1000 + ' s');
+          tarde.name = 'TiempoAgotado';
+          rechazar(tarde);
+        }, ESPERA_CAMARA);
+      });
+      pedido.finally(() => clearTimeout(reloj)).catch(() => {});
+      return Promise.race([pedido, caducado]);
+    }
+
+    function describir(error) {
+      const nombre = (error && error.name) || '';
+      const causa = {
+        NotAllowedError: 'el navegador lo ha denegado',
+        PermissionDeniedError: 'el navegador lo ha denegado',
+        NotFoundError: 'no hay ninguna cámara conectada',
+        DevicesNotFoundError: 'no hay ninguna cámara conectada',
+        NotReadableError: 'la cámara la está usando otro programa',
+        TrackStartError: 'la cámara la está usando otro programa',
+        OverconstrainedError: 'la cámara no admite la resolución pedida',
+        SecurityError: 'la página no es un contexto seguro (usa localhost o HTTPS)',
+      }[nombre];
+      if (causa) return causa + ' (' + nombre + ')';
+      if (error && error.message) return error.message;
+      return 'error desconocido' + (nombre ? ' (' + nombre + ')' : '');
+    }
+
+    /** Estado sin salida: dice qué bloquea la cámara y deja reintentar sin recargar. */
+    function avisarBloqueo(motivo) {
+      marcar('sin permiso de cámara', false, true);
+      botonIniciar.disabled = false;
+      botonSinCamara.disabled = false;
+      avisoEl.textContent = motivo + ' La página está en ' + location.origin
+        + '. Ábrela con tu navegador habitual (Chrome o Firefox) en http://localhost:3300/cuerpo/'
+        + ' o reinicia la app: el permiso se guarda por navegador y por origen, no por página.';
+    }
+
+    function marcar(texto, activo, fijo = false) {
+      estadoEl.textContent = texto;
+      estadoFijo = fijo;
+      puntoEl.classList.toggle('activo', !!activo);
+    }
+
+    let modoDetector = 'LIVE_STREAM';
+    let ultimoEnvio = 0;
+    let ultimoTiempoVideo = -1;
+    // MediaPipe rechaza un sello de tiempo que no sea mayor que el anterior:
+    // dos cuadros redondeados al mismo milisegundo y uno se perdía en silencio.
+    let ultimoSello = 0;
+    let relojModo = null;
+    // Respuestas del callback de LIVE_STREAM y fallos de envío: sin estos dos
+    // contadores no se distingue «el modo no funciona» de «no hay nadie en cuadro».
+    let devolucionesStream = 0;
+    let erroresEnvio = 0;
+    let primerErrorEnvio = '';
+    // Con un estado de error o de bloqueo, el bucle no debe volver a escribir
+    // «sin cuerpo» encima del mensaje que explica qué pasa.
+    let estadoFijo = false;
+
+    /** Respuesta de LIVE_STREAM, llegue por la opción o por la llamada. */
+    function alRecibir(r, _imagen, t) {
+      devolucionesStream++;
+      const lms = r && r.landmarks && r.landmarks[0] ? r.landmarks[0] : null;
+      resultado = lms;
+      if (lms) suavizar(lms, t || performance.now());
+    }
+
+    /**
+     * LIVE_STREAM para cámara: MediaPipe procesa por su cuenta descartando los
+     * cuadros atrasados, así que no bloquea el dibujo. VIDEO para archivos, donde
+     * interesa procesar todos los fotogramas en orden.
+     */
+    async function crearDetector(modo) {
+      const vision = await FilesetResolver.forVisionTasks(MP_WASM);
+      modoDetector = modo;
+      const opciones = {
+        baseOptions: { modelAssetPath: MP_MODELO, delegate: 'GPU' },
+        runningMode: modo,
+        numPoses: 1,
+        minPoseDetectionConfidence: 0.5,
+        minPosePresenceConfidence: 0.5,
+        minTrackingConfidence: 0.5,
+      };
+      if (modo === 'LIVE_STREAM') opciones.resultCallback = alRecibir;
+      return PoseLandmarker.createFromOptions(vision, opciones);
+    }
+
+    /** Envía un cuadro al detector; el modo decide si espera la respuesta o no. */
+    function procesarCuadro(t) {
+      if (!detector || video.readyState < 2) return;
+      if (modoDetector === 'LIVE_STREAM') {
+        if (t - ultimoEnvio < 30) return; // como mucho ~33 envíos por segundo
+      } else if (video.currentTime === ultimoTiempoVideo) return;
+
+      ultimoEnvio = t;
+      ultimoTiempoVideo = video.currentTime;
+      const sello = Math.max(Math.round(t), ultimoSello + 1);
+      ultimoSello = sello;
+
+      try {
+        if (modoDetector === 'LIVE_STREAM') {
+          // El método de streaming es detectForVideo, no detectForStream (no
+          // existe). Y en esta build de tasks-vision el callback de las opciones
+          // no se lee: hay que pasarlo en cada llamada o no llega nada nunca.
+          detector.detectForVideo(video, sello, alRecibir);
+        } else {
+          const r = detector.detectForVideo(video, sello);
+          const lms = r && r.landmarks && r.landmarks[0] ? r.landmarks[0] : null;
+          resultado = lms;
+          if (lms) suavizar(lms, t);
+        }
+      } catch (error) {
+        // Un cuadro perdido no rompe el bucle, pero el primero se guarda para
+        // poder decir por qué no hay resultados en vez de callarse.
+        erroresEnvio++;
+        if (!primerErrorEnvio) primerErrorEnvio = String((error && error.message) || error);
+      }
+    }
+
+    /** Mismo detector, pero sobre un vídeo grabado: sirve sin cámara ni permisos. */
+    async function iniciarConVideo(fuente) {
+      if (detector) return;
+      avisoEl.textContent = '';
+      clearTimeout(relojModo);
+      marcar('cargando vídeo', false);
+      try {
+        video.loop = true;
+        video.muted = true;
+        video.srcObject = null;
+        video.src = fuente;
+        await video.play();
+        reiniciarSuavizado();
+        detector = await crearDetector('VIDEO');
+        modoSinCamara = false;
+        marcar('rastreando vídeo', true);
+        botonParar.hidden = false;
+        botonIniciar.disabled = true;
+        botonSinCamara.disabled = true;
+        avisoEl.textContent = 'Vídeo en bucle. Aquí sí se mide el rastreo con cuerpo real.';
+      } catch (error) {
+        avisoEl.textContent = 'No pude abrir el vídeo: ' + (error && error.message ? error.message : error);
+        marcar('error', false);
+      }
+    }
+
+    async function iniciar() {
+      if (flujo || detector) return;
+      avisoEl.textContent = '';
+
+      if (await permisoCamara() === 'denied') {
+        avisarBloqueo('Este navegador tiene la cámara bloqueada para este sitio.');
+        return;
+      }
+
+      botonIniciar.disabled = true;
+      marcar('pidiendo cámara', false);
+
+      try {
+        flujo = await pedirCamara();
+        video.srcObject = flujo;
+        await video.play().catch(() => {});
+
+        reiniciarSuavizado();
+        devolucionesStream = 0;
+        erroresEnvio = 0;
+        primerErrorEnvio = '';
+        ultimoSello = 0;
+        detector = await crearDetector('LIVE_STREAM');
+
+        modoSinCamara = false;
+        marcar('buscando cuerpo', true);
+        botonParar.hidden = false;
+        botonSinCamara.disabled = true;
+
+        // Respaldo: si en 4 s LIVE_STREAM no ha llamado ni una vez al callback,
+        // el modo no funciona en este navegador y se pasa a VIDEO sondeando el
+        // cuadro a mano. Se cuenta la respuesta, no la pose: que no haya nadie
+        // delante no significa que el modo esté roto.
+        clearTimeout(relojModo);
+        relojModo = setTimeout(() => {
+          if (!detector || modoDetector !== 'LIVE_STREAM') return;
+          if (devolucionesStream > 0) {
+            avisoEl.textContent = '';
+            return;
+          }
+          try {
+            detector.setOptions({ runningMode: 'VIDEO' });
+            modoDetector = 'VIDEO';
+            avisoEl.textContent = 'LIVE_STREAM no respondió en 4 s: sigo en modo VIDEO, cuadro a cuadro.'
+              + (erroresEnvio ? ' Fallos de envío: ' + erroresEnvio + ' (' + primerErrorEnvio + ').' : '');
+          } catch (error) {
+            avisoEl.textContent = 'LIVE_STREAM no responde y no pude pasar a VIDEO: ' + describir(error) + '.';
+          }
+        }, 4000);
+      } catch (error) {
+        flujo = null;
+        if (error && error.name === 'TiempoAgotado') {
+          avisarBloqueo('La cámara no contestó a la petición.');
+        } else {
+          avisoEl.textContent = 'No pude arrancar: ' + describir(error) + '.';
+          marcar('error', false, true);
+          botonIniciar.disabled = false;
+        }
+      }
+    }
+
+    function detener() {
+      clearTimeout(relojModo);
+      relojModo = null;
+      if (flujo) {
+        flujo.getTracks().forEach((t) => t.stop());
+        flujo = null;
+      }
+      video.pause();
+      video.srcObject = null;
+      video.removeAttribute('src');
+      video.load();
+      if (detector && detector.close) { try { detector.close(); } catch { /* ya cerrado */ } }
+      detector = null;
+      resultado = null;
+      devolucionesStream = 0;
+      erroresEnvio = 0;
+      primerErrorEnvio = '';
+      ultimoSello = 0;
+      modoSinCamara = false;
+      reiniciarSuavizado();
+      marcar('detenida', false);
+      fpsEl.textContent = '— fps';
+      botonParar.hidden = true;
+      botonIniciar.disabled = false;
+      botonSinCamara.disabled = false;
+    }
+
+    function probarSinCamara(vista = 'frontal') {
+      detener();
+      modoSinCamara = true;
+      reiniciarSuavizado();
+      // La escala arranca en su valor por defecto: si no, la primera lectura de
+      // una pose de perfil parte del valor grande de la pose anterior.
+      escalaActual = 60;
+      giroCuerpo = vista === 'perfil' ? 0.55 : 1;
+      resultado = poseSintetica(vista);
+      ancho = lienzo.clientWidth || innerWidth;
+      alto = lienzo.clientHeight || innerHeight;
+      redimensionar();
+      marcar('pose sintética', true);
+      botonParar.hidden = false;
+      avisoEl.textContent = vista === 'perfil'
+        ? 'Pose de perfil: comprueba que la escala sale del torso y que el brazo lejano queda detrás.'
+        : 'Pose de ejemplo: sirve para mirar la camiseta, las anclas y la oclusión sin cámara.';
+    }
+
+    botonIniciar.addEventListener('click', iniciar);
+    botonParar.addEventListener('click', detener);
+    botonVideo.addEventListener('change', () => {
+      const archivo = botonVideo.files && botonVideo.files[0];
+      if (!archivo) return;
+      detener();
+      avisoEl.textContent = archivo.name;
+      iniciarConVideo(URL.createObjectURL(archivo));
+    });
+
+    // ?video=ruta.mp4 arranca directamente sobre un archivo, sin cámara.
+    const videoUrl = new URLSearchParams(location.search).get('video');
+    if (videoUrl) iniciarConVideo(videoUrl);
+    botonSinCamara.addEventListener('click', () => probarSinCamara('frontal'));
+    document.getElementById('perfil').addEventListener('click', () => probarSinCamara('perfil'));
+    window.addEventListener('pagehide', detener);
+
+    redimensionar();
+
+    // Enganche de depuración, igual que en la prueba de rostro.
+    window.prueba = {
+      escena, camara, medalla, camiseta, anclas, brazos, puntos, normal, renderizador,
+      cuadrosDibujados: () => renderizador.info.render.frame,
+      cuadro,
+      mallaCuerpo, geoCuerpo, materialesCuerpo: MATERIALES_CUERPO,
+      partes: PARTES, vertices: VERTICES_MALLA, triangulos: TRIANGULOS_MALLA,
+      profundidadMapa, mapa: () => window.Profundo.datos(),
+      pedirCamara, permisoCamara, describir,
+      temblor: temblorActual,
+      escala: () => escalaActual,
+      giro: () => giroCuerpo,
+      profundidad, poseSintetica,
+      profundidadMapaNorma,
+      relieve: () => ({
+        medio: relieveCuenta ? relieveSuma / relieveCuenta : 0,
+        maximo: relieveVert.reduce((m, v) => Math.max(m, Math.abs(v)), 0),
+        vertices: relieveCuenta,
+      }),
+      oclusionReal: {
+        activa: () => oclusionRealActiva,
+        umbral: (v) => {
+          if (v !== undefined) uniProfundo.uUmbral.value = v;
+          return uniProfundo.uUmbral.value;
+        },
+        textura: () => uniProfundo.uMapa.value,
+        valores: () => PARTES.map((p) => p.d),
+      },
+      modo: () => modoDetector,
+      envios: () => ({ respuestas: devolucionesStream, fallos: erroresEnvio, primerError: primerErrorEnvio }),
+    };
+  </script>
+</body>
+</html>

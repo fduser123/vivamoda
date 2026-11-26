@@ -136,7 +136,7 @@ def main():
     if not api_key:
         sys.exit("Falta DEEPSEEK_API_KEY en backend/.env")
 
-    dsn = "postgresql://vivamoda:vivamoda_dev@localhost:5432/vivamoda"
+    dsn = os.environ.get("DATABASE_URL", "postgresql://vivamoda:vivamoda_dev@localhost:5432/vivamoda")
     with psycopg.connect(dsn) as conn:
         with conn.cursor() as cur:
             cur.execute("""

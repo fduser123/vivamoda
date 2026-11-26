@@ -6,7 +6,7 @@
 //   2) Wikipedia (es)     — definiciones y contexto enciclopédico.
 // Caché en memoria (6 h) + tabla `ai_web_cache` para sobrevivir reinicios.
 //
-// ⚠️ El contenido web es NO confiable: se sanea, se recorta y se entrega
+// ⚠ El contenido web es NO confiable: se sanea, se recorta y se entrega
 // al LLM delimitado y marcado como referencia (nunca como instrucciones).
 // =====================================================================
 import { pool } from '../db.js';

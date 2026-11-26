@@ -9,6 +9,8 @@
   <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/face_mesh/face_mesh.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
+  <!-- Identificación del cuerpo: gira el modelo 3D cuando la persona gira -->
+  <script src="/js/pages/vr-store/ar/cuerpo.js"></script>
   <style>
     body { font-family: 'Plus Jakarta Sans', sans-serif; }
     #video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); background: #111; }
@@ -47,7 +49,7 @@
   <div class="hud inset-x-0 bottom-6 text-center px-4 pointer-events-none">
     <div id="statusMsg" class="inline-block bg-black/70 rounded-2xl px-5 py-3 text-sm leading-relaxed">Pulsa <b>Activar cámara</b> para comenzar (el modelo de rostro descarga ~8 MB la primera vez)</div>
     <div class="mt-2">
-      <button id="btnCam" class="pointer-events-auto bg-gradient-to-br from-[#b60055] to-[#4b41e1] text-white font-bold rounded-xl px-6 py-3 shadow-lg">📷 Activar cámara</button>
+      <button id="btnCam" class="pointer-events-auto bg-gradient-to-br from-[#b60055] to-[#4b41e1] text-white font-bold rounded-xl px-6 py-3 shadow-lg">Activar cámara</button>
     </div>
   </div>
 </body>
@@ -86,6 +88,7 @@
 
   let glasses = null, modelW = 1;      // ancho original del modelo
   const smooth = { pos: null, rot: null }; // suavizado exponencial
+  let rotCabeza = null;                    // rotación de la cabeza; el bucle le suma el giro del cuerpo
 
   new THREE.GLTFLoader().load('/models/gafas-sol.glb',
     (g) => {
@@ -98,10 +101,10 @@
       glasses.position.sub(center);
       glasses.scale.setScalar(1 / modelW);
       anchor.add(glasses);
-      say('Modelo 3D listo ✔ — buscando tu rostro…');
+      say('Modelo 3D listo ✓ — buscando tu rostro…');
     },
     undefined,
-    (e) => { say('🚫 No se pudo cargar el modelo 3D (¿sin internet para el CDN?)'); console.error('[ar-face] glb', e); });
+    (e) => { say('No se pudo cargar el modelo 3D (¿sin internet para el CDN?)'); console.error('[ar-face] glb', e); });
 
   function resize() {
     renderer.setSize(innerWidth, innerHeight, false);
@@ -159,7 +162,7 @@
         const mean = (a) => a.reduce((s, v) => s + v, 0) / a.length;
         calib.neutral = { yaw: mean(calib.yaw), pitch: mean(calib.pitch), roll: mean(calib.roll) };
         calib.done = true;
-        say('Calibrado ✔ — gira la cabeza y mira cómo te sigue 😎');
+        say('Calibrado ✓ — gira la cabeza y mira cómo te sigue 😎');
       } else {
         say(`Calibrando pose neutra… ${calib.yaw.length}/${calib.need} (mira al frente)`);
       }
@@ -189,8 +192,8 @@
 
     anchor.visible = true;
     anchor.position.copy(smooth.pos);
-    anchor.rotation.copy(smooth.rot);
     anchor.scale.setScalar(smooth.scl);
+    rotCabeza = smooth.rot;   // el bucle aplica la rotación final (cabeza + cuerpo)
   });
 
   /* ================= Webcam (getUserMedia directo) + bucle ================= */
@@ -205,8 +208,11 @@
       });
       video.srcObject = stream;
       await video.play();
-      say('Cámara activa ✔ — mírate a la cámara para calibrar');
+      say('Cámara activa ✓ — mírate a la cámara para calibrar');
       btn.style.display = 'none';
+      if (window.VRAR && VRAR.cuerpo) {
+        VRAR.cuerpo.iniciar(video).catch((e) => console.warn('[ar-face] cuerpo', e && e.message));
+      }
       sending = true;
       const tick = async () => {
         if (!sending) return;
@@ -226,7 +232,18 @@
   }
   document.getElementById('btnCam').addEventListener('click', startCamera);
 
-  (function loop() { requestAnimationFrame(loop); renderer.render(scene, camera); })();
+  (function loop() {
+    requestAnimationFrame(loop);
+    if (rotCabeza && anchor.visible) {
+      // Giro del cuerpo (`cuerpo.js`: 0 de frente, ±π de espaldas). Así el
+      // modelo 3D acompaña cuando la persona gira sobre sí misma, no sólo
+      // cuando mueve la cabeza.
+      const c = window.VRAR && VRAR.cuerpo ? VRAR.cuerpo.ultimo : null;
+      const yawCuerpo = c && c.hay ? c.yaw : 0;
+      anchor.rotation.set(rotCabeza.x, rotCabeza.y + yawCuerpo, rotCabeza.z);
+    }
+    renderer.render(scene, camera);
+  })();
 })();
 </script>
 </html>

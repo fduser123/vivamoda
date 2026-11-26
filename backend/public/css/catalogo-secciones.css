@@ -228,6 +228,49 @@ html[data-catalogo] header nav a.nav-activa {
   .cat-switch-card { transition: none; }
 }
 
+/* ---------- Catálogo: fondos de producto equilibrados ---------- */
+/* Las nueve fotos vienen de sesiones distintas (estudio beige, loft azulado,
+   tienda muy luminosa, muros rosas y naranjas, escena floral). Los fondos
+   competían entre sí y el grid se leía como un collage. Se gradúan hacia un
+   mismo punto medio —temperatura, saturación y luz— y se funden en el blanco
+   de la tarjeta, para que el color lo cuente la prenda y no el decorado. */
+#catalogGrid .product-media {
+  isolation: isolate;
+  background-color: #f4eef1;
+}
+#catalogGrid .product-media img {
+  filter: saturate(0.86) contrast(1.02) brightness(1.01);
+  transition: transform 0.5s ease, filter 0.45s ease;
+}
+/* Velo cálido-neutro + degradados: igualan la temperatura de los fondos y
+   disuelven el borde de la foto en la tarjeta. */
+#catalogGrid .product-media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(252, 246, 248, 0.22) 0%, rgba(252, 246, 248, 0.07) 24%, rgba(252, 246, 248, 0.03) 62%, rgba(255, 255, 255, 0.12) 80%, rgba(255, 255, 255, 0.5) 100%),
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 247, 243, 0.12), rgba(255, 247, 243, 0) 60%);
+  transition: opacity 0.45s ease;
+}
+/* Al pasar el puntero la foto recupera parte de su color original. */
+#catalogGrid article:hover .product-media::after { opacity: 0.35; }
+/* Etiquetas, wishlist y CTA siguen por encima del velo. */
+#catalogGrid .product-media > :not(img) { z-index: 2; }
+
+/* Ajuste fino de las tres tomas que más se salían del rango: interior
+   sobreexpuesto, escena floral saturada y calle en penumbra. */
+#catalogGrid article:nth-child(3) .product-media img { filter: saturate(0.86) contrast(1.03) brightness(0.95); }
+#catalogGrid article:nth-child(6) .product-media img { filter: saturate(0.70) contrast(1.02) brightness(1.02); }
+#catalogGrid article:nth-child(7) .product-media img { filter: saturate(0.88) contrast(1.01) brightness(1.06); }
+
+@media (prefers-reduced-motion: reduce) {
+  #catalogGrid .product-media::after,
+  #catalogGrid .product-media img { transition: none; }
+}
+
 /* ==========================================================================
    Portal de acceso · editorial oscuro + panel claro
    Se enlaza solo desde frontends/portal-acceso/code.html.

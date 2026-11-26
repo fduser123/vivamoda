@@ -1,0 +1,71 @@
+{
+  "origen": "Sketchfab",
+  "licencia": "CC-BY 4.0",
+  "carpetaDescargas": "assets/modelos3d/sketchfab",
+  "carpetaSalida": "backend/public/models/exhibidores/sketchfab",
+  "piezas": [
+    {
+      "id": "vestido",
+      "archivo": "vestido-blanco.zip",
+      "salida": "vestido-blanco.glb",
+      "nombre": "White Evening Gown Dress",
+      "autor": "Style3D CG",
+      "uid": "1f77c65b1542428f89b10f538b771ce4",
+      "url": "https://sketchfab.com/3d-models/white-evening-gown-dress-1f77c65b1542428f89b10f538b771ce4"
+    },
+    {
+      "id": "bolso",
+      "archivo": "bolso-simple.zip",
+      "salida": "bolso-simple.glb",
+      "nombre": "Simple Handbag (Mockup Asset) GameReady",
+      "autor": "kane_sk06",
+      "uid": "c79e728aab9042aea6865889a130ab5f",
+      "url": "https://sketchfab.com/3d-models/none-c79e728aab9042aea6865889a130ab5f"
+    },
+    {
+      "id": "collar",
+      "archivo": "collar-oro.zip",
+      "salida": "collar-oro.glb",
+      "nombre": "Gold necklace / chain",
+      "autor": "Mckai",
+      "uid": "8bb2ebea4fbd4a3a9b21cba9f5d5fdc8",
+      "url": "https://sketchfab.com/3d-models/none-8bb2ebea4fbd4a3a9b21cba9f5d5fdc8"
+    },
+    {
+      "id": "pantalon",
+      "archivo": "pantalon.zip",
+      "salida": "pantalon.glb",
+      "nombre": "pants",
+      "autor": "MalahovaVladislava",
+      "uid": "7500ac8741ec421e873eb73373b6f5c6",
+      "url": "https://sketchfab.com/3d-models/pants-7500ac8741ec421e873eb73373b6f5c6"
+    },
+    {
+      "id": "camisa",
+      "archivo": "camisa-formal.zip",
+      "salida": "camisa-formal.glb",
+      "nombre": "Realistic Dress Shirt",
+      "autor": "MotionStudioArts",
+      "uid": "8f4a3d4214f04faf9de3995b7ab657c0",
+      "url": "https://sketchfab.com/3d-models/realistic-dress-shirt-8f4a3d4214f04faf9de3995b7ab657c0"
+    },
+    {
+      "id": "chaqueta",
+      "archivo": "chaqueta-denim.zip",
+      "salida": "chaqueta-denim.glb",
+      "nombre": "Modern Denim Jacket",
+      "autor": "OsvaldoOrtega",
+      "uid": "588fedde7a0a4c5e8a9c6986fb110947",
+      "url": "https://sketchfab.com/3d-models/none-588fedde7a0a4c5e8a9c6986fb110947"
+    },
+    {
+      "id": "zapatos",
+      "archivo": "zapatillas-beige.zip",
+      "salida": "zapatillas-beige.glb",
+      "nombre": "beige cute Sneakers",
+      "autor": "biea5930",
+      "uid": "ba7b63c23a4e470088b8bf90d6f85ab3",
+      "url": "https://sketchfab.com/3d-models/none-ba7b63c23a4e470088b8bf90d6f85ab3"
+    }
+  ]
+}

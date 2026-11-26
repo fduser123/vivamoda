@@ -92,9 +92,13 @@ export function llmProvider() {
   const forced = String(desdePanel(_ajustes.llm_provider, config.llmProvider) || '').trim().toLowerCase();
   if (config.llmBaseUrl && config.llmApiKey) {
     const model = config.llmModel || 'gpt-4o-mini';
+    // Un baseUrl de loopback es el Ollama de la máquina: se etiqueta como tal
+    // para que el chip del chat y el Hub digan la verdad (modelo local, sin
+    // proveedor externo) en lugar de un genérico "API compatible".
+    const local = /^https?:\/\/(127\.0\.0\.1|localhost|\[::1\])(?::|\/)/i.test(config.llmBaseUrl);
     return {
-      name: 'custom',
-      label: 'API compatible',
+      name: local ? 'ollama' : 'custom',
+      label: local ? 'Ollama local' : 'API compatible',
       keyVar: 'LLM_API_KEY',
       baseUrl: String(config.llmBaseUrl).replace(/\/+$/, ''),
       apiKey: config.llmApiKey,

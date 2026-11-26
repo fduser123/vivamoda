@@ -1,0 +1,1092 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm,top=2.4cm,bottom=2.4cm]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{textcomp}
+\usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{3em}
+% Modelo RGB y no HTML: xcolor guarda los colores HTML como texto con «#» y,
+% al usarlos dentro de una definición (titlesec), el «#» se duplica y falla.
+\definecolor{verde}{RGB}{46,125,50}
+\definecolor{ambar}{RGB}{249,168,37}
+\definecolor{rojo}{RGB}{198,40,40}
+\definecolor{gris}{RGB}{117,117,117}
+\definecolor{azul}{RGB}{21,101,192}
+\titleformat{\section}{\normalfont\Large\bfseries\color{azul}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing{\section}{0pt}{1.1\baselineskip}{0.5\baselineskip}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small VivaModa · Balotario de 100 preguntas}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\begin{document}
+\begin{titlepage}\centering
+\vspace*{2.2cm}
+{\Huge\bfseries\color{azul} VivaModa\par}
+\vspace{0.4cm}
+{\LARGE Respuesta al balotario de 100 preguntas\par}
+\vspace{0.3cm}
+{\large Aplicaciones web inteligentes en IA\par}
+\vspace{1.6cm}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.32\textwidth}>{\raggedright\arraybackslash}p{0.56\textwidth}@{}}
+\toprule
+\textbf{\textbf{Proyecto revisado}} & \texttt{proyecto 1} --- VivaModa (catálogo web, POS, almacén, tienda VR, lente AR, agentes IA) \\
+\textbf{\textbf{Documento de referencia}} & \texttt{Practica calificada II Valotario\_\allowbreak 100\_\allowbreak Preguntas\_\allowbreak IA\_\allowbreak Aplicaciones\_\allowbreak Web.docx} (10 módulos, 100 preguntas) \\
+\textbf{\textbf{Informe anterior revisado}} & \texttt{docs/\allowbreak informes/\allowbreak INFORME-PRACTICA-CALIFICADA-II-VIVAMODA-v1.2-completo.md} (v1.2, 28-10-2026, 1.441 líneas) \\
+\textbf{\textbf{Fecha de esta revisión}} & 11 de noviembre de 2026 \\
+\textbf{\textbf{Método}} & Lectura del balotario, del informe v1.2 y del código; cada respuesta se contrasta con un archivo concreto del repositorio \\
+
+\bottomrule
+\end{tabular}
+\vfill
+{\small Generado desde la fuente Markdown del informe\par}
+\end{titlepage}
+\tableofcontents
+\clearpage
+
+\subsection*{Aplicaciones web inteligentes en IA --- verificación pregunta por pregunta contra el proyecto real}
+
+
+
+\section{0. Veredicto sobre el informe anterior}
+
+\textbf{El informe v1.2 no responde el balotario pregunta por pregunta, pero sí cubre sus diez módulos.}
+
+Concretamente:
+
+\begingroup\footnotesize\sloppy
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.485\textwidth}>{\raggedright\arraybackslash}p{0.485\textwidth}@{}}
+\toprule
+\textbf{Comprobación} & \textbf{Resultado} \\
+\midrule
+\endhead
+¿Existe una sección dedicada al balotario? & Sí: \textbf{Anexo C.2 \guillemotleft{}Cobertura del balotario (10 módulos)\guillemotright{}}, líneas 1090-1104. \\
+¿Qué granularidad tiene? & \textbf{Una fila por módulo} (10 filas), con una columna \guillemotleft{}Nivel\guillemotright{} de 1 a 5 y una \guillemotleft{}Acción para el examen\guillemotright{}. \\
+¿Hay respuestas numeradas del 1 al 100? & \textbf{No.} Ni una sola de las 100 preguntas aparece contestada de forma individual. \\
+¿Sirve como base? & Sí: el cuerpo (capítulos I-VII y anexos A-H) documenta arquitectura, ETL, DL, vectorial, avatar, agentes, MLOps e integración, que es el sustrato de las 100 respuestas. \\
+Niveles que se autoasigna & M1 4 \textperiodcentered{} M2 4 \textperiodcentered{} M3 3 \textperiodcentered{} M4 2 \textperiodcentered{} M5 4 \textperiodcentered{} M6 2 \textperiodcentered{} M7 4 \textperiodcentered{} M8 2 \textperiodcentered{} M9 4 \textperiodcentered{} M10 3 \\
+\bottomrule
+\end{longtable}
+\endgroup\par\medskip
+
+\textbf{Conclusión de la verificación:} el informe anterior \textbf{cumple el requisito temático} (los 10 módulos están tratados y con evidencia en archivos) pero \textbf{no cumple el requisito literal} de responder las preguntas. Este documento cierra esa brecha: contesta las 100 y, en cada una, dice cómo lo hace VivaModa o por qué no lo hace.
+
+\textbf{Dos advertencias sobre el propio balotario:}
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+\item La \textbf{pregunta 10 no tiene enunciado} en el documento original: solo aparece \guillemotleft{}¿Qué estándar de autorización es el más adecuado?\guillemotright{}, sin la situación que la introduce. Se responde por el contexto del módulo (autorización en APIs de IA).
+\item Varias preguntas presuponen un stack que el proyecto \textbf{no usa} (Laravel, Django, DRF, FastAPI, Streamlit, BigQuery). En esos casos se marca \textbf{\textcolor{gris}{\textbf{No aplica}} No aplica} con el equivalente real de VivaModa, para que la respuesta siga sirviendo en el examen.
+\end{enumerate}
+
+\textbf{Leyenda de estado:} \textcolor{verde}{\textbf{Cumple}} Cumple \textperiodcentered{} \textcolor{ambar}{\textbf{Parcial}} Cumple parcialmente o con matices \textperiodcentered{} \textcolor{rojo}{\textbf{Brecha}} Brecha real del proyecto \textperiodcentered{} \textcolor{gris}{\textbf{No aplica}} No aplica al stack (se da el equivalente).
+
+\textbf{Balance:} 7 brechas reales (25, 26, 30, 47, 56, 58, 78), 7 preguntas de stack o dominio ajeno ---Laravel, Django, DRF, FastAPI, Streamlit, BigQuery, mantenimiento industrial--- (8, 19, 69, 81, 82, 83, 90) y el resto se cumple o se cumple parcialmente con evidencia en archivos.
+
+
+\section*{Resumen gráfico}
+\addcontentsline{toc}{section}{Resumen gráfico}
+Las cuatro figuras siguientes se generan a partir del propio informe: el estado de cada una de las 100 preguntas, su reparto por módulo, la cobertura que declaraba el informe anterior y las mediciones del pipeline de dataset de esta semana.
+\begin{figure}[ht]\centering
+\includegraphics[width=0.86\textwidth]{figuras/estados.pdf}
+\caption{Estado de las 100 preguntas: 60 se cumplen, 26 parciales, 7 son brechas reales y 7 pertenecen a stacks que el proyecto no usa.}
+\end{figure}
+\begin{figure}[ht]\centering
+\includegraphics[width=0.98\textwidth]{figuras/modulos.pdf}
+\caption{Reparto por módulo del balotario. Los módulos de arquitectura, pipelines, bases de datos y asistentes son los más sólidos; avatares 3D y MLOps concentran las brechas.}
+\end{figure}
+\begin{figure}[ht]\centering
+\includegraphics[width=0.98\textwidth]{figuras/cobertura-previa.pdf}
+\caption{Lo que declaraba el informe v1.2: una fila por módulo y ningún nivel superior a 4, sin respuesta individual a las 100 preguntas.}
+\end{figure}
+\begin{figure}[ht]\centering
+\includegraphics[width=0.98\textwidth]{figuras/dataset-perfil.pdf}
+\caption{Embudo del vídeo a dataset y métricas del modelo de perfil de prenda entrenado: con 23 fotogramas útiles el R\textsuperscript{2} es negativo, así que el modelo no se adoptó.}
+\end{figure}
+\clearpage
+\clearpage
+\section{MÓDULO 1 \textperiodcentered{} ARQUITECTURA DE SOFTWARE Y FRAMEWORKS WEB DE IA}
+
+\medskip\noindent\textbf{\textcolor{azul}{1. Integrar un modelo de Deep Learning en un backend sin bloquear el hilo de peticiones HTTP.}}\par\nopagebreak
+
+\emph{Respuesta:} sacar la inferencia pesada del proceso web: servicio aparte (sidecar o API), cola de trabajos asíncrona y tiempo de espera con reintentos.
+
+\emph{En VivaModa:} el backend es Node/Express de un solo hilo y \textbf{no ejecuta la inferencia}. FashionCLIP vive en un proceso Python independiente (\texttt{ai/\allowbreak embed\_\allowbreak server.py}, \texttt{127.0.0.1:8001}), el try-on se delega al Space de IDM-VTON (\texttt{services/\allowbreak idm-vton.js}) y la generación de imágenes a Cloudflare Workers AI (\texttt{services/\allowbreak imagegen.js}). Lo que tarda minutos ---atributos, embeddings, features de demanda--- va por la cola \texttt{ai\_\allowbreak jobs} con worker propio (\texttt{src/\allowbreak jobs/\allowbreak worker.js}).
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{2. Mecanismo de comunicación entre un panel Laravel y un backend de IA en Django/FastAPI.}}\par\nopagebreak
+
+\emph{Respuesta:} API HTTP interna (REST o gRPC) con autenticación de servicio, más una cola para lo asíncrono; nunca compartir la base de datos como canal.
+
+\emph{En VivaModa:} el panel (\texttt{frontends/\allowbreak panel-almacen}, \texttt{src/\allowbreak routes/\allowbreak admin.js}) y la IA están \textbf{en el mismo proceso Node}, así que no hay salto de red. El único salto equivalente es Node $\rightarrow$ sidecar Python por HTTP (\texttt{POST /\allowbreak embed/\allowbreak text}, \texttt{/\allowbreak embed/\allowbreak image}, \texttt{GET /\allowbreak health}), con el modelo cargado una vez y normalización L2 de los vectores.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{3. Función del ORM en Django/Laravel al desarrollar aplicaciones inteligentes.}}\par\nopagebreak
+
+\emph{Respuesta:} traducir tablas a objetos y consultas a código, con migraciones, validación y protección contra inyección SQL.
+
+\emph{En VivaModa:} \textbf{no hay ORM}. Se usa \texttt{pg} con SQL parametrizado (\texttt{src/\allowbreak db.js}), un \texttt{schema.sql} y migraciones SQL numeradas (\texttt{db/\allowbreak migrations/\allowbreak 001\_\allowbreak ai\_\allowbreak core.sql} \ldots{} \texttt{005\_\allowbreak user\_\allowbreak measurements.sql}). El motivo está escrito en el README: el esquema incluye \texttt{vector(512)}, \texttt{JSONB} e índices HNSW, que un ORM académico estorba más de lo que ayuda. La protección contra inyección se logra con parámetros (\texttt{\$1, \$2}) y transacciones \texttt{READ ONLY} para text-to-SQL.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}} (equivalente sin ORM, decisión explícita)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{4. Ventaja de empaquetar la aplicación inteligente en contenedores Docker.}}\par\nopagebreak
+
+\emph{Respuesta:} reproducibilidad, aislamiento de dependencias y paridad entre desarrollo, pruebas y producción.
+
+\emph{En VivaModa:} \texttt{backend/\allowbreak docker-compose.yml} levanta \textbf{PostgreSQL 16 + pgvector} con volumen persistente; el despliegue está documentado en \texttt{deploy/\allowbreak DESPLIEGUE.md} (Render + Supabase + Hugging Face Spaces) y \texttt{render.yaml} existe en la raíz. El sidecar tiene su propia imagen (\texttt{ai/\allowbreak setup.sh} crea el venv; el Space usa contenedor). Lo que \textbf{no} está contenedorizado es el propio Node: se despliega como servicio gestionado.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}} (infraestructura sí, aplicación Node no)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{5. Característica crítica de un endpoint FastAPI con un modelo de Deep Learning para mantener baja latencia.}}\par\nopagebreak
+
+\emph{Respuesta:} mantener el modelo cargado (modelo \guillemotleft{}caliente\guillemotright{}), serializar la inferencia, usar lotes y evitar el arranque por petición; en FastAPI, \texttt{lifespan} en lugar de cargar en cada request.
+
+\emph{En VivaModa:} el sidecar carga FashionCLIP al arrancar y lo reutiliza (\texttt{cargar()} en \texttt{embed\_\allowbreak server.py}), con \texttt{ThreadingHTTPServer} y un \texttt{Lock} para que el modelo no se pise. La latencia medida está en \texttt{ai/\allowbreak README.md}: búsqueda visual \textbf{p95 215 ms}, chat RAG \textbf{p95 2.890 ms}, cobertura de embeddings 100 \% (353/353 SKU).
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{6. Middleware de Laravel para autenticar y limitar tasa en endpoints de IA.}}\par\nopagebreak
+
+\emph{Respuesta:} \texttt{auth:sanctum} (o \texttt{auth:api}) para autenticar y \texttt{throttle:<n>,1} para el límite por minuto, ambos en el grupo de rutas.
+
+\emph{En VivaModa:} el equivalente en Express son dos middlewares propios: \texttt{attachUser} (JWT) y \texttt{aiRateLimit} (\texttt{src/\allowbreak middleware/\allowbreak ai-guard.js}), montados sobre todo \texttt{/\allowbreak api/\allowbreak ai}. Devuelve cabeceras \texttt{RateLimit-Limit}, \texttt{RateLimit-Remaining}, \texttt{RateLimit-Reset} y \textbf{429 con \texttt{Retry-After}}; las rutas con imagen tienen un tope más bajo (\texttt{HEAVY}).
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}} (equivalente correcto; el stack es Express)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{7. Patrón de arquitectura para transmitir respuestas por partes en tiempo real desde un LLM.}}\par\nopagebreak
+
+\emph{Respuesta:} streaming por \textbf{SSE} (Server-Sent Events) para texto unidireccional; WebSocket solo si hace falta bidireccionalidad.
+
+\emph{En VivaModa:} \texttt{POST /\allowbreak api/\allowbreak ai/\allowbreak chat/\allowbreak stream} responde \texttt{Content-Type: text/\allowbreak event-stream; charset=utf-8}, \texttt{Cache-Control: no-cache, no-transform}, \texttt{X-Accel-Buffering: no}, y emite eventos \texttt{start}, \texttt{delta}, \texttt{done} y \texttt{error} (\texttt{src/\allowbreak routes/\allowbreak ai.js:144}). El frontend lo consume con \texttt{VM.aiChat()} y escribe el texto mientras llega.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{8. Componente de Django REST Framework que serializa objetos a JSON.}}\par\nopagebreak
+
+\emph{Respuesta:} los \textbf{serializers} (\texttt{serializers.ModelSerializer} / \texttt{Serializer}), que convierten instancias y validan la entrada.
+
+\emph{En VivaModa:} \textcolor{gris}{\textbf{No aplica}} no hay DRF. El equivalente es doble: respuestas JSON construidas a mano en los routers y \textbf{validación de entrada con Zod} (\texttt{src/\allowbreak middleware/\allowbreak validate.js} + \texttt{src/\allowbreak schemas/\allowbreak ai.js}), que es la otra mitad del trabajo de un serializer. El contrato público está en OpenAPI 3.1 (\texttt{/\allowbreak api/\allowbreak docs/\allowbreak openapi.json}).
+
+\emph{Estado:} \textcolor{gris}{\textbf{No aplica}} (equivalente: Zod + JSON manual)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{9. Práctica que evita el acoplamiento directo entre el código web y los modelos de IA.}}\par\nopagebreak
+
+\emph{Respuesta:} una capa de abstracción (adaptador o servicio) con contrato estable, y modelos tratados como artefactos versionados, no como código embebido.
+
+\emph{En VivaModa:} tres piezas lo materializan: \texttt{services/\allowbreak llm-provider.js} (un único punto para Gemini, DeepSeek, OpenRouter o cualquier API compatible, con fallback al motor local), el sidecar de embeddings tras HTTP, y los artefactos en \texttt{ai/\allowbreak models/\allowbreak *.json} + \texttt{ai/\allowbreak artifacts/\allowbreak *} que se recargan por \texttt{mtime} sin reiniciar (\texttt{services/\allowbreak recommender.js}). Cambiar de proveedor o reentrenar no toca ni una ruta.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{10. Estándar de autorización más adecuado (enunciado incompleto en el balotario).}}\par\nopagebreak
+
+\emph{Respuesta:} para una API consumida por SPA y servicios, \textbf{OAuth 2.1 / JWT Bearer} con roles y scopes; sesiones con cookie solo para el frontend propio.
+
+\emph{En VivaModa:} JWT firmado con \texttt{JWT\_\allowbreak SECRET}, \texttt{Authorization: Bearer <token>}, roles \texttt{client}/\texttt{staff}/\texttt{admin} y guardas \texttt{requireRole} (\texttt{src/\allowbreak middleware/\allowbreak auth.js}). Las rutas internas de IA (\texttt{/\allowbreak memory}, \texttt{/\allowbreak stats}, \texttt{/\allowbreak admin/\allowbreak ia}, \texttt{/\allowbreak demand}, \texttt{/\allowbreak jobs}) exigen admin; los modelos 3D se sirven con CORS abierto solo para lectura.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\section{MÓDULO 2 \textperiodcentered{} PIPELINES DE DATOS (ETL / ELT)}
+
+\medskip\noindent\textbf{\textcolor{azul}{11. Diferencia entre ETL y ELT.}}\par\nopagebreak
+
+\emph{Respuesta:} ETL transforma \textbf{antes} de cargar (destino con esquema rígido); ELT carga crudo y transforma \textbf{dentro} del destino (warehouse con cómputo elástico).
+
+\emph{En VivaModa:} conviven los dos. El pipeline de IA es \textbf{ETL}: catálogo $\rightarrow$ atributos por visión (\texttt{extract\_\allowbreak attrs.py}) $\rightarrow$ texto enriquecido $\rightarrow$ vectores (\texttt{build\_\allowbreak embeddings.py}) $\rightarrow$ \texttt{product\_\allowbreak embeddings}. El pipeline de demanda es \textbf{ELT}: se cargan ventas y eventos tal cual y las features se calculan en SQL/Python (\texttt{features.py}), con \texttt{feature\_\allowbreak registry} como contrato.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{12. Qué representa la etapa de \guillemotleft{}Data Cleaning\guillemotright{} en la ingesta para entrenamiento supervisado.}}\par\nopagebreak
+
+\emph{Respuesta:} detectar y corregir duplicados, ruido, valores atípicos, nulos y etiquetas erróneas antes de que el modelo aprenda de ellos.
+
+\emph{En VivaModa:} está implementado en el kit de dataset (\texttt{backend/\allowbreak tools/\allowbreak dataset-camisetas/\allowbreak }): deduplicación por \textbf{SHA-256} en fotos (\texttt{recolectar.py}) y por \textbf{hash perceptual de 64 bits} en vídeo (\texttt{desde-video.py}), descarte por nitidez (varianza del laplaciano), descarte de fotogramas sin pose, conversión de WebP con Pillow y \textbf{procedencia y licencia por archivo}. Medición de hoy: 3.028 fotogramas leídos $\rightarrow$ 79 guardados (56 borrosos, 244 repetidos) $\rightarrow$ 57 con pose $\rightarrow$ 23 con máscara de prenda utilizable.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{13. Herramienta de Python para orquestar pipelines complejos de ETL/ELT.}}\par\nopagebreak
+
+\emph{Respuesta:} Airflow, Prefect o Dagster para orquestación; dbt para transformación; Luigi/Python puro para lo pequeño.
+
+\emph{En VivaModa:} \textbf{no hay orquestador}. La orquestación es explícita y mínima: scripts npm (\texttt{ai:attrs}, \texttt{ai:embeddings}, \texttt{f4:2stage}, \texttt{f4:drift}) y la cola \texttt{ai\_\allowbreak jobs} con \texttt{FOR UPDATE SKIP LOCKED}, reintentos y recuperación a los 30 minutos. Es una decisión consciente ---y una brecha declarada en el Anexo B--- no montar Airflow en una instalación de un solo nodo.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}} (orquestación propia; falta planificador)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{14. En qué consiste \guillemotleft{}One-Hot Encoding\guillemotright{}.}}\par\nopagebreak
+
+\emph{Respuesta:} convertir una categórica en columnas binarias mutuamente excluyentes, una por valor.
+
+\emph{En VivaModa:} se usa en \texttt{ai/\allowbreak new\_\allowbreak products.py:80} con \texttt{pd.get\_\allowbreak dummies} sobre categoría, tipo, color, material, ocasión y temporada para el modelo de productos nuevos. En el modelo de demanda, las categóricas van como features nativas de XGBoost (que las parte por umbrales) en lugar de one-hot, para no explotar la dimensión.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{15. Por qué es crítico el escalamiento antes de SVM o redes neuronales.}}\par\nopagebreak
+
+\emph{Respuesta:} porque esas técnicas miden distancias o gradientes y una feature con rango 10.000 domina sobre otra de rango 1, distorsionando el ajuste y la convergencia.
+
+\emph{En VivaModa:} \texttt{ai/\allowbreak new\_\allowbreak products.py:103-105} aplica \texttt{StandardScaler} antes de la etapa densa; en los embeddings la normalización es \textbf{L2} (\texttt{embed\_\allowbreak server.py} normaliza los 512-d para que el coseno sea comparable), y en el two-tower la torre de usuario normaliza su salida antes del producto escalar (\texttt{services/\allowbreak recommender.js}).
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{16. Qué problema ocurre si el escalador se ajusta con train + test.}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{fuga de información}: la media y la desviación del test entran en el entrenamiento, las métricas salen optimistas y el modelo no se comporta igual en producción.
+
+\emph{En VivaModa:} el caso está resuelto de forma explícita: \texttt{new\_\allowbreak products.py} ajusta el escalador \textbf{solo con los productos antiguos} (\texttt{StandardScaler().fit(...[viejos])}) y lo aplica a los nuevos. En demanda, \texttt{features.py} registra qué features pueden usar el futuro (\texttt{feature\_\allowbreak registry}, validación anti-leakage) y el modelo se valida con \textbf{holdout y validación rodante}, no con el conjunto completo.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{17. Función de la etapa de \guillemotleft{}Data Ingestion\guillemotright{} en una arquitectura web inteligente.}}\par\nopagebreak
+
+\emph{Respuesta:} traer datos de fuentes externas o del propio producto de forma fiable, idempotente y reanudable, dejándolos disponibles para transformación.
+
+\emph{En VivaModa:} tres ingestas conviven: catálogo externo por API (\texttt{src/\allowbreak seed-external.js}, DummyJSON, idempotente por SKU \texttt{-EXT}), señales de uso (\texttt{ai\_\allowbreak events}, \texttt{ai\_\allowbreak memory}, eventos simulados con \texttt{ai:sim-eventos}) y ventas (\texttt{src/\allowbreak jobs/\allowbreak sync-sales.js}). El kit de dataset añade ingesta de imágenes con reanudación (\texttt{estado.json}) y respeto de \texttt{Retry-After}.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{18. Cuándo preferir streaming sobre batch.}}\par\nopagebreak
+
+\emph{Respuesta:} cuando la decisión pierde valor con el retraso: fraude, detección de anomalías, personalización en sesión, alertas operativas.
+
+\emph{En VivaModa:} el producto \textbf{no ingiere streams}: la demanda se procesa por lotes (features semanales) y las señales de clic se escriben en \texttt{ai\_\allowbreak events} para el recomendador, pero sin motor de streaming. Lo más cercano es el SSE del chat (streaming de \emph{salida}, no de ingesta). Para el probador AR, el \guillemotleft{}streaming\guillemotright{} es el vídeo de la cámara procesado en el navegador, que no pasa por el servidor.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}} (streaming de salida sí; ingesta en tiempo real no)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{19. En ELT sobre warehouses cloud, qué lenguaje se usa para las transformaciones.}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{SQL} (con dbt/Jinja para versionarlo); Python/UDF solo para lo que el SQL no cubre.
+
+\emph{En VivaModa:} \textcolor{gris}{\textbf{No aplica}} no hay BigQuery ni Snowflake. El equivalente es PostgreSQL con SQL versionado en el repositorio: \texttt{backend/\allowbreak ai/\allowbreak sql/\allowbreak proveedores.sql}, migraciones \texttt{db/\allowbreak migrations/\allowbreak *.sql} y consultas parametrizadas en \texttt{db.js}. El principio ---transformar con SQL revisable en Git--- se cumple.
+
+\emph{Estado:} \textcolor{gris}{\textbf{No aplica}} (equivalente en PostgreSQL)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{20. Qué es el \guillemotleft{}Data Lineage\guillemotright{}.}}\par\nopagebreak
+
+\emph{Respuesta:} la trazabilidad de cada dato: de qué fuente salió, qué transformaciones sufrió y qué modelos o informes lo consumen.
+
+\emph{En VivaModa:} está parcialmente implementado y es uno de los puntos fuertes del kit nuevo: \texttt{manifiesto.jsonl} guarda por imagen fuente, licencia, autor, URL, hash y fecha; \texttt{atribucion.csv} lo replica para citación; \texttt{feature\_\allowbreak registry} documenta origen y ventana de cada feature; \texttt{model\_\allowbreak runs} registra run, métricas y artefacto; \texttt{ai\_\allowbreak usage} registra proveedor, modelo, tokens y costo por llamada. Falta un grafo de linaje formal (DVC/OpenLineage).
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}}
+
+
+\section{MÓDULO 3 \textperiodcentered{} MACHINE LEARNING SUPERVISADO Y NO SUPERVISADO}
+
+\medskip\noindent\textbf{\textcolor{azul}{21. Característica distintiva del aprendizaje supervisado.}}\par\nopagebreak
+
+\emph{Respuesta:} hay etiquetas (la respuesta correcta) y el objetivo es aprender el mapeo entrada $\rightarrow$ etiqueta.
+
+\emph{En VivaModa:} el modelo de demanda aprende de ventas observadas por SKU/tienda/semana (etiqueta = unidades), y el recomendador de eventos con señal (vista < clic < carrito < compra). El caso no supervisado está en los embeddings de FashionCLIP, que no necesitan etiqueta.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{22. Predecir el precio continuo de una vivienda: ¿qué tipo de problema es?}}\par\nopagebreak
+
+\emph{Respuesta:} regresión (supervisado, salida continua).
+
+\emph{En VivaModa:} el equivalente es la previsión de \textbf{unidades vendidas} por SKU/tienda/semana: un two-stage donde el clasificador decide si habrá venta (AUC 0,951 en el holdout) y el regresor estima la magnitud (\texttt{ai/\allowbreak train\_\allowbreak two\_\allowbreak stage.py}, métricas MAE y MAPE en \texttt{informe-fase4.json}).
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{23. Métrica que mide VP / (VP + FP).}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{precisión} (precision).
+
+\emph{En VivaModa:} se calcula en la validación del RAG: \texttt{validar\_\allowbreak fase1.mjs:98} obtiene la precisión como productos citados que existen sobre el total citado, y da \textbf{100 \% (10/10 consultas sin invenciones)}. En el clasificador de demanda se reporta además AUC, porque con clases desbalanceadas la precisión sola engaña.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{24. Qué es un \guillemotleft{}Falso Positivo\guillemotright{} en un detector de spam.}}\par\nopagebreak
+
+\emph{Respuesta:} un correo legítimo marcado como spam; el coste lo paga el usuario.
+
+\emph{En VivaModa:} el caso análogo es la moderación de Aria: un falso positivo es una consulta de moda legítima bloqueada por las reglas de \texttt{services/\allowbreak moderation.js} (inyección de prompt, jailbreak, exfiltración). Por eso las reglas son \textbf{deterministas y explicables} y devuelven un código, en vez de un clasificador opaco: permite medir y afinar falsos positivos.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{25. Algoritmo no supervisado para agrupar clientes sin etiquetas.}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{k-means} (o DBSCAN / clustering jerárquico) sobre features de comportamiento.
+
+\emph{En VivaModa:} \textbf{no hay clustering implementado}. La segmentación existe por reglas de negocio (Gold/Black/Classic en \texttt{users.vip\_\allowbreak tier}) y por memoria de cliente (\texttt{ai\_\allowbreak memory}), pero no por agrupamiento. El Anexo C.2 ya lo marcaba como acción pendiente (\guillemotleft{}documentar clustering de catálogo\guillemotright{}).
+
+\emph{Estado:} \textcolor{rojo}{\textbf{Brecha}} Brecha
+
+
+\medskip\noindent\textbf{\textcolor{azul}{26. En qué consiste PCA.}}\par\nopagebreak
+
+\emph{Respuesta:} proyección lineal a las direcciones de máxima varianza, para reducir dimensión perdiendo lo mínimo y poder visualizar o desacoplar features.
+
+\emph{En VivaModa:} \textbf{no se usa}. La reducción de dimensión del proyecto es de otro tipo: FashionCLIP produce 512-d y la torre de ítems del recomendador proyecta a 128-d por aprendizaje (\texttt{train\_\allowbreak two\_\allowbreak tower.py}), no por PCA. No hay análisis de componentes en el código.
+
+\emph{Estado:} \textcolor{rojo}{\textbf{Brecha}} Brecha
+
+
+\medskip\noindent\textbf{\textcolor{azul}{27. Qué indica un R\textsuperscript{2} cercano a 1.}}\par\nopagebreak
+
+\emph{Respuesta:} que el modelo explica casi toda la varianza de la variable objetivo; en regresión lineal, ajuste casi perfecto (y sospechoso si es en test con datos ruidosos).
+
+\emph{En VivaModa:} el R\textsuperscript{2} se usa como criterio en el modelo de perfil de prenda por ángulo: \texttt{entrenar-perfil.py} lo reporta en test y el resultado de hoy fue \textbf{R\textsuperscript{2} = $-$0,04} con 23 fotogramas útiles, es decir, \textbf{el modelo no explica nada} y por eso no se integró en el espejo. Es el ejemplo real de cómo se lee la métrica: un R\textsuperscript{2} negativo no es \guillemotleft{}casi cero\guillemotright{}, es \guillemotleft{}peor que la media\guillemotright{}.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{28. Modelo con 99 \% en train y 55 \% en test: ¿qué problema sufre?}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{sobreajuste} (overfitting): memoriza el entrenamiento y no generaliza; se corrige con más datos, regularización, dropout, validación y modelos más simples.
+
+\emph{En VivaModa:} está documentado con cifras: el fine-tuning de la torre de texto de FashionCLIP subió en validación (0,5455 $\rightarrow$ 0,6364 de recall) pero en test quedó \textbf{igual que la base (0,9284, mejora 0,0)}, así que el checkpoint es \emph{opt-in} y no se adoptó (\texttt{ai/\allowbreak models/\allowbreak text-finetuned.json}). Es justo el caso de mejora aparente que no se traslada.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{29. Algoritmo de ensamble con Bagging sobre árboles.}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{Random Forest} (bagging: muestras y features aleatorias, promedio). XGBoost/LightGBM son \textbf{boosting} (árboles secuenciales que corrigen el error anterior).
+
+\emph{En VivaModa:} se usa \textbf{boosting}: two-stage XGBoost en \texttt{train\_\allowbreak two\_\allowbreak stage.py}. La distinción se explica porque importa: con 43,8 \% de ceros en las ventas, el boosting con \texttt{scale\_\allowbreak pos\_\allowbreak weight} y dos etapas funciona mejor que un bosque que promedia.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{30. Objetivo de t-SNE.}}\par\nopagebreak
+
+\emph{Respuesta:} reducción no lineal para \textbf{visualizar} estructura en 2D/3D preservando vecindades; no sirve para features de producción.
+
+\emph{En VivaModa:} \textbf{no se usa}. Para inspeccionar los espacios de embeddings hay un script comparativo (\texttt{ai/\allowbreak comparar-espacios.mjs}) que mide recall por espacio (imagen, texto, fusión) en lugar de proyectar. No hay t-SNE ni UMAP en el repositorio.
+
+\emph{Estado:} \textcolor{rojo}{\textbf{Brecha}} Brecha
+
+
+\section{MÓDULO 4 \textperiodcentered{} DEEP LEARNING}
+
+\medskip\noindent\textbf{\textcolor{azul}{31. Función de activación en la salida de una clasificación multiclase excluyente.}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{softmax} (con pérdida de entropía cruzada categórica).
+
+\emph{En VivaModa:} no hay un clasificador multiclase propio; el caso más cercano es el segmentador de persona/ropa de MediaPipe (6 clases) que se usa en el kit de dataset y la clase 4 se extrae de la máscara de categorías (\texttt{entrenar-perfil.py}). En el clasificador de ocurrencia de demanda, que es binario, la salida es sigmoide + logloss.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}} (conceptual, aplicado en binario y en segmentación preentrenada)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{32. Función del \guillemotleft{}Backpropagation\guillemotright{}.}}\par\nopagebreak
+
+\emph{Respuesta:} calcular el gradiente de la pérdida respecto a cada peso aplicando la regla de la cadena, para que el optimizador actualice los parámetros.
+
+\emph{En VivaModa:} se usa en \texttt{ai/\allowbreak finetune\_\allowbreak text.py}: se congela el modelo de visión, se entrena la torre de texto con pares imagen-texto del catálogo (298 SKU, validación separada) y el resultado se guarda como checkpoint opcional (\texttt{EMBED\_\allowbreak TEXT\_\allowbreak WEIGHTS}). Es el único entrenamiento con retropropagación del proyecto; el recomendador y el pronóstico son modelos supervisados clásicos.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{33. Por qué las CNN son eficientes en imágenes frente a las MLP.}}\par\nopagebreak
+
+\emph{Respuesta:} comparten pesos, tienen campo receptivo local y explotan la estructura espacial, reduciendo parámetros y preservando la vecindad de píxeles.
+
+\emph{En VivaModa:} el codificador visual es \textbf{CLIP ViT-B/32}, un Transformer de parches, no una CNN: se beneficia de la atención y del preentrenamiento a gran escala más que de la convolución. La eficiencia práctica se logra con el \emph{batching} del sidecar, el redimensionado a 640 px (\texttt{MAX\_\allowbreak LADO}) y la normalización L2.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}} (matiz: el proyecto usa ViT; el argumento CNN se explica en el informe)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{34. Técnica de regularización que apaga neuronas al azar.}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{dropout} (con \texttt{p} entre 0,1 y 0,5), activo solo en entrenamiento.
+
+\emph{En VivaModa:} el two-tower usa capas densas con ReLU y L2, pero \textbf{no configura dropout explícito}; la regularización efectiva es la normalización L2, el tamaño pequeño del modelo (128-d) y la validación. En el fine-tuning de CLIP se usa aumento de datos y early stopping por recall de validación.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}} (concepto cubierto, no aplicado como capa)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{35. Componente del Transformer que permite paralelizar la secuencia.}}\par\nopagebreak
+
+\emph{Respuesta:} la \textbf{auto-atención} (self-attention) multi-cabeza, que relaciona cualquier par de posiciones en un solo paso, más la codificación posicional.
+
+\emph{En VivaModa:} es la base de los LLM que usa el proyecto (Gemini, DeepSeek, Llama) y de FashionCLIP (ViT). El proyecto no implementa atención propia: la consume vía API o vía \texttt{open\_\allowbreak clip}.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}} (conceptual y usada como dependencia)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{36. Qué representa un \guillemotleft{}Embedding\guillemotright{}.}}\par\nopagebreak
+
+\emph{Respuesta:} un vector denso que codifica el significado de un texto, imagen o ítem, de modo que la proximidad geométrica refleje similitud semántica.
+
+\emph{En VivaModa:} es el corazón del RAG: FashionCLIP genera \textbf{512-d} para imagen, texto y fusión; se guardan en \texttt{product\_\allowbreak embeddings} con índice HNSW y se comparan por coseno. El recomendador añade un embedding aprendido de 128-d por ítem.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{37. Ventaja del \guillemotleft{}Transfer Learning\guillemotright{}.}}\par\nopagebreak
+
+\emph{Respuesta:} partir de un modelo preentrenado en datos masivos reduce datos y cómputo necesarios, y suele mejorar la generalización frente a entrenar desde cero.
+
+\emph{En VivaModa:} todo el sistema se apoya en ello: FashionCLIP congelado (cero entrenamiento para el RAG), un fine-tuning acotado de 298 SKU para la torre de texto, y LLM de terceros usados con prompting. Es la única vía realista con una RTX 3050 de 4 GB.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{38. Técnica que reduce la precisión numérica de los pesos (FP32 $\rightarrow$ INT8).}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{cuantización} (post-training o QAT), con calibración; típicamente 4$\times$ menos memoria y 2-4$\times$ más velocidad con pérdida mínima.
+
+\emph{En VivaModa:} el único modelo que se ejecuta cuantizado es el TTS local del chatbot: \texttt{Xenova/\allowbreak mms-tts-spa} corre en el navegador con \textbf{Transformers.js + ONNX Runtime Web (WASM)}, servido desde \texttt{/\allowbreak vendor/\allowbreak voz-local/\allowbreak }. El backend no exporta modelos a INT8: esa es una brecha del Anexo B.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}} (en cliente sí; en servidor no)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{39. Pérdida adecuada para clasificación binaria (detector de enfermedades).}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{entropía cruzada binaria} (BCE / log loss), o focal loss si hay desbalance extremo; nunca MSE.
+
+\emph{En VivaModa:} el two-stage usa clasificación binaria de ocurrencia con XGBoost (\texttt{binary:logistic}, optimiza logloss) y el desbalance se trata con \texttt{scale\_\allowbreak pos\_\allowbreak weight} y la segunda etapa de magnitud. El caso de radiografías no existe en el proyecto, pero la elección de pérdida es la misma.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{40. Qué significa \guillemotleft{}Temperature\guillemotright{} en la generación de un LLM.}}\par\nopagebreak
+
+\emph{Respuesta:} escala los logits antes del muestreo: baja (0-0,3) = determinista y fiel; alta (0,8-1,2) = creativa y dispersa.
+
+\emph{En VivaModa:} se configura por caso de uso en \texttt{callChat()} (\texttt{services/\allowbreak llm-provider.js}): baja para análisis estructurado y text-to-SQL (donde la salida debe ser JSON válido o SQL ejecutable) y algo más alta para copy de moda y descripciones. El Anexo A documenta el rango 0-0,7 usado.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\section{MÓDULO 5 \textperiodcentered{} BASES DE DATOS (RELACIONALES, NOSQL, VECTORIALES)}
+
+\medskip\noindent\textbf{\textcolor{azul}{41. Base de datos especializada en búsqueda por similitud sobre vectores.}}\par\nopagebreak
+
+\emph{Respuesta:} base de datos vectorial (Pinecone, Weaviate, Qdrant, Milvus) o una extensión vectorial sobre SQL (pgvector).
+
+\emph{En VivaModa:} \textbf{pgvector} sobre PostgreSQL 16, con columnas \texttt{vector(512)} para imagen, texto y fusión, e índices \textbf{HNSW} con \texttt{vector\_\allowbreak cosine\_\allowbreak ops} (\texttt{db/\allowbreak migrations/\allowbreak 001\_\allowbreak ai\_\allowbreak core.sql:28-32}). No hay motor vectorial externo: 353 SKU no lo justifican.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{42. Rol de la base vectorial en un RAG.}}\par\nopagebreak
+
+\emph{Respuesta:} recuperar los fragmentos o ítems más similares a la consulta para acotar el contexto que recibe el generador.
+
+\emph{En VivaModa:} recupera top-20 productos por coseno con filtros SQL (género, categoría, precio, stock), el re-ranker deja 5 y el LLM \textbf{solo} puede citar esos 5. Después \texttt{verificarCitados()} comprueba que los SKU citados existen: grounding 100 \%.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{43. Métrica de similitud que mide el ángulo entre vectores normalizados.}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{similitud coseno} (equivalente al producto escalar si están normalizados).
+
+\emph{En VivaModa:} \texttt{1 - (vec <=> \$1)} con el operador coseno de pgvector, y los vectores salen normalizados L2 desde el sidecar precisamente para que la comparación sea válida.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{44. Ventaja de \texttt{pgvector} frente a un clúster vectorial dedicado.}}\par\nopagebreak
+
+\emph{Respuesta:} un solo motor, transacciones y joins con los datos de negocio, sin sincronización ni coste extra; a cambio, menos escala y menos funciones ANN avanzadas.
+
+\emph{En VivaModa:} es la decisión documentada en \texttt{ai/\allowbreak README.md}: el catálogo, el stock, el carrito y los vectores viven juntos, así que el filtro por talla/stock es un \texttt{WHERE} normal y no una segunda consulta a otro sistema.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{45. Función de Redis en una aplicación predictiva web.}}\par\nopagebreak
+
+\emph{Respuesta:} caché en memoria clave-valor para sesiones, contadores, rate limit distribuido y colas ligeras, con TTL.
+
+\emph{En VivaModa:} \textbf{no hay Redis}. El rate limit es un \texttt{Map} en memoria del proceso (\texttt{ai-guard.js}), con la limitación declarada: varias réplicas llevarían cuentas distintas. La caché de búsqueda web usa la tabla \texttt{ai\_\allowbreak web\_\allowbreak cache} (TTL 6 h) y los artefactos del recomendador se cachean en memoria con control de \texttt{mtime}.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}} (equivalente sin Redis; limitación conocida)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{46. Elemento esencial en columnas usadas en WHERE y JOIN.}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{índices} (B-tree por defecto; compuesto o parcial según la consulta), para evitar escaneos completos.
+
+\emph{En VivaModa:} el esquema crea índices únicos e índices de consulta (\texttt{idx\_\allowbreak ai\_\allowbreak events\_\allowbreak sku}, \texttt{idx\_\allowbreak ai\_\allowbreak events\_\allowbreak user}, \texttt{idx\_\allowbreak ai\_\allowbreak memory\_\allowbreak owner} con \texttt{COALESCE} para soportar usuario o sesión anónima) y los HNSW para los vectores. Las claves primarias y \texttt{UNIQUE} cubren los accesos por SKU, correo y código de empleado.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{47. Estrategia de sharding (particionamiento) en sistemas predictivos grandes.}}\par\nopagebreak
+
+\emph{Respuesta:} partir por una clave de alta cardinalidad y bajo cruce (usuario, tenant, región) o por tiempo en tablas de hechos, con enrutamiento en la capa de datos.
+
+\emph{En VivaModa:} \textbf{no hay sharding}: una sola instancia de PostgreSQL con 354 productos y 138.944 filas de historial. Se documenta como capacidad futura, no como necesidad actual. Lo que sí existe es separación lógica por tienda (\texttt{store\_\allowbreak id}) y por canal.
+
+\emph{Estado:} \textcolor{rojo}{\textbf{Brecha}} Brecha (justificada por escala)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{48. En qué consiste el \guillemotleft{}Chunking\guillemotright{} antes de guardar en una base vectorial.}}\par\nopagebreak
+
+\emph{Respuesta:} trocear documentos largos en fragmentos coherentes (por párrafo, sección o ventana con solape) para que cada vector represente una unidad recuperable.
+
+\emph{En VivaModa:} el \guillemotleft{}documento\guillemotright{} es la ficha de producto: los atributos extraídos por visión se componen en un texto enriquecido de \textbf{hasta 260 caracteres} por prenda, y de ahí salen los vectores de texto y de fusión. No hay troceo con solape porque la unidad natural es el producto.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{49. Diferencia entre base local (SQLite/Chroma) y externa cloud (Pinecone/RDS).}}\par\nopagebreak
+
+\emph{Respuesta:} la local es un archivo o proceso embebido (cero latencia de red, sin concurrencia ni respaldo gestionado); la cloud ofrece escala, réplicas, backups y disponibilidad, con coste y latencia de red.
+
+\emph{En VivaModa:} desarrollo con PostgreSQL en Docker local; producción propuesta sobre Supabase gestionado (\texttt{deploy/\allowbreak DESPLIEGUE.md}). El kit de dataset usa ficheros locales (JSONL/CSV) para el manifiesto, que es el extremo local del mismo espectro.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{50. Técnica de indexación ANN habitual por su equilibrio velocidad/precisión.}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{HNSW} (grafo de vecinos pequeños mundos jerárquico), con IVF-PQ como alternativa para volúmenes muy grandes.
+
+\emph{En VivaModa:} HNSW sobre los tres espacios (\texttt{image\_\allowbreak vec}, \texttt{text\_\allowbreak vec}, \texttt{fused\_\allowbreak vec}) en la migración 001. El reindexado se hace con \texttt{npm run ai:embeddings -- --force}.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\section{MÓDULO 6 \textperiodcentered{} AVATARES 3D E INTERFACES INTERACTIVAS}
+
+\medskip\noindent\textbf{\textcolor{azul}{51. Tecnología web para 3D acelerado por GPU sin plugins.}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{WebGL} (y WebGPU como evolución), a través de Three.js o Babylon.js.
+
+\emph{En VivaModa:} Three.js \textbf{r128} + WebGL en la tienda VR (\texttt{frontends/\allowbreak tienda-vr}, \texttt{ar-lens}), con navegación en primera persona, escenarios y avatares. La CSP autoriza \texttt{wasm-unsafe-eval} y \texttt{blob:} justamente para texturas y workers.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{52. Formato 3D abierto recomendado para web.}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{glTF/GLB} (binario, con materiales PBR); USDZ como complemento para AR en iOS.
+
+\emph{En VivaModa:} exportación GLB con Blender (\texttt{tools/\allowbreak modelos3d/\allowbreak generar\_\allowbreak modelos.py}) y USDZ opcional; el servidor sirve los MIME exactos (\texttt{model/\allowbreak gltf-binary}, \texttt{model/\allowbreak vnd.usdz+zip}) para que Scene Viewer y Quick Look los acepten, con caché de una semana.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{53. Qué es un \guillemotleft{}Visema\guillemotright{}.}}\par\nopagebreak
+
+\emph{Respuesta:} la unidad visual del habla (forma de boca/labios asociada a un fonema), base de la sincronización labial; los estándares típicos son 15 visemas Oculus o 52 blendshapes ARKit.
+
+\emph{En VivaModa:} \textbf{no hay visemas}. Hay blendshapes, pero de \textbf{expresión facial} para los filtros AR (\texttt{FaceLandmarker} con 478 puntos y \texttt{outputFaceBlendshapes: true}, \texttt{ar-lens/\allowbreak lente.js:1186}), no de habla. El Anexo B describe el plan fonema$\rightarrow$visema$\rightarrow$morph targets y el informe v1.2 lo declara brecha.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}} (blendshapes sí; visemas no)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{54. Combinación de servicios para voz a voz en tiempo real con avatar.}}\par\nopagebreak
+
+\emph{Respuesta:} STT (Whisper/Deepgram) $\rightarrow$ LLM $\rightarrow$ TTS con streaming (ElevenLabs/Azure) $\rightarrow$ visemas $\rightarrow$ render del avatar.
+
+\emph{En VivaModa:} la cadena está a medias y de forma deliberada: el chatbot ya \textbf{habla} con TTS local (\texttt{Xenova/\allowbreak mms-tts-spa} en WASM, verificado con 84.992 muestras a 16 kHz en 8,9 s), pero \textbf{no escucha} (no hay STT en el backend) y no hay avatar animado que lo acompañe. El canal de entrada sigue siendo texto.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{55. Biblioteca JS basada en WebGL para escenas 3D.}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{Three.js} (o Babylon.js), con GLTFLoader, luces, cámaras y OrbitControls.
+
+\emph{En VivaModa:} Three.js es la única librería 3D del frontend, usada tanto en la tienda VR como en el cargador de accesorios de la lente AR (\texttt{ar-lens/\allowbreak accesorio3d.js}).
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{56. Cómo se logra lip-sync en tiempo real con baja latencia.}}\par\nopagebreak
+
+\emph{Respuesta:} alinear el audio con una secuencia de visemas (forzado o estimada) y aplicar los pesos a los morph targets del avatar en cada fotograma, con antelación de unos 50-80 ms.
+
+\emph{En VivaModa:} \textbf{no está implementado}. El TTS devuelve audio y el texto se escribe, pero no se genera timeline de visemas ni se anima ninguna boca. Es la brecha más visible de la capa de avatar.
+
+\emph{Estado:} \textcolor{rojo}{\textbf{Brecha}} Brecha
+
+
+\medskip\noindent\textbf{\textcolor{azul}{57. Función de plataformas de avatares generados por IA en vídeo (HeyGen, D-ID).}}\par\nopagebreak
+
+\emph{Respuesta:} generar vídeo de un presentador sintético a partir de texto/audio, evitando renderizar y animar el avatar en el cliente.
+
+\emph{En VivaModa:} no se usan. La generación visual del proyecto va por otro camino: \textbf{FLUX.1-schnell} en Cloudflare Workers AI para previsualizaciones y \textbf{IDM-VTON} en un Space de Hugging Face para el probador (imagen estática, no vídeo). El avatarlos 3D se renderiza en cliente.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}} (equivalente estático, no vídeo)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{58. Protocolo para vídeo/audio bidireccional de ultrabaja latencia.}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{WebRTC} (SRTP/UDP, con ICE/STUN/TURN); WebSocket solo para señalización o datos.
+
+\emph{En VivaModa:} \textbf{no hay WebRTC}. La comunicación en vivo es SSE (servidor $\rightarrow$ cliente) y HTTP normal; la cámara del probador AR se procesa localmente con MediaPipe y no sale del navegador.
+
+\emph{Estado:} \textcolor{rojo}{\textbf{Brecha}} Brecha
+
+
+\medskip\noindent\textbf{\textcolor{azul}{59. Qué son \guillemotleft{}Blendshapes\guillemotright{} o \guillemotleft{}Morph Targets\guillemotright{}.}}\par\nopagebreak
+
+\emph{Respuesta:} mallas deformadas precalculadas que se mezclan con pesos (0-1) para expresar movimientos faciales sin animación esquelética.
+
+\emph{En VivaModa:} se \textbf{leen} con FaceLandmarker en la lente AR: las categorías de blendshapes (\texttt{browInnerUp}, \texttt{jawOpen}, etc.) se mapean a parámetros de filtros y accesorios (\texttt{lente.js:1416}). No se \textbf{escriben} sobre un avatar glTF: eso queda para el plan de visemas.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}} (lectura) / brecha en escritura
+
+
+\medskip\noindent\textbf{\textcolor{azul}{60. Ventaja de animar el avatar en el cliente frente a transmitir vídeo renderizado.}}\par\nopagebreak
+
+\emph{Respuesta:} menor ancho de banda, interactividad real, sin coste de GPU en servidor y sin latencia de vídeo; a cambio, el cliente debe poder renderizar.
+
+\emph{En VivaModa:} es exactamente el enfoque: GLB/USDZ servidos como estáticos con caché, render por GPU del dispositivo, y el presupuesto de 5 MB por modelo. La contrapartida asumida es que un móvil modesto baja los fps.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\section{MÓDULO 7 \textperiodcentered{} ASISTENTES INTELIGENTES Y SISTEMAS PREDICTIVOS}
+
+\medskip\noindent\textbf{\textcolor{azul}{61. Qué es un Agente Inteligente en una aplicación web moderna.}}\par\nopagebreak
+
+\emph{Respuesta:} un componente que percibe contexto, decide y actúa usando herramientas, con memoria y un objetivo, no solo un generador de texto.
+
+\emph{En VivaModa:} Aria es un agente real: recibe mensaje + perfil + carrito + pedidos + stock, decide si consultar el catálogo, la memoria, la web o la base (text-to-SQL), y responde con acciones (sugerencias con SKU y tallas). Se orquesta en \texttt{services/\allowbreak chat-context.js} y \texttt{routes/\allowbreak ai.js}.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{62. Qué es \guillemotleft{}Tool Calling\guillemotright{} / \guillemotleft{}Function Calling\guillemotright{}.}}\par\nopagebreak
+
+\emph{Respuesta:} declarar funciones al modelo y dejar que emita una llamada estructurada (nombre + argumentos) que el backend ejecuta y devuelve como observación.
+
+\emph{En VivaModa:} las herramientas existen como funciones del servidor y el modelo las invoca por contrato de prompt, no por el esquema formal de \texttt{tools} de la API: búsqueda en catálogo, consulta de pedidos, memoria del cliente, búsqueda web y text-to-SQL en transacción \texttt{READ ONLY}. Funciona, pero la adopción del esquema nativo de function calling es una mejora pendiente del Anexo A.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{63. Framework de Python para pipelines con LLM y agentes.}}\par\nopagebreak
+
+\emph{Respuesta:} LangChain / LangGraph, LlamaIndex o Pydantic AI; con orquestación propia cuando el flujo es pequeño.
+
+\emph{En VivaModa:} \textbf{no usa framework}: el orquestador es propio, en Node, con fases explícitas (planner $\rightarrow$ retrieval $\rightarrow$ rerank $\rightarrow$ generate $\rightarrow$ verificación) y el sidecar Python solo hace embeddings. La decisión está razonada en \texttt{ai/\allowbreak README.md}: evitar duplicar catálogo, auth y carrito en un segundo servicio.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}} (orquestación propia, sin framework)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{64. En qué consiste el \guillemotleft{}Prompt Engineering\guillemotright{}.}}\par\nopagebreak
+
+\emph{Respuesta:} diseñar instrucciones, contexto, ejemplos y formato de salida para obtener respuestas fiables y acotadas del modelo.
+
+\emph{En VivaModa:} hay prompts versionados por caso (Aria, asesor RAG, analista admin, estilista visual, traductor), con delimitadores, orden de no recomendar fuera del contexto, salida JSON cuando se parsea, y few-shot en el análisis de outfit.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{65. Qué es la \guillemotleft{}Memoria de Conversación\guillemotright{}.}}\par\nopagebreak
+
+\emph{Respuesta:} el estado persistido del diálogo (turnos, preferencias, hechos aprendidos) que se recupera entre mensajes y sesiones.
+
+\emph{En VivaModa:} doble capa: \texttt{ai\_\allowbreak sessions.messages} guarda el hilo y \texttt{ai\_\allowbreak memory} guarda \textbf{hechos} con confianza y fuente (talla, presupuesto, colores, para quién busca), corregibles y olvidables desde el panel admin. Viaja entre dispositivos porque vive en la base, no en el navegador.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{66. Qué es el \guillemotleft{}Filtrado Colaborativo\guillemotright{} en un e-commerce.}}\par\nopagebreak
+
+\emph{Respuesta:} recomendar a partir de patrones de usuarios similares (user-user) o de ítems co-consumidos (item-item), sin usar el contenido del producto.
+
+\emph{En VivaModa:} el enfoque es el equivalente moderno: un \textbf{two-tower} entrenado con feedback implícito (vista 1,0 \textperiodcentered{} clic 1,5 \textperiodcentered{} carrito 2,5 \textperiodcentered{} compra 3,0), que aprende un vector de usuario y otro de ítem y los cruza por producto escalar. El filtrado colaborativo clásico no está implementado.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{67. Qué es una \guillemotleft{}Alucinación\guillemotright{}.}}\par\nopagebreak
+
+\emph{Respuesta:} una afirmación del modelo que suena plausible pero es falsa o no está respaldada por el contexto.
+
+\emph{En VivaModa:} se combate con RAG acotado a 5 productos, orden explícita de no inventar y verificación posterior: \texttt{verificarCitados()} comprueba que cada SKU citado existe en el catálogo (100 \% en 10/10 consultas). El fallback a motor local también elimina la invención cuando no hay LLM.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{68. Arquitectura que reduce alucinaciones restringiendo el conocimiento.}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{RAG} (Retrieval-Augmented Generation): recuperar de una base documental comprobada y generar solo sobre ese contexto.
+
+\emph{En VivaModa:} está implementado de punta a punta con pgvector, re-ranker y \emph{grounding} medido (ver 42 y 67).
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{69. Qué datos alimentan un modelo de mantenimiento industrial predictivo.}}\par\nopagebreak
+
+\emph{Respuesta:} series de sensores (vibración, temperatura, presión), horas de operación, historial de fallos y órdenes de mantenimiento.
+
+\emph{En VivaModa:} \textcolor{gris}{\textbf{No aplica}} no hay mantenimiento industrial. El análogo es la previsión de demanda: ventas por SKU/tienda/semana, calendario, precios, promociones, stock y atributos de prenda (26 features con registro anti-leakage). La disciplina de datos es la misma.
+
+\emph{Estado:} \textcolor{gris}{\textbf{No aplica}} (equivalente: demanda e inventario)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{70. Qué son los \guillemotleft{}Guardrails\guillemotright{}.}}\par\nopagebreak
+
+\emph{Respuesta:} límites que impiden que el asistente haga daño: moderación de entrada/salida, restricción de herramientas, límites de coste, trazabilidad y escalado a humano.
+
+\emph{En VivaModa:} cuatro capas reales: \texttt{moderation.js} (inyección de prompt, jailbreak, exfiltración de secretos, redacción de claves), \texttt{ai-guard.js} (rate limit por usuario/IP y presupuesto diario en USD con 429), SQL en transacción \texttt{READ ONLY} para text-to-SQL y telemetría \texttt{ai\_\allowbreak usage} con proveedor, tokens y costo. Las reglas son deterministas para poder auditarlas.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\section{MÓDULO 8 \textperiodcentered{} MLOPS Y EVALUACIÓN DE MODELOS}
+
+\medskip\noindent\textbf{\textcolor{azul}{71. Qué es MLOps.}}\par\nopagebreak
+
+\emph{Respuesta:} llevar el ciclo de vida del modelo (datos, entrenamiento, evaluación, despliegue, monitoreo, reentrenamiento) con las mismas prácticas que el software: versionado, CI, automatización y trazabilidad.
+
+\emph{En VivaModa:} hay MLOps \textbf{parcial y honesto}: migraciones SQL versionadas, artefactos con métricas en JSON, \texttt{model\_\allowbreak runs} como registro, PSI para deriva, pruebas de humo en CI y scripts reproducibles (\texttt{ai:validar}, \texttt{f4:informe}). Faltan MLflow/DVC, planificador de reentrenamiento y despliegue en sombra.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{72. Qué ocurre en el \guillemotleft{}Concept Drift\guillemotright{}.}}\par\nopagebreak
+
+\emph{Respuesta:} cambia la relación entre entradas y objetivo (no solo la distribución de entradas), el modelo pierde validez y hay que reentrenar o reajustar.
+
+\emph{En VivaModa:} se monitorea con \textbf{PSI} por feature en \texttt{ai/\allowbreak drift\_\allowbreak y\_\allowbreak futuro.py}, con umbrales explícitos: <0,10 estable, <0,25 vigilar, $\geq$0,25 deriva. El resultado se guarda en \texttt{drift\_\allowbreak metrics} y se marca la feature para revisión; el reentrenamiento automático es propuesto, no implementado.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}} (detección) / \textcolor{ambar}{\textbf{Parcial}} (reentrenamiento automático)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{73. Herramienta de código abierto para tracking de experimentos y registro de modelos.}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{MLflow} (también Weights \& Biases, DVC, Neptune).
+
+\emph{En VivaModa:} \textbf{no se usa MLflow}. El registro es propio: tabla \texttt{model\_\allowbreak runs} (run, métricas, artefacto) más los JSON en \texttt{ai/\allowbreak models/\allowbreak *.json} (\texttt{two\_\allowbreak tower.json}, \texttt{text-finetuned.json}) y \texttt{ai/\allowbreak informe-fase4.json}. Cumple la función mínima de trazabilidad, no el estándar.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{74. Por qué \guillemotleft{}Accuracy\guillemotright{} engaña con desbalance (99/1).}}\par\nopagebreak
+
+\emph{Respuesta:} porque un modelo que siempre predice la clase mayoritaria acierta el 99 \% sin detectar nada; hacen falta precisión, recall, F1, AUC y matrices de confusión.
+
+\emph{En VivaModa:} el caso es real: \textbf{43,8 \% de las filas con cero ventas}. Por eso el modelo se evalúa con AUC (0,951), MAE y MAPE, y no con exactitud; el clasificador de ocurrencia usa \texttt{scale\_\allowbreak pos\_\allowbreak weight}.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{75. Qué indica el ROC-AUC.}}\par\nopagebreak
+
+\emph{Respuesta:} la probabilidad de que el modelo puntúe un positivo real por encima de un negativo elegido al azar, en todo el rango de umbrales (0,5 = azar, 1 = perfecto).
+
+\emph{En VivaModa:} \texttt{roc\_\allowbreak auc\_\allowbreak score} en \texttt{train\_\allowbreak two\_\allowbreak stage.py:124}, reportado en \texttt{informe-fase4.json} con \textbf{AUC 0,951} en el holdout. Se acompaña de MAE/MAPE porque el AUC no dice nada de la magnitud.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{76. Función de Swagger/OpenAPI en APIs de IA.}}\par\nopagebreak
+
+\emph{Respuesta:} describir el contrato (rutas, esquemas, códigos, auth) de forma legible por humanos y por herramientas, habilitando clientes y pruebas.
+
+\emph{En VivaModa:} \texttt{GET /\allowbreak api/\allowbreak docs} sirve \textbf{Swagger UI} y \texttt{/\allowbreak api/\allowbreak docs/\allowbreak openapi.json} la especificación \textbf{OpenAPI 3.1}, escrita a mano, que cubre IA y cola (11 rutas) con esquemas coherentes con Zod (\texttt{src/\allowbreak routes/\allowbreak docs.js}).
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{77. Por qué usar ONNX en web frente al framework de entrenamiento.}}\par\nopagebreak
+
+\emph{Respuesta:} ONNX separa el modelo del framework: inferencia portable, más ligera, con runtimes optimizados por hardware y sin arrastrar la librería de entrenamiento.
+
+\emph{En VivaModa:} se usa en el cliente: el TTS corre con \textbf{ONNX Runtime Web} vía Transformers.js (importmap inyectado desde \texttt{server.js}). En servidor, la exportación ONNX de FashionCLIP y del two-tower sigue pendiente (Anexo B, OE-1).
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}} (cliente sí, servidor no)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{78. Qué es el \guillemotleft{}A/B Testing\guillemotright{} en soluciones predictivas.}}\par\nopagebreak
+
+\emph{Respuesta:} repartir tráfico entre dos variantes (modelo viejo vs. nuevo) y comparar métricas de negocio con significación estadística antes de generalizar.
+
+\emph{En VivaModa:} \textbf{no está implementado}. Hay evaluación offline (gold set de 200, Recall@10, nDCG@10) y despliegue en sombra propuesto en el plan, pero ningún mecanismo de reparto de tráfico ni de comparación en vivo.
+
+\emph{Estado:} \textcolor{rojo}{\textbf{Brecha}} Brecha
+
+
+\medskip\noindent\textbf{\textcolor{azul}{79. Qué problema resuelve el \guillemotleft{}Reranking\guillemotright{} en RAG.}}\par\nopagebreak
+
+\emph{Respuesta:} corregir el orden de los candidatos recuperados por similitud vectorial, que prioriza parecido semántico y no relevancia real, con un modelo más caro aplicado a pocos ítems.
+
+\emph{En VivaModa:} hay re-ranker, pero \textbf{heurístico}: combina similitud con coincidencia de ocasión, color, tipo, categoría y stock (\texttt{services/\allowbreak style-assistant.js}). No es un cross-encoder entrenado; esa es la mejora de la Fase 1 del plan.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{80. Qué es la \guillemotleft{}Explicabilidad de la IA\guillemotright{} (XAI).}}\par\nopagebreak
+
+\emph{Respuesta:} poder justificar por qué el modelo dio una predicción, con atribuciones por variable, casos similares o reglas auditables.
+
+\emph{En VivaModa:} \textbf{SHAP} sobre los dos árboles del two-stage (\texttt{TreeExplainer} para ocurrencia y magnitud), con importancias guardadas en \texttt{artifacts/\allowbreak shap\_\allowbreak importancias.joblib}. En el asistente, la explicabilidad es por diseño: cada sugerencia cita el motivo y las fuentes.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\section{MÓDULO 9 \textperiodcentered{} INTEGRACIÓN PRÁCTICA BACKEND Y FRONTEND}
+
+\medskip\noindent\textbf{\textcolor{azul}{81. Cómo exponer en FastAPI/Flask un POST que reciba imagen y devuelva JSON.}}\par\nopagebreak
+
+\emph{Respuesta:} \texttt{UploadFile}/\texttt{request.files} + validación de tipo y tamaño + respuesta \texttt{JSONResponse}; en FastAPI, \texttt{async def} y \texttt{run\_\allowbreak in\_\allowbreak threadpool} para la inferencia CPU.
+
+\emph{En VivaModa:} \textcolor{gris}{\textbf{No aplica}} no hay FastAPI. El equivalente Node es \texttt{POST /\allowbreak api/\allowbreak ai/\allowbreak visual-search}, que acepta \textbf{base64 o binario} con \texttt{Content-Type: image/\allowbreak *}, limita tamaño y devuelve \texttt{\{ results, count, latency\_\allowbreak ms, embed\_\allowbreak ms \}}. La validación de imagen está centralizada en \texttt{services/\allowbreak image-input.js}.
+
+\emph{Estado:} \textcolor{gris}{\textbf{No aplica}} (equivalente en Express)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{82. Paquete nativo de Laravel para autenticar APIs con tokens.}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{Laravel Sanctum} (tokens personales) o Passport para OAuth2 completo.
+
+\emph{En VivaModa:} \textcolor{gris}{\textbf{No aplica}} no hay Laravel. El equivalente es JWT propio con \texttt{jsonwebtoken}, \texttt{bcryptjs} para las contraseñas y middleware \texttt{attachUser}/\texttt{requireRole}.
+
+\emph{Estado:} \textcolor{gris}{\textbf{No aplica}} (equivalente: JWT Bearer)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{83. Librería de Python para prototipos de IA con interfaz web sin HTML/JS.}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{Streamlit} (o Gradio, Dash).
+
+\emph{En VivaModa:} \textcolor{gris}{\textbf{No aplica}} no se usa. Las interfaces son los mockups HTML reales servidos por Express, y los scripts de Python son de línea de comandos (\texttt{ai/\allowbreak *.py}). Para demos rápidas, el sidecar expone HTTP y se prueba con \texttt{ai/\allowbreak probar-endpoints.sh}.
+
+\emph{Estado:} \textcolor{gris}{\textbf{No aplica}} (equivalente: mockups + scripts CLI)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{84. Qué cabecera debe configurar el backend para evitar bloqueos CORS.}}\par\nopagebreak
+
+\emph{Respuesta:} \texttt{Access-Control-Allow-Origin} (con el origen exacto), más \texttt{Access-Control-Allow-Methods}, \texttt{Allow-Headers} y \texttt{Allow-Credentials} cuando aplica; y responder al preflight \texttt{OPTIONS}.
+
+\emph{En VivaModa:} CORS \textbf{cerrado por defecto} con lista blanca \texttt{CORS\_\allowbreak ORIGINS} (\texttt{src/\allowbreak middleware/\allowbreak security.js}): mismo origen no necesita cabecera; los modelos 3D abren \texttt{*} solo para lectura porque Quick Look y Scene Viewer los descargan desde otro origen. Hay prueba de humo de CORS permitido y denegado.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{85. Cómo gestionar la API key de un proveedor externo.}}\par\nopagebreak
+
+\emph{Respuesta:} solo en el servidor (variable de entorno o gestor de secretos), nunca en el frontend ni en el repositorio; rotación y mínimo privilegio.
+
+\emph{En VivaModa:} todas las claves viven en \texttt{backend/\allowbreak .env} y se leen en \texttt{src/\allowbreak config.js}; el navegador solo habla con \texttt{/\allowbreak api/\allowbreak ai/\allowbreak *}. Además, \texttt{moderation.js} redacta patrones de clave en las respuestas por si alguna se colara en el contexto.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{86. Función asíncrona estándar para consultar el backend sin recargar.}}\par\nopagebreak
+
+\emph{Respuesta:} \texttt{fetch()} con \texttt{async/\allowbreak await} (o \texttt{XMLHttpRequest}/axios).
+
+\emph{En VivaModa:} \texttt{fetch} en \texttt{public/\allowbreak js/\allowbreak common.js} y en el cliente único \texttt{VM.aiChat()}, que además consume el SSE del chat.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{87. Formato estandarizado para enviar coordenadas de detección (bounding boxes).}}\par\nopagebreak
+
+\emph{Respuesta:} JSON con \texttt{\{x, y, width, height\}} y una convención declarada (píxeles o normalizado 0-1), o COCO \texttt{[x, y, w, h]}.
+
+\emph{En VivaModa:} no hay cajas: la lente AR usa \textbf{landmarks normalizados} (0-1) de MediaPipe ---cara 478 puntos, pose 33--- y los convierte a píxeles de canvas con la transformación de la cámara. Las detecciones viajan como arrays de puntos con visibilidad, no como rectángulos.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}} (formato propio, no estándar de cajas)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{88. Patrón de frontend para estados complejos del asistente (cargando, respondiendo, error).}}\par\nopagebreak
+
+\emph{Respuesta:} una \textbf{máquina de estados} explícita (o store con reducer), con estados mutuamente excluyentes y transiciones definidas.
+
+\emph{En VivaModa:} el módulo de voz del hub implementa exactamente eso: estados \texttt{inactivo → cargando → listo → hablando → listo}, con error y cancelación, reflejados en la UI. El chat además tiene estados de streaming (\texttt{start}, \texttt{delta}, \texttt{done}, \texttt{error}).
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{89. Qué validación del lado del servidor previene inyección al enviar texto a un modelo.}}\par\nopagebreak
+
+\emph{Respuesta:} validar tipo, longitud y esquema; neutralizar delimitadores y tokens especiales; moderar instrucciones maliciosas; nunca concatenar texto en SQL.
+
+\emph{En VivaModa:} cuatro capas: Zod (\texttt{validate.js}, \texttt{schemas/\allowbreak ai.js}) con límites de longitud y campos desconocidos descartados; \texttt{moderation.js} con reglas de inyección y token injection (\texttt{<|im\_\allowbreak start|>}, \texttt{[INST]}); SQL parametrizado; y text-to-SQL en transacción \texttt{READ ONLY}.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{90. Comando CLI de Django para aplicar cambios de esquema.}}\par\nopagebreak
+
+\emph{Respuesta:} \texttt{python manage.py migrate} (tras \texttt{makemigrations}).
+
+\emph{En VivaModa:} \textcolor{gris}{\textbf{No aplica}} no hay Django. El equivalente son las migraciones SQL numeradas en \texttt{backend/\allowbreak db/\allowbreak migrations/\allowbreak } (001 a 005), aplicadas de forma idempotente al arrancar (\texttt{ensureSchema()} en \texttt{src/\allowbreak db.js}).
+
+\emph{Estado:} \textcolor{gris}{\textbf{No aplica}} (equivalente: migraciones SQL idempotentes)
+
+
+\section{MÓDULO 10 \textperiodcentered{} CASOS INTEGRALES, EVALUACIÓN CUALITATIVA Y PRODUCCIÓN}
+
+\medskip\noindent\textbf{\textcolor{azul}{91. Secuencia de un avatar 3D conversacional en tiempo real (caso Laravel).}}\par\nopagebreak
+
+\emph{Respuesta:} navegador captura audio $\rightarrow$ STT $\rightarrow$ orquestador (LLM con herramientas) $\rightarrow$ TTS en streaming + visemas $\rightarrow$ WebSocket/WebRTC al cliente $\rightarrow$ morph targets del avatar $\rightarrow$ audio y vídeo sincronizados.
+
+\emph{En VivaModa:} no hay Laravel ni avatar conversacional completo, pero la secuencia está implementada hasta donde llega el proyecto: navegador $\rightarrow$ \texttt{POST /\allowbreak api/\allowbreak ai/\allowbreak chat/\allowbreak stream} (SSE) $\rightarrow$ Aria con contexto y herramientas $\rightarrow$ texto en pantalla $\rightarrow$ botón \guillemotleft{}Escuchar\guillemotright{} $\rightarrow$ TTS local en WASM. Falta el tramo de visemas y avatar animado.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{92. Ventaja de una base híbrida (relacional + vectorial).}}\par\nopagebreak
+
+\emph{Respuesta:} negocio y contexto de IA en un mismo sistema: joins con stock y pedidos, una sola transacción, sin sincronización entre motores.
+
+\emph{En VivaModa:} es la arquitectura real: PostgreSQL 16 con tablas de negocio, analíticas (\texttt{sales\_\allowbreak history}, \texttt{feature\_\allowbreak registry}, \texttt{model\_\allowbreak runs}, \texttt{drift\_\allowbreak metrics}) y \texttt{product\_\allowbreak embeddings} con HNSW. Una consulta filtra por talla/stock y ordena por coseno a la vez.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{93. Modelo de admisiones con sesgo discriminatorio: qué paso auditar primero.}}\par\nopagebreak
+
+\emph{Respuesta:} los \textbf{datos y las etiquetas} (representatividad, variables proxy, histórico de decisiones humanas); después la selección de features, la métrica por subgrupos y el umbral.
+
+\emph{En VivaModa:} no hay modelo de admisiones; el criterio se aplicó al proyecto: el histórico de demanda es \textbf{sintético y etiquetado como tal} (\texttt{is\_\allowbreak synthetic}), la UI advierte que valida el pipeline y no la demanda real, \texttt{feature\_\allowbreak registry} documenta el origen de cada feature y no se usan atributos demográficos. El sesgo de exposición del recomendador está reconocido como riesgo, sin auditoría formal todavía.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{94. Framework de pruebas para backend e inferencias en un proyecto Django.}}\par\nopagebreak
+
+\emph{Respuesta:} \texttt{unittest}/\texttt{pytest} con \texttt{pytest-django}, más pruebas de contrato de la API.
+
+\emph{En VivaModa:} \textcolor{gris}{\textbf{No aplica}} no hay Django. En Node hay suite de humo con \textbf{\texttt{node:test}} (\texttt{backend/\allowbreak test/\allowbreak smoke.mjs}: salud, seguridad, catálogo, carrito, validación, moderación, admin y docs) ejecutada en CI contra PostgreSQL real; en Python hay scripts de validación (\texttt{ai/\allowbreak validar\_\allowbreak fase1.mjs}, \texttt{ai/\allowbreak evaluar\_\allowbreak rag.mjs}) pero \textbf{no} una suite \texttt{pytest}. Esa es la parte floja.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}} (Node sí; Python sin suite)
+
+
+\medskip\noindent\textbf{\textcolor{azul}{95. Herramienta open source para transformaciones SQL versionables en el warehouse.}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{dbt} (con modelos \texttt{.sql} y tests en Git), o SQLMesh.
+
+\emph{En VivaModa:} no hay dbt. El SQL vive versionado a mano en \texttt{backend/\allowbreak ai/\allowbreak sql/\allowbreak proveedores.sql} y en las migraciones, y las transformaciones grandes se hacen en pandas/psycopg (\texttt{features.py}). El principio se respeta; la herramienta no.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{96. Indicador cualitativo de latencia de primera respuesta (TTFT).}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{Time To First Token}: tiempo hasta que el usuario ve el primer fragmento de texto.
+
+\emph{En VivaModa:} se mide de dos formas: el SSE permite medirlo en cliente y \texttt{ai\_\allowbreak usage.latency\_\allowbreak ms} registra la latencia total por llamada (p50 1.946 ms, p95 2.890 ms en el chat RAG). El objetivo del tablero es TTFT < 800 ms.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{97. Por qué ONNX Runtime o TensorRT frente a PyTorch completo en producción.}}\par\nopagebreak
+
+\emph{Respuesta:} runtime de solo inferencia: menos memoria, arranque más rápido, optimizaciones de grafo y hardware, y sin el peso ni la superficie de ataque del framework de entrenamiento.
+
+\emph{En VivaModa:} se aplica en el cliente con ONNX Runtime Web (TTS). En servidor no hay exportación todavía: FashionCLIP corre con PyTorch CPU en el sidecar (\textasciitilde{}200 MB de entorno) y ese es el coste que el Anexo B quiere eliminar con ONNX.
+
+\emph{Estado:} \textcolor{ambar}{\textbf{Parcial}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{98. Cómo evitar que la clave de la base vectorial externa llegue al frontend.}}\par\nopagebreak
+
+\emph{Respuesta:} que el frontend nunca hable con la base: el backend actúa de intermediario y guarda la credencial en el servidor; si hay que exponer algo, un token de corta vida con permisos mínimos.
+
+\emph{En VivaModa:} no hay base vectorial externa que proteger (pgvector en el mismo PostgreSQL), y la regla se cumple igual: el navegador solo conoce \texttt{/\allowbreak api/\allowbreak *}; las credenciales de Cloudflare, Hugging Face y LLM viven en \texttt{backend/\allowbreak .env}.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{99. Estándar de interoperabilidad para conectar herramientas, datos y agentes de IA.}}\par\nopagebreak
+
+\emph{Respuesta:} \textbf{MCP (Model Context Protocol)}, junto con la API compatible con OpenAI y los esquemas de function calling.
+
+\emph{En VivaModa:} hay MCP en uso: \texttt{.mcp.json} declara el servidor remoto de \textbf{Figma} (\texttt{https:/\allowbreak /\allowbreak mcp.figma.com/\allowbreak mcp}, HTTP + OAuth), documentado en \texttt{AGENTS.md}, que permite leer componentes y variables reales antes de escribir UI. Y todo el backend habla la API compatible con OpenAI, lo que le permite cambiar de proveedor sin tocar código.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\medskip\noindent\textbf{\textcolor{azul}{100. Qué elemento demuestra la integración completa de los componentes exigidos.}}\par\nopagebreak
+
+\emph{Respuesta:} un recorrido de punta a punta que atraviesa frontend, API, base de datos, IA y operación, verificable con datos reales.
+
+\emph{En VivaModa:} el recorrido existe y es demostrable: catálogo (\texttt{/\allowbreak catalogo-de-productos}) $\rightarrow$ detalle con stock omnicanal (\texttt{/\allowbreak detalle-de-producto?sku=…}) $\rightarrow$ Aria con RAG y memoria (\texttt{/\allowbreak hub-agente-ia}) $\rightarrow$ carrito y pedido $\rightarrow$ POS (\texttt{/\allowbreak pedidos-y-pos}) $\rightarrow$ panel de almacén con KPIs y previsión (\texttt{/\allowbreak panel-de-almacen-y-ventas}) $\rightarrow$ tienda VR (\texttt{/\allowbreak tienda-virtual-realidad}) y lente AR (\texttt{/\allowbreak lente-ar/\allowbreak }). Todo sobre una sola API con JWT, PostgreSQL 16 + pgvector y una tienda con datos sembrados. La prueba de humo en CI recorre el camino crítico.
+
+\emph{Estado:} \textcolor{verde}{\textbf{Cumple}}
+
+
+\section{ANEXO \textperiodcentered{} Brechas detectadas y su cierre}
+
+\begingroup\footnotesize\sloppy
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.2425\textwidth}>{\raggedright\arraybackslash}p{0.2425\textwidth}>{\raggedright\arraybackslash}p{0.2425\textwidth}>{\raggedright\arraybackslash}p{0.2425\textwidth}@{}}
+\toprule
+\textbf{\#} & \textbf{Pregunta} & \textbf{Brecha} & \textbf{Qué haría falta} \\
+\midrule
+\endhead
+1 & 25 & Sin clustering de clientes & k-means sobre \texttt{ai\_\allowbreak events} + perfil, con silhouette \\
+2 & 26 & Sin PCA & Análisis de componentes para diagnóstico de features \\
+3 & 30 & Sin t-SNE/UMAP & Proyección de embeddings para inspección visual \\
+4 & 47 & Sin sharding & No urgente: 354 productos; documentar umbral de escala \\
+5 & 56 & Sin lip-sync & Timeline fonema$\rightarrow$visema + morph targets en el GLB \\
+6 & 58 & Sin WebRTC & Solo necesario si se añade voz bidireccional en vivo \\
+7 & 78 & Sin A/B testing & Reparto por sesión + métrica de negocio por variante \\
+\bottomrule
+\end{longtable}
+\endgroup\par\medskip
+
+\textbf{Cierre rápido de mayor impacto para el examen:} las brechas 56 y 58 se resuelven juntas si se implementa el tramo de voz del avatar; la 78 es la más barata de las restantes (un flag por sesión y una tabla de resultados). Las 25, 26 y 30 son de análisis, no de producto: se documentan como trabajo futuro con una figura cada una.
+
+
+\section{ANEXO \textperiodcentered{} Evidencia usada}
+
+\begingroup\footnotesize\sloppy
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.485\textwidth}>{\raggedright\arraybackslash}p{0.485\textwidth}@{}}
+\toprule
+\textbf{Tema} & \textbf{Archivo} \\
+\midrule
+\endhead
+Rutas y montaje de IA, SSE, estáticos 3D & \texttt{backend/\allowbreak src/\allowbreak server.js}, \texttt{backend/\allowbreak src/\allowbreak routes/\allowbreak ai.js} \\
+Rate limit y presupuesto & \texttt{backend/\allowbreak src/\allowbreak middleware/\allowbreak ai-guard.js} \\
+CORS, CSP, Helmet & \texttt{backend/\allowbreak src/\allowbreak middleware/\allowbreak security.js} \\
+Validación Zod & \texttt{backend/\allowbreak src/\allowbreak middleware/\allowbreak validate.js}, \texttt{backend/\allowbreak src/\allowbreak schemas/\allowbreak ai.js} \\
+Moderación y guardrails & \texttt{backend/\allowbreak src/\allowbreak services/\allowbreak moderation.js} \\
+Proveedor LLM y fallback & \texttt{backend/\allowbreak src/\allowbreak services/\allowbreak llm-provider.js} \\
+RAG, re-ranker, grounding & \texttt{backend/\allowbreak src/\allowbreak services/\allowbreak style-assistant.js}, \texttt{ai/\allowbreak README.md}, \texttt{ai/\allowbreak validar\_\allowbreak fase1.mjs} \\
+pgvector y HNSW & \texttt{backend/\allowbreak db/\allowbreak migrations/\allowbreak 001\_\allowbreak ai\_\allowbreak core.sql}, \texttt{backend/\allowbreak src/\allowbreak services/\allowbreak vector-search.js} \\
+Sidecar de embeddings & \texttt{backend/\allowbreak ai/\allowbreak embed\_\allowbreak server.py} \\
+Two-tower y SHAP & \texttt{backend/\allowbreak ai/\allowbreak train\_\allowbreak two\_\allowbreak tower.py}, \texttt{backend/\allowbreak ai/\allowbreak train\_\allowbreak two\_\allowbreak stage.py}, \texttt{backend/\allowbreak ai/\allowbreak informe-fase4.json} \\
+Deriva (PSI) & \texttt{backend/\allowbreak ai/\allowbreak drift\_\allowbreak y\_\allowbreak futuro.py} \\
+OpenAPI & \texttt{backend/\allowbreak src/\allowbreak routes/\allowbreak docs.js} \\
+Pruebas de humo & \texttt{backend/\allowbreak test/\allowbreak smoke.mjs} \\
+Lente AR y blendshapes & \texttt{ar-lens/\allowbreak lente.js}, \texttt{ar-lens/\allowbreak README.md} \\
+Voz local & \texttt{backend/\allowbreak public/\allowbreak js/\allowbreak voz-local.js}, \texttt{backend/\allowbreak public/\allowbreak vendor/\allowbreak voz-local/\allowbreak } \\
+Kit de dataset y modelo de perfil & \texttt{backend/\allowbreak tools/\allowbreak dataset-camisetas/\allowbreak \{recolectar,etiquetar,desde-video,entrenar-perfil\}.py} \\
+Informe anterior y su cobertura & \texttt{docs/\allowbreak informes/\allowbreak INFORME-PRACTICA-CALIFICADA-II-VIVAMODA-v1.2-completo.md} (Anexo C, líneas 1085-1104) \\
+\bottomrule
+\end{longtable}
+\endgroup\par\medskip
+
+\end{document}

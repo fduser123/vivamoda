@@ -1,0 +1,65 @@
+# =====================================================================
+# Configuración QLoRA de referencia — Aria (VivaModa)
+# Replica exactamente los valores de backend/ai/aria/entrenar_lora.py.
+# Cualquier cambio aquí debe reflejarse en el script y en manifiesto.json.
+# =====================================================================
+
+modelo:
+  base: Qwen/Qwen2.5-3B-Instruct        # Apache-2.0, sin solicitud de licencia
+  alternativa: meta-llama/Llama-3.2-3B-Instruct  # requiere aceptar licencia en HF
+  tipo: causal-lm
+
+cuantizacion:
+  activa: true
+  bits: 4
+  tipo: nf4
+  doble_cuantizacion: true
+  dtype_computo: bfloat16
+
+lora:
+  r: 16
+  alpha: 32
+  dropout: 0.05
+  bias: none
+  task_type: CAUSAL_LM
+  modulos_objetivo:
+    - q_proj
+    - k_proj
+    - v_proj
+    - o_proj
+    - gate_proj
+    - up_proj
+    - down_proj
+
+entrenamiento:
+  epocas: 3
+  lr: 0.0002
+  scheduler: cosine
+  warmup_ratio: 0.03
+  batch_por_dispositivo: 1
+  acumulacion_gradiente: 8      # lote efectivo = 8 conversaciones
+  max_seq_length: 1024
+  packing: false
+  gradient_checkpointing: true
+  precision: bf16                # fp16 si la GPU no soporta bf16
+  guardado: por_epoca
+  evaluacion: por_epoca
+  save_total_limit: 2
+  report_to: none
+
+datos:
+  train: backend/ai/datos/aria/train.jsonl   # 1811 filas
+  val: backend/ai/datos/aria/val.jsonl       # 200 filas
+  formato: jsonl
+  campo: messages
+  plantilla_chat: la del tokenizador del modelo base (tokenizer.chat_template)
+
+salida:
+  dir: backend/ai/models/aria-lora
+  informe: entrenamiento.json
+  siguiente_paso: bash backend/ai/aria/exportar_gguf.sh
+
+hardware_minimo:
+  vram_gib: 8
+  recomendado: T4 16 GB (Kaggle o Colab) o RTX 3060 12 GB
+  cpu: no viable para 3B (el script exige --permitir-cpu)

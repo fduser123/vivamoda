@@ -21,6 +21,10 @@ import {
 } from '../services/ai-admin.js';
 import { llmProvider, ajustesEnVigor } from '../services/llm-provider.js';
 import { estadoEmbeddings } from '../services/vector-search.js';
+import { enqueue, list, get, retry, stats } from '../jobs/queue.js';
+import { KINDS, esKindValido } from '../jobs/kinds.js';
+import { validar } from '../middleware/validate.js';
+import { jobSchema } from '../schemas/ai.js';
 
 const router = Router();
 router.use(requireRole('admin'));
@@ -131,6 +135,80 @@ router.delete('/conocimiento/:id', async (req, res) => {
     const ok = await borrarConocimiento(Number(req.params.id));
     if (!ok) return res.status(404).json({ error: 'Entrada no encontrada' });
     res.json({ ok: true });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/**
+ * GET /jobs — estado de la cola y últimos trabajos.
+ * Sin esto, un trabajo largo era una caja negra: no había forma de saber si
+ * estaba corriendo, cuántos intentos llevaba o por qué falló.
+ */
+router.get('/jobs', async (req, res) => {
+  try {
+    const [resumen, trabajos] = await Promise.all([
+      stats(),
+      list({ status: req.query.estado || null, limit: req.query.limite || 25 }),
+    ]);
+    res.json({ ok: true, ...resumen, trabajos, kinds: KINDS });
+  } catch (err) {
+    console.error('[admin/ia/jobs]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/** GET /jobs/kinds — qué se puede encolar y cuánto tarda. */
+router.get('/jobs/kinds', (_req, res) => {
+  res.json({ kinds: KINDS });
+});
+
+/** POST /jobs — encola un trabajo. `dedupeKey` evita duplicados. */
+router.post('/jobs', validar(jobSchema), async (req, res) => {
+  try {
+    const { kind, params, priority, maxAttempts, dedupeKey } = req.body || {};
+    if (!esKindValido(kind)) {
+      return res.status(400).json({
+        error: `Trabajo no válido. Usa: ${Object.keys(KINDS).join(', ')}`,
+        code: 'KIND_INVALIDO',
+      });
+    }
+    if (params !== undefined && (typeof params !== 'object' || params === null || Array.isArray(params))) {
+      return res.status(400).json({ error: 'params debe ser un objeto', code: 'PARAMS_INVALIDOS' });
+    }
+    const { job, existing } = await enqueue({
+      kind,
+      params: params || {},
+      priority,
+      maxAttempts,
+      // Por defecto, un mismo tipo no se duplica si ya hay uno pendiente.
+      dedupeKey: dedupeKey === null ? null : (dedupeKey || `auto:${kind}`),
+      createdBy: req.user?.id || null,
+    });
+    res.status(existing ? 200 : 202).json({ ok: true, existing, job });
+  } catch (err) {
+    console.error('[admin/ia/jobs POST]', err);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/** GET /jobs/:id — detalle con params, resultado y log recortado. */
+router.get('/jobs/:id', async (req, res) => {
+  try {
+    const job = await get(Number(req.params.id));
+    if (!job) return res.status(404).json({ error: 'Trabajo no encontrado' });
+    res.json({ ok: true, job });
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+/** POST /jobs/:id/retry — reencola un trabajo fallido o cancelado. */
+router.post('/jobs/:id/retry', async (req, res) => {
+  try {
+    const job = await retry(Number(req.params.id));
+    if (!job) return res.status(409).json({ error: 'Solo se reintentan trabajos failed o cancelled' });
+    res.json({ ok: true, job });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }

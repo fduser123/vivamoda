@@ -1,0 +1,131 @@
+{
+  "actualizado": "2026-11-20",
+  "nota": "Cada cifra incluye el comando o archivo del que se obtuvo. Si un valor no coincide al repetir el comando, el documento correspondiente está desactualizado.",
+  "hardware_local": {
+    "cpu": "12th Gen Intel(R) Core(TM) i5-12500H",
+    "hilos": 16,
+    "ram_total_gib": 15,
+    "ram_disponible_gib": 6.6,
+    "swap_gib": 23,
+    "gpu": "NVIDIA GeForce RTX 3050 Laptop GPU",
+    "vram_mib": 4096,
+    "driver": "595.104.02",
+    "compute_capability": 8.6,
+    "so": "Pop!_OS 24.04 LTS",
+    "kernel": "7.1.5-76070105-generic",
+    "comando": "lscpu; free -h; nvidia-smi --query-gpu=name,memory.total,driver_version,compute_cap --format=csv"
+  },
+  "entorno_python": {
+    "venv": "backend/ai/.venv",
+    "python": "3.14",
+    "torch": "2.14.1+cpu",
+    "cuda_disponible": false,
+    "comando": "backend/ai/.venv/bin/python -c \"import torch;print(torch.__version__, torch.cuda.is_available())\""
+  },
+  "ollama": {
+    "version": "0.34.1",
+    "modelo_chat": "vivamoda-aria:latest",
+    "id": "767ace3f6411",
+    "tamano_gb": 2.0,
+    "prueba": {
+      "prompt": "¿Cuánto cuesta la Chaqueta Hombre de Algodón?",
+      "prompt_eval_count": 1596,
+      "prompt_eval_ms": 787.6,
+      "eval_count": 44,
+      "eval_ms": 977.0,
+      "tokens_por_segundo": 45.04,
+      "total_ms": 7334.7
+    },
+    "comando": "curl -s http://127.0.0.1:11434/api/generate -d '{\"model\":\"vivamoda-aria\",\"prompt\":\"...\",\"stream\":false}'"
+  },
+  "dataset_chat": {
+    "archivo": "backend/ai/datos/aria/dataset.jsonl",
+    "filas": 2011,
+    "bytes": 1433531,
+    "sha256_prefijo": "cb5cf22c739e7a9ae29c547507027c19d7115ca05ca7ead51209116d26f4cfed",
+    "preguntas_unicas": 1957,
+    "preguntas_repetidas": 54,
+    "porcentaje_repetidas": 2.7,
+    "tipos": 33,
+    "turnos_por_fila": "system + user + assistant (3 mensajes)",
+    "caracteres_min": 483,
+    "caracteres_media": 553,
+    "caracteres_max": 701,
+    "caracteres_totales": 1112582,
+    "tokens_estimados_aprox": 278000,
+    "estimacion_tokens": "caracteres / 4 (regla habitual para español; no es un conteo real con tokenizador)",
+    "train": { "filas": 1811, "bytes": 1218656, "sha256_prefijo": "f7221cd742683730ddae6a01" },
+    "val": { "filas": 200, "bytes": 134755, "sha256_prefijo": "62db96593a5441739cffb20e" },
+    "fuga_train_val": 0,
+    "productos_cubiertos": 353,
+    "tiendas": 4
+  },
+  "dataset_vision": {
+    "productos_activos": 353,
+    "embeddings_con_vector": 334,
+    "productos_sin_vector": 19,
+    "dimension": 512,
+    "base_embeddings": "Marqo/marqo-fashionCLIP (image_vec)",
+    "split": { "train": 268, "val": 66, "ratio_val": 0.2 },
+    "entrenamiento": { "epocas": 400, "lr": 0.5, "l2": 0.001, "algoritmo": "regresión softmax con peso por clase sqrt(N/(C*n_c))" },
+    "metricas_val": {
+      "tipo": { "clases": 13, "top1": 0.803, "top3": 0.9697 },
+      "color": { "clases": 14, "top1": 0.5909, "top3": 0.8182 },
+      "genero": { "clases": 4, "top1": 0.8939, "top3": 0.9848 }
+    },
+    "recall_tipo": {
+      "accesorio": 0.667, "bolso": 1.0, "camisa": 0.0, "camiseta": 0.0,
+      "chaqueta": 0.0, "gafas": 0.75, "gorra": 1.0, "joya": 0.933,
+      "no aplica": 1.0, "otros": 0.333, "reloj": 1.0, "vestido": 1.0, "zapatos": 1.0
+    },
+    "soporte_train_tipo": {
+      "accesorio": 47, "bolso": 50, "camisa": 5, "camiseta": 5, "chaqueta": 5,
+      "gafas": 15, "gorra": 6, "joya": 61, "no aplica": 9, "otros": 23,
+      "reloj": 16, "vestido": 12, "zapatos": 14
+    },
+    "archivos": {
+      "pesos": "backend/ai/models/reconocedor-imagen/pesos.json (151354 bytes)",
+      "metricas": "backend/ai/models/reconocedor-imagen/metricas.json (10959 bytes)"
+    },
+    "comando": "cd backend && npm run ai:vision"
+  },
+  "verificacion_api": {
+    "endpoint_reconocedor": "POST /api/ai/recognize-image",
+    "endpoint_estado": "GET /api/ai/recognize-image/status",
+    "aciertos_prueba": { "tipo": "3/3", "color": "3/3", "genero": "2/3" },
+    "latencia_ms": [197, 259],
+    "chat": { "modelo_reportado": "vivamoda-aria", "providerLabel": "Ollama local", "llmError": null, "latencia_s": [1.8, 3.9] }
+  },
+  "fuentes_externas": [
+    {
+      "tema": "Cuota y hardware de Kaggle Notebooks",
+      "dato": "30 horas de GPU por semana (a veces más), sesión máxima de 12 h, 2x Tesla T4 de 16 GB, 29 GB de RAM, 20 GB de disco guardado",
+      "url": "https://www.kaggle.com/docs/notebooks"
+    },
+    {
+      "tema": "Colab gratuito",
+      "dato": "T4 sujeta a disponibilidad; sesión de 12 h como máximo; Google no publica la cuota",
+      "url": "https://research.google.com/colaboratory/faq.html"
+    },
+    {
+      "tema": "Precios GPU de Hugging Face Spaces",
+      "dato": "T4 16 GB desde 0,40 USD/h; L4 24 GB desde 0,80 USD/h",
+      "url": "https://huggingface.co/docs/hub/spaces-gpus"
+    },
+    {
+      "tema": "Licencia del modelo base sugerido",
+      "dato": "Qwen2.5-3B-Instruct se publica con licencia Apache-2.0",
+      "url": "https://huggingface.co/Qwen/Qwen2.5-3B-Instruct"
+    },
+    {
+      "tema": "QLoRA",
+      "dato": "Cuantización 4-bit NF4 con doble cuantización y adaptadores de bajo rango; permite ajustar modelos grandes en GPU pequeñas",
+      "url": "https://arxiv.org/abs/2305.14314"
+    },
+    {
+      "tema": "LoRA",
+      "dato": "Adaptadores de bajo rango que reducen los parámetros entrenables en varios órdenes de magnitud",
+      "url": "https://arxiv.org/abs/2106.09685"
+    }
+  ]
+}

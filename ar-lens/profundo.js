@@ -5,7 +5,7 @@
  *
  *   Profundo.listo()            → true cuando el modelo ya responde
  *   Profundo.vigente()          → true si el último mapa tiene menos de 900 ms
- *   Profundo.enviar(fuente, enc)→ manda un cuadro recortado al worker
+ *   Profundo.enviar(fuente, ahora)→ manda un cuadro al worker (con cadencia)
  *   Profundo.muestrear(x, y, enc) → profundidad normalizada 0..1 en ese punto
  *
  * El mapa se normaliza por fotograma (0 = lo más lejano, 1 = lo más cercano),
@@ -66,7 +66,7 @@ function iniciar() {
 
   estado.worker.postMessage({
     tipo: 'iniciar',
-    url: new URL('./modelos/depth-dav2-192.onnx', import.meta.url).href,
+    url: new URL('./modelos/depth-oclusion-int8.onnx', import.meta.url).href,
   });
 }
 

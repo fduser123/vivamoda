@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VivaModa · Prueba de detección de torso con imágenes</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="/js/pages/vr-store/ar/cuerpo.js"></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    .tarjeta { background: #16161d; border: 1px solid #26262f; }
+    .punto { position: absolute; width: 7px; height: 7px; border-radius: 50%; transform: translate(-50%, -50%); }
+  </style>
+</head>
+<body class="bg-[#0d0d12] text-white min-h-screen">
+  <header class="flex items-center justify-between px-4 py-3 border-b border-white/10">
+    <div class="flex items-center gap-2">
+      <span class="bg-gradient-to-br from-[#b60055] to-[#4b41e1] text-white font-extrabold rounded-xl px-3 py-1.5">VivaModa</span>
+      <span class="text-sm text-white/70">Detección de torso · prueba con imágenes</span>
+    </div>
+    <div class="flex gap-2 text-sm">
+      <a href="/ar-cuerpo.html" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20">Probador</a>
+      <a href="/ver-en-tu-espacio" class="px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20">← RA</a>
+    </div>
+  </header>
+
+  <main class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+    <section class="text-sm text-white/70 leading-relaxed max-w-3xl">
+      <p>El modelo de pose ya viene entrenado (BlazePose, miles de personas anotadas): <b>no hay que
+      entrenar nada</b>. Lo que se comprueba aquí es el reconocimiento del torso sobre fotografías
+      reales y el umbral que decide si hay torso: hombros obligatorios, caderas opcionales.</p>
+      <p class="mt-2">Fotos de ejemplo de Wikimedia Commons. También puedes soltar las tuyas o pegar una URL.</p>
+    </section>
+
+    <section class="flex flex-wrap items-center gap-3">
+      <div id="resumen" class="text-sm px-4 py-2 rounded-xl bg-white/10">Analizando…</div>
+      <label class="text-sm px-4 py-2 rounded-xl bg-white/10 cursor-pointer hover:bg-white/20">
+        Añadir imágenes
+        <input id="ficheros" type="file" accept="image/*" multiple class="hidden" />
+      </label>
+      <div class="flex gap-2">
+        <input id="url" type="url" placeholder="https://…/foto.jpg"
+               class="text-sm bg-white/5 border border-white/15 rounded-xl px-3 py-2 w-64" />
+        <button id="btnUrl" class="text-sm px-4 py-2 rounded-xl bg-gradient-to-br from-[#b60055] to-[#4b41e1] font-bold">Analizar URL</button>
+      </div>
+    </section>
+
+    <section id="rejilla" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4"></section>
+
+    <section class="text-xs text-white/40 leading-relaxed">
+      Umbrales: visibilidad ≥ 0,50. «Parcial» = las caderas no se ven y la pelvis se estima a
+      1,1 × ancho de hombros por debajo del cuello. Coordenadas: la x de la imagen se invierte para
+      el espejo, la y de MediaPipe crece hacia abajo.
+    </section>
+  </main>
+
+<script type="module">
+import { FilesetResolver, PoseLandmarker } from 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/vision_bundle.mjs';
+
+const WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm';
+const MODELO = 'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_full/float16/1/pose_landmarker_full.task';
+const VIS = 0.5;
+
+const MUESTRAS = [
+  { nombre: 'Retrato de estudio · hombre de frente', url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ab/Unidentified_man%2C_facing_front%2C_standing_next_to_chair%2C_posing_for_full-length_studio_portrait_LCCN2015649998.jpg/960px-Unidentified_man%2C_facing_front%2C_standing_next_to_chair%2C_posing_for_full-length_studio_portrait_LCCN2015649998.jpg' },
+  { nombre: 'Retrato de estudio · mujer de perfil', url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8e/Helen_Taft%2C_full-length_portrait%2C_standing_by_fireplace%2C_facing_right_LCCN97505448.jpg/960px-Helen_Taft%2C_full-length_portrait%2C_standing_by_fireplace%2C_facing_right_LCCN97505448.jpg' },
+  { nombre: 'Hombre de cuerpo entero con escopeta', url: 'https://upload.wikimedia.org/wikipedia/commons/9/98/Photograph_of_a_man_with_a_shotgun_and_a_dog_at_his_feet.jpg' },
+  { nombre: 'Retrato de cuerpo entero · convicto', url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e5/Bill_Thompson_%28Tasmanian_convict%29_grey.jpg/960px-Bill_Thompson_%28Tasmanian_convict%29_grey.jpg' },
+];
+
+const rejilla = document.getElementById('rejilla');
+const resumen = document.getElementById('resumen');
+const resultados = [];
+let detector = null;
+
+const vis = (lm, i) => !!(lm && lm[i] && (typeof lm[i].visibility !== 'number' || lm[i].visibility >= VIS));
+
+function tarjeta(nombre) {
+  const el = document.createElement('article');
+  el.className = 'tarjeta rounded-2xl overflow-hidden';
+  el.innerHTML = `
+    <div class="relative bg-black/40"><canvas class="block w-full"></canvas></div>
+    <div class="p-3 space-y-1">
+      <div class="text-xs text-white/60 leading-snug">${nombre}</div>
+      <div class="text-sm font-semibold resultado">analizando…</div>
+      <div class="text-[11px] text-white/45 datos"></div>
+    </div>`;
+  rejilla.appendChild(el);
+  return el;
+}
+
+function pintar(canvas, img, lm, lectura) {
+  const w = 320, h = Math.round((img.naturalHeight / img.naturalWidth) * w);
+  canvas.width = w; canvas.height = h;
+  const g = canvas.getContext('2d');
+  g.drawImage(img, 0, 0, w, h);
+  if (!lm) return;
+
+  const P = (i) => ({ x: lm[i].x * w, y: lm[i].y * h });
+  const SL = P(11), SR = P(12);
+  const conCaderas = vis(lm, 23) && vis(lm, 24);
+  // Misma estimación que cuerpo.js: 1,1 × ancho de hombros bajo el cuello.
+  const asp = img.naturalWidth / img.naturalHeight;
+  const anchoN = Math.hypot((lm[12].x - lm[11].x) * asp, lm[12].y - lm[11].y) * w;
+  const HL = conCaderas ? P(23) : { x: (SL.x + SR.x) / 2 - anchoN / 2, y: (SL.y + SR.y) / 2 + anchoN * 1.1 };
+  const HR = conCaderas ? P(24) : { x: (SL.x + SR.x) / 2 + anchoN / 2, y: (SL.y + SR.y) / 2 + anchoN * 1.1 };
+
+  g.beginPath();
+  g.moveTo(SL.x, SL.y); g.lineTo(SR.x, SR.y); g.lineTo(HR.x, HR.y); g.lineTo(HL.x, HL.y); g.closePath();
+  g.fillStyle = lectura ? 'rgba(182,0,85,0.22)' : 'rgba(120,120,130,0.18)';
+  g.fill();
+  g.strokeStyle = lectura ? '#ff4fa3' : '#8b8b96';
+  g.lineWidth = 2;
+  if (!conCaderas) g.setLineDash([6, 5]);
+  g.stroke();
+  g.setLineDash([]);
+
+  const pts = [[SL, '#22d3ee'], [SR, '#22d3ee'], [HL, conCaderas ? '#a3e635' : '#eab308'], [HR, conCaderas ? '#a3e635' : '#eab308']];
+  for (const [p, color] of pts) {
+    g.beginPath(); g.arc(p.x, p.y, 4, 0, Math.PI * 2);
+    g.fillStyle = color; g.fill();
+    g.strokeStyle = '#000'; g.lineWidth = 1; g.stroke();
+  }
+}
+
+async function analizar(nombre, url, archivo) {
+  const el = tarjeta(nombre);
+  const canvas = el.querySelector('canvas');
+  const res = el.querySelector('.resultado');
+  const datos = el.querySelector('.datos');
+  const img = new Image();
+  img.crossOrigin = 'anonymous';
+  const listo = archivo
+    ? new Promise((ok, mal) => { img.onload = ok; img.onerror = mal; img.src = URL.createObjectURL(archivo); })
+    : new Promise((ok, mal) => { img.onload = ok; img.onerror = mal; img.src = url; });
+
+  try {
+    await listo;
+  } catch (_) {
+    res.textContent = '✗ no se pudo cargar la imagen';
+    datos.textContent = 'CORS o enlace roto';
+    resultados.push({ nombre, error: 'carga' });
+    return;
+  }
+
+  let lm = null, world = null;
+  try {
+    const r = detector.detect(img);
+    lm = r && r.landmarks && r.landmarks[0];
+    world = r && r.worldLandmarks && r.worldLandmarks[0];
+  } catch (e) {
+    res.textContent = '✗ error del detector';
+    datos.textContent = String(e.message || e).slice(0, 60);
+    resultados.push({ nombre, error: 'detector' });
+    return;
+  }
+
+  const lectura = lm ? VRAR.cuerpo.analizar(lm, world, { videoWidth: img.naturalWidth, videoHeight: img.naturalHeight }) : null;
+  pintar(canvas, img, lm, lectura);
+
+  const v = (i) => (lm && lm[i] && typeof lm[i].visibility === 'number' ? lm[i].visibility.toFixed(2) : '—');
+  datos.textContent = `visibilidad h:${v(11)}/${v(12)} · c:${v(23)}/${v(24)}`;
+
+  if (!lm) {
+    res.innerHTML = '<span class="text-red-400">✗ sin persona</span> <span class="text-white/40 text-[11px]">— suele pasar cuando ocupa poco encuadre</span>';
+  } else if (!lectura) {
+    res.innerHTML = '<span class="text-red-400">✗ torso no reconocido</span>';
+  } else {
+    const modo = lectura.parcial ? 'parcial (caderas estimadas)' : 'completo';
+    res.innerHTML = `<span class="text-emerald-400">✓ torso detectado</span> <span class="text-white/50 text-xs">${modo} · ${lectura.giro}</span>`;
+  }
+  resultados.push({
+    nombre,
+    persona: !!lm,
+    torso: !!lectura,
+    parcial: lectura ? lectura.parcial : null,
+    giro: lectura ? lectura.giro : null,
+    vis: { h11: v(11), h12: v(12), h23: v(23), h24: v(24) },
+    altoTorso: lectura ? +lectura.altoTorso.toFixed(3) : null,
+  });
+  actualizarResumen();
+}
+
+function actualizarResumen() {
+  const total = resultados.length;
+  const torsos = resultados.filter((r) => r.torso).length;
+  const parciales = resultados.filter((r) => r.parcial).length;
+  resumen.innerHTML = `<b class="text-emerald-400">${torsos}/${total}</b> torsos detectados` +
+    (parciales ? ` · <span class="text-amber-300">${parciales} en modo parcial</span>` : '') +
+    (resultados.some((r) => r.error) ? ' · <span class="text-red-400">alguno falló</span>' : '');
+}
+
+async function arrancar() {
+  const fileset = await FilesetResolver.forVisionTasks(WASM);
+  detector = await PoseLandmarker.createFromOptions(fileset, {
+    baseOptions: { modelAssetPath: MODELO, delegate: 'GPU' },
+    runningMode: 'IMAGE',
+    numPoses: 1,
+  });
+  for (const m of MUESTRAS) await analizar(m.nombre, m.url);
+  window.__fin = true;
+}
+
+document.getElementById('ficheros').addEventListener('change', async (e) => {
+  for (const f of e.target.files) await analizar(f.name, null, f);
+});
+document.getElementById('btnUrl').addEventListener('click', async () => {
+  const u = document.getElementById('url').value.trim();
+  if (u) await analizar(u.split('/').pop().slice(0, 40), u);
+});
+window.__prueba = { get resultados() { return resultados; }, get listo() { return !!window.__fin; } };
+
+arrancar().catch((e) => {
+  resumen.innerHTML = '<span class="text-red-400">No se pudo cargar el detector:</span> ' + String(e.message || e).slice(0, 80);
+  console.error('[torso-test]', e);
+});
+</script>
+</body>
+</html>

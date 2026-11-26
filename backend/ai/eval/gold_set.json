@@ -1,0 +1,1702 @@
+{
+  "version": 2,
+  "descripcion": "Gold set de recuperación semántica generado desde product_ai_attrs. Cada consulta combina tipo de prenda, color y ocasión; los SKU esperados son una muestra determinista de hasta 8 productos activos con embedding. No son juicios de relevancia humana: sirven para detectar regresiones del índice y del modelo, no para afirmar calidad percibida.",
+  "generado_en": "2026-10-28T18:10:47.047Z",
+  "generado_por": "ai/eval/generar_gold_set.mjs",
+  "k": 10,
+  "consultas": [
+    {
+      "id": "g001-abrigo-magenta-diario",
+      "texto": "busco abrigo en color magenta para el día a día",
+      "esperados": [
+        "VM-DAM-8840"
+      ],
+      "fuente": "garment_type=abrigo · color_main=magenta · occasion=diario"
+    },
+    {
+      "id": "g002-accesorio-plateado-fiesta",
+      "texto": "necesito accesorio de color plateado para una fiesta",
+      "esperados": [
+        "VM-DAM-SH30317540",
+        "VM-DAM-SH40735089",
+        "VM-DAM-SH41082366"
+      ],
+      "fuente": "garment_type=accesorio · color_main=plateado · occasion=fiesta"
+    },
+    {
+      "id": "g003-arnes-negro-fiesta",
+      "texto": "quiero ver arnés en color negro para una fiesta",
+      "esperados": [
+        "VM-DAM-SH41230898"
+      ],
+      "fuente": "garment_type=arnés · color_main=negro · occasion=fiesta"
+    },
+    {
+      "id": "g004-blusa-blanco-oficina",
+      "texto": "para la oficina, un look con blusa de color blanco",
+      "esperados": [
+        "VM-DAM-FS18",
+        "VM-DAM-SH12903227"
+      ],
+      "fuente": "garment_type=blusa · color_main=blanco · occasion=oficina"
+    },
+    {
+      "id": "g005-body-negro-fiesta",
+      "texto": "recomiéndame body en color negro para una fiesta",
+      "esperados": [
+        "VM-DAM-SH40973451"
+      ],
+      "fuente": "garment_type=body · color_main=negro · occasion=fiesta"
+    },
+    {
+      "id": "g006-bolso-blanco-y-negro-oficina",
+      "texto": "bolso de color blanco y negro para la oficina",
+      "esperados": [
+        "VM-DAM-SH25474489"
+      ],
+      "fuente": "garment_type=bolso · color_main=blanco y negro · occasion=oficina"
+    },
+    {
+      "id": "g007-calcetines-multicolor-diario",
+      "texto": "busco calcetines en color multicolor para el día a día",
+      "esperados": [
+        "VM-CAB-SH29284636",
+        "VM-DAM-SH40570459"
+      ],
+      "fuente": "garment_type=calcetines · color_main=multicolor · occasion=diario"
+    },
+    {
+      "id": "g008-camisa-negro-oficina",
+      "texto": "necesito camisa de color negro para la oficina",
+      "esperados": [
+        "VM-DAM-SH41215504"
+      ],
+      "fuente": "garment_type=camisa · color_main=negro · occasion=oficina"
+    },
+    {
+      "id": "g009-camiseta-azul-marino-deporte",
+      "texto": "quiero ver camiseta en color azul marino para hacer deporte",
+      "esperados": [
+        "VM-CAB-SH39910069"
+      ],
+      "fuente": "garment_type=camiseta · color_main=azul marino · occasion=deporte"
+    },
+    {
+      "id": "g010-chaqueta-beige-diario",
+      "texto": "para el día a día, un look con chaqueta de color beige",
+      "esperados": [
+        "VM-CAB-FS3"
+      ],
+      "fuente": "garment_type=chaqueta · color_main=beige · occasion=diario"
+    },
+    {
+      "id": "g011-cinturon-negro-diario",
+      "texto": "recomiéndame cinturon en color negro para el día a día",
+      "esperados": [
+        "VM-CAB-SH39962322",
+        "VM-CAB-SH41080113",
+        "VM-NIN-SH40741149"
+      ],
+      "fuente": "garment_type=cinturon · color_main=negro · occasion=diario"
+    },
+    {
+      "id": "g012-collar-plateado-diario",
+      "texto": "collar de color plateado para el día a día",
+      "esperados": [
+        "VM-CAB-SH39710722"
+      ],
+      "fuente": "garment_type=collar · color_main=plateado · occasion=diario"
+    },
+    {
+      "id": "g013-conjunto-blanco-y-azul-casual",
+      "texto": "busco conjunto en color blanco y azul para un look casual",
+      "esperados": [
+        "VM-CAB-8850"
+      ],
+      "fuente": "garment_type=conjunto · color_main=blanco y azul · occasion=casual"
+    },
+    {
+      "id": "g014-correa-negro-casual",
+      "texto": "necesito correa de color negro para un look casual",
+      "esperados": [
+        "VM-DAM-SH38164771"
+      ],
+      "fuente": "garment_type=correa · color_main=negro · occasion=casual"
+    },
+    {
+      "id": "g015-falda-gris-casual",
+      "texto": "quiero ver falda en color gris para un look casual",
+      "esperados": [
+        "VM-DAM-SH37647840"
+      ],
+      "fuente": "garment_type=falda · color_main=gris · occasion=casual"
+    },
+    {
+      "id": "g016-gafas-negro-playa",
+      "texto": "para la playa, un look con gafas de color negro",
+      "esperados": [
+        "VM-CAB-SH20612825",
+        "VM-DAM-SH39075088",
+        "VM-NIN-SH40785873"
+      ],
+      "fuente": "garment_type=gafas · color_main=negro · occasion=playa"
+    },
+    {
+      "id": "g017-gorra-blanco-y-negro-deporte",
+      "texto": "recomiéndame gorra en color blanco y negro para hacer deporte",
+      "esperados": [
+        "VM-CAB-SH41000443"
+      ],
+      "fuente": "garment_type=gorra · color_main=blanco y negro · occasion=deporte"
+    },
+    {
+      "id": "g018-joya-multicolor-casual",
+      "texto": "joya de color multicolor para un look casual",
+      "esperados": [
+        "VM-DAM-SH1861660",
+        "VM-DAM-SH35506120",
+        "VM-DAM-SH39851695",
+        "VM-DAM-SH39863453",
+        "VM-DAM-SH40525812",
+        "VM-DAM-SH40624265",
+        "VM-DAM-SH40931034"
+      ],
+      "fuente": "garment_type=joya · color_main=multicolor · occasion=casual"
+    },
+    {
+      "id": "g019-pantalon-azul-diario",
+      "texto": "busco pantalon en color azul para el día a día",
+      "esperados": [
+        "VM-DAM-SH40243485"
+      ],
+      "fuente": "garment_type=pantalon · color_main=azul · occasion=diario"
+    },
+    {
+      "id": "g020-reloj-azul-formal",
+      "texto": "necesito reloj de color azul para un evento formal",
+      "esperados": [
+        "VM-CAB-SH40023173"
+      ],
+      "fuente": "garment_type=reloj · color_main=azul · occasion=formal"
+    },
+    {
+      "id": "g021-ropa-interior-gris-casual",
+      "texto": "quiero ver ropa interior en color gris para un look casual",
+      "esperados": [
+        "VM-CAB-SH41400744"
+      ],
+      "fuente": "garment_type=ropa interior · color_main=gris · occasion=casual"
+    },
+    {
+      "id": "g022-sudadera-morado-deporte",
+      "texto": "para hacer deporte, un look con sudadera de color morado",
+      "esperados": [
+        "VM-NIN-8890"
+      ],
+      "fuente": "garment_type=sudadera · color_main=morado · occasion=deporte"
+    },
+    {
+      "id": "g023-top-negro-y-blanco-playa",
+      "texto": "recomiéndame top en color negro y blanco para la playa",
+      "esperados": [
+        "VM-DAM-SH41245285"
+      ],
+      "fuente": "garment_type=top · color_main=negro y blanco · occasion=playa"
+    },
+    {
+      "id": "g024-vestido-blanco-casual",
+      "texto": "vestido de color blanco para un look casual",
+      "esperados": [
+        "VM-DAM-EXT180"
+      ],
+      "fuente": "garment_type=vestido · color_main=blanco · occasion=casual"
+    },
+    {
+      "id": "g025-zapatos-negro-noche",
+      "texto": "busco zapatos en color negro para la noche",
+      "esperados": [
+        "VM-CAL-EXT185",
+        "VM-CAL-EXT186",
+        "VM-CAL-EXT188",
+        "VM-DAM-SH41375404"
+      ],
+      "fuente": "garment_type=zapatos · color_main=negro · occasion=noche"
+    },
+    {
+      "id": "g026-abrigo-azul-marino-entretiempo",
+      "texto": "necesito abrigo de color azul marino para media temporada",
+      "esperados": [
+        "VM-DAM-FS17"
+      ],
+      "fuente": "garment_type=abrigo · color_main=azul marino · occasion=entretiempo"
+    },
+    {
+      "id": "g027-accesorio-naranja-casual",
+      "texto": "quiero ver accesorio en color naranja para un look casual",
+      "esperados": [
+        "VM-DAM-SH40637891"
+      ],
+      "fuente": "garment_type=accesorio · color_main=naranja · occasion=casual"
+    },
+    {
+      "id": "g028-arnes-negro-noche",
+      "texto": "para la noche, un look con arnés de color negro",
+      "esperados": [
+        "VM-DAM-SH41230898"
+      ],
+      "fuente": "garment_type=arnés · color_main=negro · occasion=noche"
+    },
+    {
+      "id": "g029-blusa-blanco-casual",
+      "texto": "recomiéndame blusa en color blanco para un look casual",
+      "esperados": [
+        "VM-DAM-FS18",
+        "VM-DAM-SH12903227"
+      ],
+      "fuente": "garment_type=blusa · color_main=blanco · occasion=casual"
+    },
+    {
+      "id": "g030-body-negro-noche",
+      "texto": "body de color negro para la noche",
+      "esperados": [
+        "VM-DAM-SH40973451"
+      ],
+      "fuente": "garment_type=body · color_main=negro · occasion=noche"
+    },
+    {
+      "id": "g031-bolso-verde-casual",
+      "texto": "busco bolso en color verde para un look casual",
+      "esperados": [
+        "VM-CAB-SH40374435"
+      ],
+      "fuente": "garment_type=bolso · color_main=verde · occasion=casual"
+    },
+    {
+      "id": "g032-calcetines-multicolor-deporte",
+      "texto": "necesito calcetines de color multicolor para hacer deporte",
+      "esperados": [
+        "VM-CAB-SH29284636"
+      ],
+      "fuente": "garment_type=calcetines · color_main=multicolor · occasion=deporte"
+    },
+    {
+      "id": "g033-camisa-gris-casual",
+      "texto": "quiero ver camisa en color gris para un look casual",
+      "esperados": [
+        "VM-CAB-FS2"
+      ],
+      "fuente": "garment_type=camisa · color_main=gris · occasion=casual"
+    },
+    {
+      "id": "g034-camiseta-azul-diario",
+      "texto": "para el día a día, un look con camiseta de color azul",
+      "esperados": [
+        "VM-CAB-FS4"
+      ],
+      "fuente": "garment_type=camiseta · color_main=azul · occasion=diario"
+    },
+    {
+      "id": "g035-chaqueta-marron-diario",
+      "texto": "recomiéndame chaqueta en color marrón para el día a día",
+      "esperados": [
+        "VM-CAB-SH41427950"
+      ],
+      "fuente": "garment_type=chaqueta · color_main=marrón · occasion=diario"
+    },
+    {
+      "id": "g036-cinturon-negro-fiesta",
+      "texto": "cinturon de color negro para una fiesta",
+      "esperados": [
+        "VM-NIN-SH40741149"
+      ],
+      "fuente": "garment_type=cinturon · color_main=negro · occasion=fiesta"
+    },
+    {
+      "id": "g037-collar-plateado-casual",
+      "texto": "busco collar en color plateado para un look casual",
+      "esperados": [
+        "VM-CAB-SH39710722"
+      ],
+      "fuente": "garment_type=collar · color_main=plateado · occasion=casual"
+    },
+    {
+      "id": "g038-conjunto-negro-playa",
+      "texto": "necesito conjunto de color negro para la playa",
+      "esperados": [
+        "VM-DAM-SH40433938"
+      ],
+      "fuente": "garment_type=conjunto · color_main=negro · occasion=playa"
+    },
+    {
+      "id": "g039-correa-negro-diario",
+      "texto": "quiero ver correa en color negro para el día a día",
+      "esperados": [
+        "VM-DAM-SH38164771"
+      ],
+      "fuente": "garment_type=correa · color_main=negro · occasion=diario"
+    },
+    {
+      "id": "g040-falda-gris-diario",
+      "texto": "para el día a día, un look con falda de color gris",
+      "esperados": [
+        "VM-DAM-SH37647840"
+      ],
+      "fuente": "garment_type=falda · color_main=gris · occasion=diario"
+    },
+    {
+      "id": "g041-gafas-rojo-casual",
+      "texto": "recomiéndame gafas en color rojo para un look casual",
+      "esperados": [
+        "VM-ACC-EXT157"
+      ],
+      "fuente": "garment_type=gafas · color_main=rojo · occasion=casual"
+    },
+    {
+      "id": "g042-gorra-beige-deporte",
+      "texto": "gorra de color beige para hacer deporte",
+      "esperados": [
+        "VM-CAB-SH40256028"
+      ],
+      "fuente": "garment_type=gorra · color_main=beige · occasion=deporte"
+    },
+    {
+      "id": "g043-joya-verde-boda",
+      "texto": "busco joya en color verde para una boda",
+      "esperados": [
+        "VM-ACC-EXT182"
+      ],
+      "fuente": "garment_type=joya · color_main=verde · occasion=boda"
+    },
+    {
+      "id": "g044-pantalon-azul-casual",
+      "texto": "necesito pantalon de color azul para un look casual",
+      "esperados": [
+        "VM-DAM-SH40243485"
+      ],
+      "fuente": "garment_type=pantalon · color_main=azul · occasion=casual"
+    },
+    {
+      "id": "g045-reloj-dorado-rosa-oficina",
+      "texto": "quiero ver reloj en color dorado rosa para la oficina",
+      "esperados": [
+        "VM-ACC-EXT191",
+        "VM-ACC-EXT96"
+      ],
+      "fuente": "garment_type=reloj · color_main=dorado rosa · occasion=oficina"
+    },
+    {
+      "id": "g046-ropa-interior-gris-deporte",
+      "texto": "para hacer deporte, un look con ropa interior de color gris",
+      "esperados": [
+        "VM-CAB-SH41400744"
+      ],
+      "fuente": "garment_type=ropa interior · color_main=gris · occasion=deporte"
+    },
+    {
+      "id": "g047-sudadera-morado-casual",
+      "texto": "recomiéndame sudadera en color morado para un look casual",
+      "esperados": [
+        "VM-NIN-8890"
+      ],
+      "fuente": "garment_type=sudadera · color_main=morado · occasion=casual"
+    },
+    {
+      "id": "g048-top-fucsia-boda",
+      "texto": "top de color fucsia para una boda",
+      "esperados": [
+        "VM-DAM-ATELIER"
+      ],
+      "fuente": "garment_type=top · color_main=fucsia · occasion=boda"
+    },
+    {
+      "id": "g049-vestido-rojo-granate-oficina",
+      "texto": "busco vestido en color rojo granate para la oficina",
+      "esperados": [
+        "VM-DAM-EXT181"
+      ],
+      "fuente": "garment_type=vestido · color_main=rojo granate · occasion=oficina"
+    },
+    {
+      "id": "g050-zapatos-multicolor-deporte",
+      "texto": "necesito zapatos de color multicolor para hacer deporte",
+      "esperados": [
+        "VM-CAL-EXT90"
+      ],
+      "fuente": "garment_type=zapatos · color_main=multicolor · occasion=deporte"
+    },
+    {
+      "id": "g051-abrigo-azul-marino-casual",
+      "texto": "quiero ver abrigo en color azul marino para un look casual",
+      "esperados": [
+        "VM-DAM-FS17"
+      ],
+      "fuente": "garment_type=abrigo · color_main=azul marino · occasion=casual"
+    },
+    {
+      "id": "g052-accesorio-beige-casual",
+      "texto": "para un look casual, un look con accesorio de color beige",
+      "esperados": [
+        "VM-CAB-SH41275316",
+        "VM-DAM-SH19731879",
+        "VM-DAM-SH33294093",
+        "VM-DAM-SH33315240",
+        "VM-DAM-SH38807272",
+        "VM-DAM-SH41456724"
+      ],
+      "fuente": "garment_type=accesorio · color_main=beige · occasion=casual"
+    },
+    {
+      "id": "g053-blusa-blanco-diario",
+      "texto": "recomiéndame blusa en color blanco para el día a día",
+      "esperados": [
+        "VM-DAM-FS18",
+        "VM-DAM-SH12903227"
+      ],
+      "fuente": "garment_type=blusa · color_main=blanco · occasion=diario"
+    },
+    {
+      "id": "g054-bolso-rojo-casual",
+      "texto": "bolso de color rojo para un look casual",
+      "esperados": [
+        "VM-DAM-SH31533801",
+        "VM-DAM-SH36316512",
+        "VM-DAM-SH39914289"
+      ],
+      "fuente": "garment_type=bolso · color_main=rojo · occasion=casual"
+    },
+    {
+      "id": "g055-calcetines-multicolor-casual",
+      "texto": "busco calcetines en color multicolor para un look casual",
+      "esperados": [
+        "VM-CAB-SH29284636",
+        "VM-DAM-SH40570459"
+      ],
+      "fuente": "garment_type=calcetines · color_main=multicolor · occasion=casual"
+    },
+    {
+      "id": "g056-camisa-verde-azulado-oficina",
+      "texto": "necesito camisa de color verde azulado para la oficina",
+      "esperados": [
+        "VM-CAB-EXT87"
+      ],
+      "fuente": "garment_type=camisa · color_main=verde azulado · occasion=oficina"
+    },
+    {
+      "id": "g057-camiseta-granate-deporte",
+      "texto": "quiero ver camiseta en color granate para hacer deporte",
+      "esperados": [
+        "VM-CAB-SH39919397"
+      ],
+      "fuente": "garment_type=camiseta · color_main=granate · occasion=deporte"
+    },
+    {
+      "id": "g058-chaqueta-negro-entretiempo",
+      "texto": "para media temporada, un look con chaqueta de color negro",
+      "esperados": [
+        "VM-CAB-8880"
+      ],
+      "fuente": "garment_type=chaqueta · color_main=negro · occasion=entretiempo"
+    },
+    {
+      "id": "g059-cinturon-negro-noche",
+      "texto": "recomiéndame cinturon en color negro para la noche",
+      "esperados": [
+        "VM-NIN-SH40741149"
+      ],
+      "fuente": "garment_type=cinturon · color_main=negro · occasion=noche"
+    },
+    {
+      "id": "g060-collar-plateado-noche",
+      "texto": "collar de color plateado para la noche",
+      "esperados": [
+        "VM-CAB-SH39710722"
+      ],
+      "fuente": "garment_type=collar · color_main=plateado · occasion=noche"
+    },
+    {
+      "id": "g061-conjunto-azul-formal",
+      "texto": "busco conjunto en color azul para un evento formal",
+      "esperados": [
+        "VM-CAB-8820",
+        "VM-DAM-8870"
+      ],
+      "fuente": "garment_type=conjunto · color_main=azul · occasion=formal"
+    },
+    {
+      "id": "g062-falda-gris-oficina",
+      "texto": "necesito falda de color gris para la oficina",
+      "esperados": [
+        "VM-DAM-SH37647840"
+      ],
+      "fuente": "garment_type=falda · color_main=gris · occasion=oficina"
+    },
+    {
+      "id": "g063-gafas-dorado-casual",
+      "texto": "quiero ver gafas en color dorado para un look casual",
+      "esperados": [
+        "VM-ACC-EXT155"
+      ],
+      "fuente": "garment_type=gafas · color_main=dorado · occasion=casual"
+    },
+    {
+      "id": "g064-gorra-gris-casual",
+      "texto": "para un look casual, un look con gorra de color gris",
+      "esperados": [
+        "VM-CAB-SH36388951",
+        "VM-CAB-SH40302708"
+      ],
+      "fuente": "garment_type=gorra · color_main=gris · occasion=casual"
+    },
+    {
+      "id": "g065-joya-plateado-noche",
+      "texto": "recomiéndame joya en color plateado para la noche",
+      "esperados": [
+        "VM-ACC-FS5",
+        "VM-ACC-FS6",
+        "VM-ACC-FS7",
+        "VM-DAM-SH18142300",
+        "VM-DAM-SH39515441",
+        "VM-DAM-SH39759179",
+        "VM-DAM-SH39974813",
+        "VM-DAM-SH40054686"
+      ],
+      "fuente": "garment_type=joya · color_main=plateado · occasion=noche"
+    },
+    {
+      "id": "g066-reloj-plateado-y-dorado-formal",
+      "texto": "reloj de color plateado y dorado para un evento formal",
+      "esperados": [
+        "VM-ACC-EXT97"
+      ],
+      "fuente": "garment_type=reloj · color_main=plateado y dorado · occasion=formal"
+    },
+    {
+      "id": "g067-ropa-interior-gris-diario",
+      "texto": "busco ropa interior en color gris para el día a día",
+      "esperados": [
+        "VM-CAB-SH41400744"
+      ],
+      "fuente": "garment_type=ropa interior · color_main=gris · occasion=diario"
+    },
+    {
+      "id": "g068-sudadera-morado-diario",
+      "texto": "necesito sudadera de color morado para el día a día",
+      "esperados": [
+        "VM-NIN-8890"
+      ],
+      "fuente": "garment_type=sudadera · color_main=morado · occasion=diario"
+    },
+    {
+      "id": "g069-top-multicolor-casual",
+      "texto": "quiero ver top en color multicolor para un look casual",
+      "esperados": [
+        "VM-DAM-SH22151349"
+      ],
+      "fuente": "garment_type=top · color_main=multicolor · occasion=casual"
+    },
+    {
+      "id": "g070-vestido-blanco-y-negro-diario",
+      "texto": "para el día a día, un look con vestido de color blanco y negro",
+      "esperados": [
+        "VM-DAM-EXT166",
+        "VM-DAM-SH40883479"
+      ],
+      "fuente": "garment_type=vestido · color_main=blanco y negro · occasion=diario"
+    },
+    {
+      "id": "g071-zapatos-rojo-casual",
+      "texto": "recomiéndame zapatos en color rojo para un look casual",
+      "esperados": [
+        "VM-CAL-EXT189"
+      ],
+      "fuente": "garment_type=zapatos · color_main=rojo · occasion=casual"
+    },
+    {
+      "id": "g072-abrigo-azul-marino-diario",
+      "texto": "abrigo de color azul marino para el día a día",
+      "esperados": [
+        "VM-DAM-FS17"
+      ],
+      "fuente": "garment_type=abrigo · color_main=azul marino · occasion=diario"
+    },
+    {
+      "id": "g073-accesorio-negro-diario",
+      "texto": "busco accesorio en color negro para el día a día",
+      "esperados": [
+        "VM-DAM-SH17828593",
+        "VM-DAM-SH40746292",
+        "VM-DAM-SH41035887"
+      ],
+      "fuente": "garment_type=accesorio · color_main=negro · occasion=diario"
+    },
+    {
+      "id": "g074-bolso-azul-playa",
+      "texto": "necesito bolso de color azul para la playa",
+      "esperados": [
+        "VM-DAM-SH30403834"
+      ],
+      "fuente": "garment_type=bolso · color_main=azul · occasion=playa"
+    },
+    {
+      "id": "g075-camisa-rojo-diario",
+      "texto": "quiero ver camisa en color rojo para el día a día",
+      "esperados": [
+        "VM-CAB-EXT85"
+      ],
+      "fuente": "garment_type=camisa · color_main=rojo · occasion=diario"
+    },
+    {
+      "id": "g076-camiseta-rojo-diario",
+      "texto": "para el día a día, un look con camiseta de color rojo",
+      "esperados": [
+        "VM-DAM-FS19"
+      ],
+      "fuente": "garment_type=camiseta · color_main=rojo · occasion=diario"
+    },
+    {
+      "id": "g077-chaqueta-gris-formal",
+      "texto": "recomiéndame chaqueta en color gris para un evento formal",
+      "esperados": [
+        "VM-DAM-SH39940178"
+      ],
+      "fuente": "garment_type=chaqueta · color_main=gris · occasion=formal"
+    },
+    {
+      "id": "g078-cinturon-negro-oficina",
+      "texto": "cinturon de color negro para la oficina",
+      "esperados": [
+        "VM-CAB-SH39962322",
+        "VM-CAB-SH41080113"
+      ],
+      "fuente": "garment_type=cinturon · color_main=negro · occasion=oficina"
+    },
+    {
+      "id": "g079-collar-plateado-fiesta",
+      "texto": "busco collar en color plateado para una fiesta",
+      "esperados": [
+        "VM-CAB-SH39710722"
+      ],
+      "fuente": "garment_type=collar · color_main=plateado · occasion=fiesta"
+    },
+    {
+      "id": "g080-conjunto-blanco-y-azul-diario",
+      "texto": "necesito conjunto de color blanco y azul para el día a día",
+      "esperados": [
+        "VM-CAB-8850"
+      ],
+      "fuente": "garment_type=conjunto · color_main=blanco y azul · occasion=diario"
+    },
+    {
+      "id": "g081-gafas-rosa-verano",
+      "texto": "quiero ver gafas en color rosa para el verano",
+      "esperados": [
+        "VM-DAM-SH41097454"
+      ],
+      "fuente": "garment_type=gafas · color_main=rosa · occasion=verano"
+    },
+    {
+      "id": "g082-gorra-blanco-y-negro-playa",
+      "texto": "para la playa, un look con gorra de color blanco y negro",
+      "esperados": [
+        "VM-CAB-SH41000443"
+      ],
+      "fuente": "garment_type=gorra · color_main=blanco y negro · occasion=playa"
+    },
+    {
+      "id": "g083-joya-dorado-rosa-diario",
+      "texto": "recomiéndame joya en color dorado rosa para el día a día",
+      "esperados": [
+        "VM-ACC-FS8",
+        "VM-DAM-SH40579234"
+      ],
+      "fuente": "garment_type=joya · color_main=dorado rosa · occasion=diario"
+    },
+    {
+      "id": "g084-reloj-negro-y-dorado-diario",
+      "texto": "reloj de color negro y dorado para el día a día",
+      "esperados": [
+        "VM-CAB-SH22293605"
+      ],
+      "fuente": "garment_type=reloj · color_main=negro y dorado · occasion=diario"
+    },
+    {
+      "id": "g085-sudadera-verde-diario",
+      "texto": "busco sudadera en color verde para el día a día",
+      "esperados": [
+        "VM-CAB-SH39952822"
+      ],
+      "fuente": "garment_type=sudadera · color_main=verde · occasion=diario"
+    },
+    {
+      "id": "g086-top-negro-noche",
+      "texto": "necesito top de color negro para la noche",
+      "esperados": [
+        "VM-DAM-SH16596952",
+        "VM-DAM-SH40054108"
+      ],
+      "fuente": "garment_type=top · color_main=negro · occasion=noche"
+    },
+    {
+      "id": "g087-vestido-rojo-boda",
+      "texto": "quiero ver vestido en color rojo para una boda",
+      "esperados": [
+        "VM-DAM-EXT178"
+      ],
+      "fuente": "garment_type=vestido · color_main=rojo · occasion=boda"
+    },
+    {
+      "id": "g088-zapatos-rojo-y-blanco-diario",
+      "texto": "para el día a día, un look con zapatos de color rojo y blanco",
+      "esperados": [
+        "VM-CAL-EXT88"
+      ],
+      "fuente": "garment_type=zapatos · color_main=rojo y blanco · occasion=diario"
+    },
+    {
+      "id": "g089-abrigo-azul-marino-oficina",
+      "texto": "recomiéndame abrigo en color azul marino para la oficina",
+      "esperados": [
+        "VM-DAM-FS17"
+      ],
+      "fuente": "garment_type=abrigo · color_main=azul marino · occasion=oficina"
+    },
+    {
+      "id": "g090-accesorio-marron-playa",
+      "texto": "accesorio de color marrón para la playa",
+      "esperados": [
+        "VM-DAM-SH37229759"
+      ],
+      "fuente": "garment_type=accesorio · color_main=marrón · occasion=playa"
+    },
+    {
+      "id": "g091-bolso-beige-oficina",
+      "texto": "busco bolso en color beige para la oficina",
+      "esperados": [
+        "VM-DAM-SH22988378",
+        "VM-DAM-SH31121322",
+        "VM-DAM-SH33943228"
+      ],
+      "fuente": "garment_type=bolso · color_main=beige · occasion=oficina"
+    },
+    {
+      "id": "g092-camisa-azul-diario",
+      "texto": "necesito camisa de color azul para el día a día",
+      "esperados": [
+        "VM-CAB-EXT83",
+        "VM-CAB-EXT86"
+      ],
+      "fuente": "garment_type=camisa · color_main=azul · occasion=diario"
+    },
+    {
+      "id": "g093-camiseta-blanco-deporte",
+      "texto": "quiero ver camiseta en color blanco para hacer deporte",
+      "esperados": [
+        "VM-CAB-EXT84"
+      ],
+      "fuente": "garment_type=camiseta · color_main=blanco · occasion=deporte"
+    },
+    {
+      "id": "g094-chaqueta-gris-oficina",
+      "texto": "para la oficina, un look con chaqueta de color gris",
+      "esperados": [
+        "VM-DAM-SH39940178"
+      ],
+      "fuente": "garment_type=chaqueta · color_main=gris · occasion=oficina"
+    },
+    {
+      "id": "g095-cinturon-negro-casual",
+      "texto": "recomiéndame cinturon en color negro para un look casual",
+      "esperados": [
+        "VM-CAB-SH39962322",
+        "VM-CAB-SH41080113",
+        "VM-NIN-SH40741149"
+      ],
+      "fuente": "garment_type=cinturon · color_main=negro · occasion=casual"
+    },
+    {
+      "id": "g096-conjunto-azul-boda",
+      "texto": "conjunto de color azul para una boda",
+      "esperados": [
+        "VM-CAB-8820"
+      ],
+      "fuente": "garment_type=conjunto · color_main=azul · occasion=boda"
+    },
+    {
+      "id": "g097-gafas-burdeos-diario",
+      "texto": "busco gafas en color burdeos para el día a día",
+      "esperados": [
+        "VM-DAM-SH36041185"
+      ],
+      "fuente": "garment_type=gafas · color_main=burdeos · occasion=diario"
+    },
+    {
+      "id": "g098-gorra-rojo-casual",
+      "texto": "necesito gorra de color rojo para un look casual",
+      "esperados": [
+        "VM-CAB-SH16385040"
+      ],
+      "fuente": "garment_type=gorra · color_main=rojo · occasion=casual"
+    },
+    {
+      "id": "g099-joya-beige-diario",
+      "texto": "quiero ver joya en color beige para el día a día",
+      "esperados": [
+        "VM-DAM-SH40054226"
+      ],
+      "fuente": "garment_type=joya · color_main=beige · occasion=diario"
+    },
+    {
+      "id": "g100-reloj-negro-formal",
+      "texto": "para un evento formal, un look con reloj de color negro",
+      "esperados": [
+        "VM-ACC-EXT95",
+        "VM-ACC-EXT98"
+      ],
+      "fuente": "garment_type=reloj · color_main=negro · occasion=formal"
+    },
+    {
+      "id": "g101-sudadera-verde-casual",
+      "texto": "recomiéndame sudadera en color verde para un look casual",
+      "esperados": [
+        "VM-CAB-SH39952822"
+      ],
+      "fuente": "garment_type=sudadera · color_main=verde · occasion=casual"
+    },
+    {
+      "id": "g102-top-fucsia-fiesta",
+      "texto": "top de color fucsia para una fiesta",
+      "esperados": [
+        "VM-DAM-ATELIER"
+      ],
+      "fuente": "garment_type=top · color_main=fucsia · occasion=fiesta"
+    },
+    {
+      "id": "g103-vestido-verde-agua-noche",
+      "texto": "busco vestido en color verde agua para la noche",
+      "esperados": [
+        "VM-DAM-EXT165"
+      ],
+      "fuente": "garment_type=vestido · color_main=verde agua · occasion=noche"
+    },
+    {
+      "id": "g104-zapatos-dorado-fiesta",
+      "texto": "necesito zapatos de color dorado para una fiesta",
+      "esperados": [
+        "VM-CAL-EXT187",
+        "VM-DAM-SH40278970"
+      ],
+      "fuente": "garment_type=zapatos · color_main=dorado · occasion=fiesta"
+    },
+    {
+      "id": "g105-abrigo-negro-diario",
+      "texto": "quiero ver abrigo en color negro para el día a día",
+      "esperados": [
+        "VM-DAM-SH38947416"
+      ],
+      "fuente": "garment_type=abrigo · color_main=negro · occasion=diario"
+    },
+    {
+      "id": "g106-accesorio-beige-diario",
+      "texto": "para el día a día, un look con accesorio de color beige",
+      "esperados": [
+        "VM-CAB-SH41275316",
+        "VM-DAM-SH19731879",
+        "VM-DAM-SH33294093",
+        "VM-DAM-SH33315240",
+        "VM-DAM-SH38807272",
+        "VM-DAM-SH41456724"
+      ],
+      "fuente": "garment_type=accesorio · color_main=beige · occasion=diario"
+    },
+    {
+      "id": "g107-bolso-negro-playa",
+      "texto": "recomiéndame bolso en color negro para la playa",
+      "esperados": [
+        "VM-CAB-SH13051530"
+      ],
+      "fuente": "garment_type=bolso · color_main=negro · occasion=playa"
+    },
+    {
+      "id": "g108-camisa-azul-playa",
+      "texto": "camisa de color azul para la playa",
+      "esperados": [
+        "VM-CAB-EXT86"
+      ],
+      "fuente": "garment_type=camisa · color_main=azul · occasion=playa"
+    },
+    {
+      "id": "g109-camiseta-rojo-deporte",
+      "texto": "busco camiseta en color rojo para hacer deporte",
+      "esperados": [
+        "VM-DAM-FS19"
+      ],
+      "fuente": "garment_type=camiseta · color_main=rojo · occasion=deporte"
+    },
+    {
+      "id": "g110-chaqueta-marron-entretiempo",
+      "texto": "necesito chaqueta de color marrón para media temporada",
+      "esperados": [
+        "VM-CAB-SH41427950"
+      ],
+      "fuente": "garment_type=chaqueta · color_main=marrón · occasion=entretiempo"
+    },
+    {
+      "id": "g111-cinturon-negro-formal",
+      "texto": "quiero ver cinturon en color negro para un evento formal",
+      "esperados": [
+        "VM-CAB-SH41080113"
+      ],
+      "fuente": "garment_type=cinturon · color_main=negro · occasion=formal"
+    },
+    {
+      "id": "g112-conjunto-negro-fiesta",
+      "texto": "para una fiesta, un look con conjunto de color negro",
+      "esperados": [
+        "VM-DAM-SH40433938"
+      ],
+      "fuente": "garment_type=conjunto · color_main=negro · occasion=fiesta"
+    },
+    {
+      "id": "g113-gafas-amarillo-playa",
+      "texto": "recomiéndame gafas en color amarillo para la playa",
+      "esperados": [
+        "VM-NIN-SH39966554"
+      ],
+      "fuente": "garment_type=gafas · color_main=amarillo · occasion=playa"
+    },
+    {
+      "id": "g114-gorra-rojo-deporte",
+      "texto": "gorra de color rojo para hacer deporte",
+      "esperados": [
+        "VM-CAB-SH16385040"
+      ],
+      "fuente": "garment_type=gorra · color_main=rojo · occasion=deporte"
+    },
+    {
+      "id": "g115-joya-dorado-rosa-casual",
+      "texto": "busco joya en color dorado rosa para un look casual",
+      "esperados": [
+        "VM-ACC-FS8",
+        "VM-DAM-SH40579234"
+      ],
+      "fuente": "garment_type=joya · color_main=dorado rosa · occasion=casual"
+    },
+    {
+      "id": "g116-reloj-dorado-rosa-noche",
+      "texto": "necesito reloj de color dorado rosa para la noche",
+      "esperados": [
+        "VM-ACC-EXT191",
+        "VM-ACC-EXT96"
+      ],
+      "fuente": "garment_type=reloj · color_main=dorado rosa · occasion=noche"
+    },
+    {
+      "id": "g117-sudadera-verde-deporte",
+      "texto": "quiero ver sudadera en color verde para hacer deporte",
+      "esperados": [
+        "VM-CAB-SH39952822"
+      ],
+      "fuente": "garment_type=sudadera · color_main=verde · occasion=deporte"
+    },
+    {
+      "id": "g118-top-multicolor-oficina",
+      "texto": "para la oficina, un look con top de color multicolor",
+      "esperados": [
+        "VM-DAM-SH22151349"
+      ],
+      "fuente": "garment_type=top · color_main=multicolor · occasion=oficina"
+    },
+    {
+      "id": "g119-vestido-blanco-negro-verano",
+      "texto": "recomiéndame vestido en color blanco negro para el verano",
+      "esperados": [
+        "VM-DAM-EXT163"
+      ],
+      "fuente": "garment_type=vestido · color_main=blanco negro · occasion=verano"
+    },
+    {
+      "id": "g120-zapatos-blanco-deporte",
+      "texto": "zapatos de color blanco para hacer deporte",
+      "esperados": [
+        "VM-CAL-EXT91",
+        "VM-CAL-EXT92"
+      ],
+      "fuente": "garment_type=zapatos · color_main=blanco · occasion=deporte"
+    },
+    {
+      "id": "g121-abrigo-negro-casual",
+      "texto": "busco abrigo en color negro para un look casual",
+      "esperados": [
+        "VM-DAM-SH38947416"
+      ],
+      "fuente": "garment_type=abrigo · color_main=negro · occasion=casual"
+    },
+    {
+      "id": "g122-accesorio-beige-deporte",
+      "texto": "necesito accesorio de color beige para hacer deporte",
+      "esperados": [
+        "VM-ACC-EXT143",
+        "VM-ACC-EXT145"
+      ],
+      "fuente": "garment_type=accesorio · color_main=beige · occasion=deporte"
+    },
+    {
+      "id": "g123-bolso-negro-fiesta",
+      "texto": "quiero ver bolso en color negro para una fiesta",
+      "esperados": [
+        "VM-DAM-SH15880382",
+        "VM-DAM-SH37408837",
+        "VM-DAM-SH38881687",
+        "VM-DAM-SH40746549",
+        "VM-DAM-SH41242399"
+      ],
+      "fuente": "garment_type=bolso · color_main=negro · occasion=fiesta"
+    },
+    {
+      "id": "g124-camisa-rojo-casual",
+      "texto": "para un look casual, un look con camisa de color rojo",
+      "esperados": [
+        "VM-CAB-EXT85"
+      ],
+      "fuente": "garment_type=camisa · color_main=rojo · occasion=casual"
+    },
+    {
+      "id": "g125-camiseta-blanco-casual",
+      "texto": "recomiéndame camiseta en color blanco para un look casual",
+      "esperados": [
+        "VM-CAB-EXT84"
+      ],
+      "fuente": "garment_type=camiseta · color_main=blanco · occasion=casual"
+    },
+    {
+      "id": "g126-chaqueta-morado-casual",
+      "texto": "chaqueta de color morado para un look casual",
+      "esperados": [
+        "VM-DAM-FS15"
+      ],
+      "fuente": "garment_type=chaqueta · color_main=morado · occasion=casual"
+    },
+    {
+      "id": "g127-conjunto-azul-diario",
+      "texto": "busco conjunto en color azul para el día a día",
+      "esperados": [
+        "VM-DAM-8870"
+      ],
+      "fuente": "garment_type=conjunto · color_main=azul · occasion=diario"
+    },
+    {
+      "id": "g128-gafas-plateado-playa",
+      "texto": "necesito gafas de color plateado para la playa",
+      "esperados": [
+        "VM-ACC-EXT158"
+      ],
+      "fuente": "garment_type=gafas · color_main=plateado · occasion=playa"
+    },
+    {
+      "id": "g129-gorra-gris-deporte",
+      "texto": "quiero ver gorra en color gris para hacer deporte",
+      "esperados": [
+        "VM-CAB-SH36388951",
+        "VM-CAB-SH40302708"
+      ],
+      "fuente": "garment_type=gorra · color_main=gris · occasion=deporte"
+    },
+    {
+      "id": "g130-joya-negro-noche",
+      "texto": "para la noche, un look con joya de color negro",
+      "esperados": [
+        "VM-CAB-SH40543900",
+        "VM-DAM-SH40442882"
+      ],
+      "fuente": "garment_type=joya · color_main=negro · occasion=noche"
+    },
+    {
+      "id": "g131-reloj-negro-casual",
+      "texto": "recomiéndame reloj en color negro para un look casual",
+      "esperados": [
+        "VM-ACC-EXT98",
+        "VM-NIN-SH38798699"
+      ],
+      "fuente": "garment_type=reloj · color_main=negro · occasion=casual"
+    },
+    {
+      "id": "g132-top-negro-y-blanco-verano",
+      "texto": "top de color negro y blanco para el verano",
+      "esperados": [
+        "VM-DAM-SH41245285"
+      ],
+      "fuente": "garment_type=top · color_main=negro y blanco · occasion=verano"
+    },
+    {
+      "id": "g133-vestido-blanco-negro-casual",
+      "texto": "busco vestido en color blanco negro para un look casual",
+      "esperados": [
+        "VM-DAM-EXT163"
+      ],
+      "fuente": "garment_type=vestido · color_main=blanco negro · occasion=casual"
+    },
+    {
+      "id": "g134-zapatos-azul-marino-diario",
+      "texto": "necesito zapatos de color azul marino para el día a día",
+      "esperados": [
+        "VM-DAM-SH39598728"
+      ],
+      "fuente": "garment_type=zapatos · color_main=azul marino · occasion=diario"
+    },
+    {
+      "id": "g135-abrigo-magenta-entretiempo",
+      "texto": "quiero ver abrigo en color magenta para media temporada",
+      "esperados": [
+        "VM-DAM-8840"
+      ],
+      "fuente": "garment_type=abrigo · color_main=magenta · occasion=entretiempo"
+    },
+    {
+      "id": "g136-accesorio-blanco-fiesta",
+      "texto": "para una fiesta, un look con accesorio de color blanco",
+      "esperados": [
+        "VM-DAM-SH16596997",
+        "VM-DAM-SH38924897",
+        "VM-DAM-SH40211168",
+        "VM-DAM-SH40540088"
+      ],
+      "fuente": "garment_type=accesorio · color_main=blanco · occasion=fiesta"
+    },
+    {
+      "id": "g137-bolso-dorado-noche",
+      "texto": "recomiéndame bolso en color dorado para la noche",
+      "esperados": [
+        "VM-DAM-SH34665141"
+      ],
+      "fuente": "garment_type=bolso · color_main=dorado · occasion=noche"
+    },
+    {
+      "id": "g138-camisa-gris-diario",
+      "texto": "camisa de color gris para el día a día",
+      "esperados": [
+        "VM-CAB-FS2"
+      ],
+      "fuente": "garment_type=camisa · color_main=gris · occasion=diario"
+    },
+    {
+      "id": "g139-camiseta-azul-oficina",
+      "texto": "busco camiseta en color azul para la oficina",
+      "esperados": [
+        "VM-CAB-FS4"
+      ],
+      "fuente": "garment_type=camiseta · color_main=azul · occasion=oficina"
+    },
+    {
+      "id": "g140-chaqueta-morado-diario",
+      "texto": "necesito chaqueta de color morado para el día a día",
+      "esperados": [
+        "VM-DAM-FS15"
+      ],
+      "fuente": "garment_type=chaqueta · color_main=morado · occasion=diario"
+    },
+    {
+      "id": "g141-conjunto-negro-noche",
+      "texto": "quiero ver conjunto en color negro para la noche",
+      "esperados": [
+        "VM-DAM-SH40433938"
+      ],
+      "fuente": "garment_type=conjunto · color_main=negro · occasion=noche"
+    },
+    {
+      "id": "g142-gafas-blanco-playa",
+      "texto": "para la playa, un look con gafas de color blanco",
+      "esperados": [
+        "VM-DAM-SH40359348",
+        "VM-NIN-SH38780674"
+      ],
+      "fuente": "garment_type=gafas · color_main=blanco · occasion=playa"
+    },
+    {
+      "id": "g143-gorra-verde-camuflaje-casual",
+      "texto": "recomiéndame gorra en color verde camuflaje para un look casual",
+      "esperados": [
+        "VM-CAB-SH41264869"
+      ],
+      "fuente": "garment_type=gorra · color_main=verde camuflaje · occasion=casual"
+    },
+    {
+      "id": "g144-joya-multicolor-playa",
+      "texto": "joya de color multicolor para la playa",
+      "esperados": [
+        "VM-DAM-SH39851695",
+        "VM-DAM-SH40931034"
+      ],
+      "fuente": "garment_type=joya · color_main=multicolor · occasion=playa"
+    },
+    {
+      "id": "g145-reloj-azul-oficina",
+      "texto": "busco reloj en color azul para la oficina",
+      "esperados": [
+        "VM-CAB-SH40023173"
+      ],
+      "fuente": "garment_type=reloj · color_main=azul · occasion=oficina"
+    },
+    {
+      "id": "g146-top-multicolor-diario",
+      "texto": "necesito top de color multicolor para el día a día",
+      "esperados": [
+        "VM-DAM-SH22151349"
+      ],
+      "fuente": "garment_type=top · color_main=multicolor · occasion=diario"
+    },
+    {
+      "id": "g147-vestido-blanco-negro-playa",
+      "texto": "quiero ver vestido en color blanco negro para la playa",
+      "esperados": [
+        "VM-DAM-EXT163"
+      ],
+      "fuente": "garment_type=vestido · color_main=blanco negro · occasion=playa"
+    },
+    {
+      "id": "g148-zapatos-negro-oficina",
+      "texto": "para la oficina, un look con zapatos de color negro",
+      "esperados": [
+        "VM-CAL-EXT185",
+        "VM-CAL-EXT188",
+        "VM-DAM-SH41375404"
+      ],
+      "fuente": "garment_type=zapatos · color_main=negro · occasion=oficina"
+    },
+    {
+      "id": "g149-abrigo-negro-entretiempo",
+      "texto": "recomiéndame abrigo en color negro para media temporada",
+      "esperados": [
+        "VM-DAM-SH38947416"
+      ],
+      "fuente": "garment_type=abrigo · color_main=negro · occasion=entretiempo"
+    },
+    {
+      "id": "g150-accesorio-dorado-fiesta",
+      "texto": "accesorio de color dorado para una fiesta",
+      "esperados": [
+        "VM-DAM-SH40735093",
+        "VM-DAM-SH40766114",
+        "VM-DAM-SH40782087",
+        "VM-NIN-SH20572812"
+      ],
+      "fuente": "garment_type=accesorio · color_main=dorado · occasion=fiesta"
+    },
+    {
+      "id": "g151-bolso-azul-marino-diario",
+      "texto": "busco bolso en color azul marino para el día a día",
+      "esperados": [
+        "VM-CAB-FS1"
+      ],
+      "fuente": "garment_type=bolso · color_main=azul marino · occasion=diario"
+    },
+    {
+      "id": "g152-camisa-azul-casual",
+      "texto": "necesito camisa de color azul para un look casual",
+      "esperados": [
+        "VM-CAB-EXT83",
+        "VM-CAB-EXT86"
+      ],
+      "fuente": "garment_type=camisa · color_main=azul · occasion=casual"
+    },
+    {
+      "id": "g153-camiseta-granate-casual",
+      "texto": "quiero ver camiseta en color granate para un look casual",
+      "esperados": [
+        "VM-CAB-SH39919397"
+      ],
+      "fuente": "garment_type=camiseta · color_main=granate · occasion=casual"
+    },
+    {
+      "id": "g154-chaqueta-beige-entretiempo",
+      "texto": "para media temporada, un look con chaqueta de color beige",
+      "esperados": [
+        "VM-CAB-FS3"
+      ],
+      "fuente": "garment_type=chaqueta · color_main=beige · occasion=entretiempo"
+    },
+    {
+      "id": "g155-conjunto-azul-noche",
+      "texto": "recomiéndame conjunto en color azul para la noche",
+      "esperados": [
+        "VM-CAB-8820"
+      ],
+      "fuente": "garment_type=conjunto · color_main=azul · occasion=noche"
+    },
+    {
+      "id": "g156-gafas-rosa-diario",
+      "texto": "gafas de color rosa para el día a día",
+      "esperados": [
+        "VM-DAM-SH41097454"
+      ],
+      "fuente": "garment_type=gafas · color_main=rosa · occasion=diario"
+    },
+    {
+      "id": "g157-gorra-blanco-y-negro-diario",
+      "texto": "busco gorra en color blanco y negro para el día a día",
+      "esperados": [
+        "VM-CAB-SH41000443"
+      ],
+      "fuente": "garment_type=gorra · color_main=blanco y negro · occasion=diario"
+    },
+    {
+      "id": "g158-joya-azul-turquesa-casual",
+      "texto": "necesito joya de color azul turquesa para un look casual",
+      "esperados": [
+        "VM-DAM-SH40925262"
+      ],
+      "fuente": "garment_type=joya · color_main=azul turquesa · occasion=casual"
+    },
+    {
+      "id": "g159-reloj-dorado-diario",
+      "texto": "quiero ver reloj en color dorado para el día a día",
+      "esperados": [
+        "VM-ACC-EXT193",
+        "VM-ACC-EXT93",
+        "VM-CAB-SH39854120",
+        "VM-CAB-SH40787913",
+        "VM-DAM-SH38507082"
+      ],
+      "fuente": "garment_type=reloj · color_main=dorado · occasion=diario"
+    },
+    {
+      "id": "g160-top-fucsia-noche",
+      "texto": "para la noche, un look con top de color fucsia",
+      "esperados": [
+        "VM-DAM-ATELIER"
+      ],
+      "fuente": "garment_type=top · color_main=fucsia · occasion=noche"
+    },
+    {
+      "id": "g161-vestido-rojo-fiesta",
+      "texto": "recomiéndame vestido en color rojo para una fiesta",
+      "esperados": [
+        "VM-DAM-EXT178"
+      ],
+      "fuente": "garment_type=vestido · color_main=rojo · occasion=fiesta"
+    },
+    {
+      "id": "g162-zapatos-negro-deporte",
+      "texto": "zapatos de color negro para hacer deporte",
+      "esperados": [
+        "VM-DAM-SH33593076",
+        "VM-DAM-SH40427648"
+      ],
+      "fuente": "garment_type=zapatos · color_main=negro · occasion=deporte"
+    },
+    {
+      "id": "g163-abrigo-magenta-formal",
+      "texto": "busco abrigo en color magenta para un evento formal",
+      "esperados": [
+        "VM-DAM-8840"
+      ],
+      "fuente": "garment_type=abrigo · color_main=magenta · occasion=formal"
+    },
+    {
+      "id": "g164-accesorio-plateado-y-turquesa-casual",
+      "texto": "necesito accesorio de color plateado y turquesa para un look casual",
+      "esperados": [
+        "VM-DAM-SH39487466"
+      ],
+      "fuente": "garment_type=accesorio · color_main=plateado y turquesa · occasion=casual"
+    },
+    {
+      "id": "g165-bolso-plateado-diario",
+      "texto": "quiero ver bolso en color plateado para el día a día",
+      "esperados": [
+        "VM-DAM-SH40604017"
+      ],
+      "fuente": "garment_type=bolso · color_main=plateado · occasion=diario"
+    },
+    {
+      "id": "g166-camisa-azul-oficina",
+      "texto": "para la oficina, un look con camisa de color azul",
+      "esperados": [
+        "VM-CAB-EXT83"
+      ],
+      "fuente": "garment_type=camisa · color_main=azul · occasion=oficina"
+    },
+    {
+      "id": "g167-camiseta-blanco-diario",
+      "texto": "recomiéndame camiseta en color blanco para el día a día",
+      "esperados": [
+        "VM-CAB-EXT84"
+      ],
+      "fuente": "garment_type=camiseta · color_main=blanco · occasion=diario"
+    },
+    {
+      "id": "g168-chaqueta-negro-noche",
+      "texto": "chaqueta de color negro para la noche",
+      "esperados": [
+        "VM-DAM-FS16"
+      ],
+      "fuente": "garment_type=chaqueta · color_main=negro · occasion=noche"
+    },
+    {
+      "id": "g169-conjunto-marron-casual",
+      "texto": "busco conjunto en color marron para un look casual",
+      "esperados": [
+        "VM-NIN-8830"
+      ],
+      "fuente": "garment_type=conjunto · color_main=marron · occasion=casual"
+    },
+    {
+      "id": "g170-gafas-marron-diario",
+      "texto": "necesito gafas de color marrón para el día a día",
+      "esperados": [
+        "VM-ACC-EXT154",
+        "VM-DAM-SH36041801"
+      ],
+      "fuente": "garment_type=gafas · color_main=marrón · occasion=diario"
+    },
+    {
+      "id": "g171-gorra-verde-casual",
+      "texto": "quiero ver gorra en color verde para un look casual",
+      "esperados": [
+        "VM-CAB-SH16385032"
+      ],
+      "fuente": "garment_type=gorra · color_main=verde · occasion=casual"
+    },
+    {
+      "id": "g172-joya-verde-formal",
+      "texto": "para un evento formal, un look con joya de color verde",
+      "esperados": [
+        "VM-ACC-EXT182"
+      ],
+      "fuente": "garment_type=joya · color_main=verde · occasion=formal"
+    },
+    {
+      "id": "g173-reloj-dorado-rosa-boda",
+      "texto": "recomiéndame reloj en color dorado rosa para una boda",
+      "esperados": [
+        "VM-ACC-EXT191",
+        "VM-ACC-EXT96"
+      ],
+      "fuente": "garment_type=reloj · color_main=dorado rosa · occasion=boda"
+    },
+    {
+      "id": "g174-top-negro-fiesta",
+      "texto": "top de color negro para una fiesta",
+      "esperados": [
+        "VM-DAM-SH16596952",
+        "VM-DAM-SH40054108"
+      ],
+      "fuente": "garment_type=top · color_main=negro · occasion=fiesta"
+    },
+    {
+      "id": "g175-vestido-rosa-fucsia-fiesta",
+      "texto": "busco vestido en color rosa fucsia para una fiesta",
+      "esperados": [
+        "VM-DAM-8810"
+      ],
+      "fuente": "garment_type=vestido · color_main=rosa fucsia · occasion=fiesta"
+    },
+    {
+      "id": "g176-zapatos-dorado-boda",
+      "texto": "necesito zapatos de color dorado para una boda",
+      "esperados": [
+        "VM-CAL-EXT187",
+        "VM-DAM-SH40278970"
+      ],
+      "fuente": "garment_type=zapatos · color_main=dorado · occasion=boda"
+    },
+    {
+      "id": "g177-abrigo-magenta-oficina",
+      "texto": "quiero ver abrigo en color magenta para la oficina",
+      "esperados": [
+        "VM-DAM-8840"
+      ],
+      "fuente": "garment_type=abrigo · color_main=magenta · occasion=oficina"
+    },
+    {
+      "id": "g178-accesorio-beige-invierno",
+      "texto": "para el invierno, un look con accesorio de color beige",
+      "esperados": [
+        "VM-CAB-SH41275316"
+      ],
+      "fuente": "garment_type=accesorio · color_main=beige · occasion=invierno"
+    },
+    {
+      "id": "g179-bolso-blanco-formal",
+      "texto": "recomiéndame bolso en color blanco para un evento formal",
+      "esperados": [
+        "VM-DAM-SH38876431"
+      ],
+      "fuente": "garment_type=bolso · color_main=blanco · occasion=formal"
+    },
+    {
+      "id": "g180-camisa-verde-azulado-diario",
+      "texto": "camisa de color verde azulado para el día a día",
+      "esperados": [
+        "VM-CAB-EXT87"
+      ],
+      "fuente": "garment_type=camisa · color_main=verde azulado · occasion=diario"
+    },
+    {
+      "id": "g181-camiseta-rojo-casual",
+      "texto": "busco camiseta en color rojo para un look casual",
+      "esperados": [
+        "VM-DAM-FS19"
+      ],
+      "fuente": "garment_type=camiseta · color_main=rojo · occasion=casual"
+    },
+    {
+      "id": "g182-chaqueta-morado-deporte",
+      "texto": "necesito chaqueta de color morado para hacer deporte",
+      "esperados": [
+        "VM-DAM-FS15"
+      ],
+      "fuente": "garment_type=chaqueta · color_main=morado · occasion=deporte"
+    },
+    {
+      "id": "g183-conjunto-blanco-y-azul-entretiempo",
+      "texto": "quiero ver conjunto en color blanco y azul para media temporada",
+      "esperados": [
+        "VM-CAB-8850"
+      ],
+      "fuente": "garment_type=conjunto · color_main=blanco y azul · occasion=entretiempo"
+    },
+    {
+      "id": "g184-gafas-blanco-diario",
+      "texto": "para el día a día, un look con gafas de color blanco",
+      "esperados": [
+        "VM-NIN-SH38780674"
+      ],
+      "fuente": "garment_type=gafas · color_main=blanco · occasion=diario"
+    },
+    {
+      "id": "g185-gorra-rojo-diario",
+      "texto": "recomiéndame gorra en color rojo para el día a día",
+      "esperados": [
+        "VM-CAB-SH16385040"
+      ],
+      "fuente": "garment_type=gorra · color_main=rojo · occasion=diario"
+    },
+    {
+      "id": "g186-joya-negro-casual",
+      "texto": "joya de color negro para un look casual",
+      "esperados": [
+        "VM-CAB-SH40543900",
+        "VM-DAM-SH40616982"
+      ],
+      "fuente": "garment_type=joya · color_main=negro · occasion=casual"
+    },
+    {
+      "id": "g187-reloj-plateado-formal",
+      "texto": "busco reloj en color plateado para un evento formal",
+      "esperados": [
+        "VM-ACC-EXT190",
+        "VM-ACC-EXT194",
+        "VM-ACC-EXT94",
+        "VM-CAB-SH39845576"
+      ],
+      "fuente": "garment_type=reloj · color_main=plateado · occasion=formal"
+    },
+    {
+      "id": "g188-top-negro-y-blanco-deporte",
+      "texto": "necesito top de color negro y blanco para hacer deporte",
+      "esperados": [
+        "VM-DAM-SH41245285"
+      ],
+      "fuente": "garment_type=top · color_main=negro y blanco · occasion=deporte"
+    },
+    {
+      "id": "g189-vestido-negro-fiesta",
+      "texto": "quiero ver vestido en color negro para una fiesta",
+      "esperados": [
+        "VM-DAM-EXT177",
+        "VM-DAM-EXT179"
+      ],
+      "fuente": "garment_type=vestido · color_main=negro · occasion=fiesta"
+    },
+    {
+      "id": "g190-zapatos-rojo-y-blanco-deporte",
+      "texto": "para hacer deporte, un look con zapatos de color rojo y blanco",
+      "esperados": [
+        "VM-CAL-EXT88"
+      ],
+      "fuente": "garment_type=zapatos · color_main=rojo y blanco · occasion=deporte"
+    },
+    {
+      "id": "g191-accesorio-marron-diario",
+      "texto": "recomiéndame accesorio en color marron para el día a día",
+      "esperados": [
+        "VM-DAM-SH39993026"
+      ],
+      "fuente": "garment_type=accesorio · color_main=marron · occasion=diario"
+    },
+    {
+      "id": "g192-bolso-rosa-fucsia-noche",
+      "texto": "bolso de color rosa fucsia para la noche",
+      "esperados": [
+        "VM-DAM-SH41097305"
+      ],
+      "fuente": "garment_type=bolso · color_main=rosa fucsia · occasion=noche"
+    },
+    {
+      "id": "g193-camisa-negro-casual",
+      "texto": "busco camisa en color negro para un look casual",
+      "esperados": [
+        "VM-DAM-SH41215504"
+      ],
+      "fuente": "garment_type=camisa · color_main=negro · occasion=casual"
+    },
+    {
+      "id": "g194-camiseta-azul-marino-diario",
+      "texto": "necesito camiseta de color azul marino para el día a día",
+      "esperados": [
+        "VM-CAB-SH39910069"
+      ],
+      "fuente": "garment_type=camiseta · color_main=azul marino · occasion=diario"
+    },
+    {
+      "id": "g195-chaqueta-negro-diario",
+      "texto": "quiero ver chaqueta en color negro para el día a día",
+      "esperados": [
+        "VM-CAB-8880",
+        "VM-DAM-FS16"
+      ],
+      "fuente": "garment_type=chaqueta · color_main=negro · occasion=diario"
+    },
+    {
+      "id": "g196-conjunto-azul-oficina",
+      "texto": "para la oficina, un look con conjunto de color azul",
+      "esperados": [
+        "VM-CAB-8820",
+        "VM-DAM-8870"
+      ],
+      "fuente": "garment_type=conjunto · color_main=azul · occasion=oficina"
+    },
+    {
+      "id": "g197-gafas-plateado-fiesta",
+      "texto": "recomiéndame gafas en color plateado para una fiesta",
+      "esperados": [
+        "VM-ACC-EXT158"
+      ],
+      "fuente": "garment_type=gafas · color_main=plateado · occasion=fiesta"
+    },
+    {
+      "id": "g198-gorra-verde-camuflaje-deporte",
+      "texto": "gorra de color verde camuflaje para hacer deporte",
+      "esperados": [
+        "VM-CAB-SH41264869"
+      ],
+      "fuente": "garment_type=gorra · color_main=verde camuflaje · occasion=deporte"
+    },
+    {
+      "id": "g199-joya-beige-playa",
+      "texto": "busco joya en color beige para la playa",
+      "esperados": [
+        "VM-DAM-SH40054226"
+      ],
+      "fuente": "garment_type=joya · color_main=beige · occasion=playa"
+    },
+    {
+      "id": "g200-reloj-negro-y-dorado-formal",
+      "texto": "necesito reloj de color negro y dorado para un evento formal",
+      "esperados": [
+        "VM-CAB-SH22293605"
+      ],
+      "fuente": "garment_type=reloj · color_main=negro y dorado · occasion=formal"
+    }
+  ]
+}

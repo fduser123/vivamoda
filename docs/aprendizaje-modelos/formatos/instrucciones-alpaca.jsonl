@@ -1,0 +1,3 @@
+{"instruction":"Indica el precio de la Chaqueta Lluvia Mujer Rompevientos.","input":"","output":"La Chaqueta Lluvia Mujer Rompevientos cuesta $39.99."}
+{"instruction":"Responde al cliente usando solo el contexto entregado.","input":"Contexto: Bolso de Hombro Cuadrado Casual, $9.49, en oferta, categoría bolsos, para mujer. Pregunta: ¿cuánto cuesta el bolso cuadrado?","output":"El Bolso de Hombro Cuadrado Casual cuesta $9.49 y ahora está en oferta por el mismo precio. ¿Quieres ver tallas o te armo un look con él?"}
+{"instruction":"Di en qué tiendas hay stock de Chaqueta Lluvia Mujer Rompevientos.","input":"","output":"La Chaqueta Lluvia Mujer Rompevientos está en Almacén Central (Bodega A-12) y Boutique Norte (Showroom). ¿Te ayudo a reservarla?"}

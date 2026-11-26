@@ -27,6 +27,7 @@ import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 import torch
 import open_clip
@@ -40,6 +41,10 @@ HOST = os.environ.get("EMBED_HOST", "127.0.0.1")
 PORT = int(os.environ.get("PORT", os.environ.get("EMBED_PORT", "8001")))
 MODEL_HUB = "hf-hub:Marqo/marqo-fashionCLIP"
 MAX_LADO = 640
+# Checkpoint opcional del fine-tuning de la torre de texto (ai/finetune_text.py).
+# Sin esta variable se usa el modelo base: activarlo es una decisión explícita.
+TEXT_WEIGHTS = os.environ.get("EMBED_TEXT_WEIGHTS") or None
+_pesos_cargados = None
 
 model = preprocess = tokenizer = None
 _device = "cpu"
@@ -53,7 +58,25 @@ def cargar():
     model, _, preprocess = open_clip.create_model_and_transforms(MODEL_HUB)
     tokenizer = open_clip.get_tokenizer(MODEL_HUB)
     model.eval()
-    print(f"[embed] listo en {time.time()-t0:.1f}s · dim=512 · device={_device}", flush=True)
+
+    global _pesos_cargados
+    if TEXT_WEIGHTS:
+        ruta = Path(TEXT_WEIGHTS)
+        if not ruta.is_absolute():
+            # Relativa al backend (donde se lanza npm), no al cwd del proceso.
+            ruta = (Path(__file__).resolve().parent.parent / ruta).resolve()
+        if ruta.exists():
+            ckpt = torch.load(ruta, map_location="cpu")
+            estado = ckpt.get("state_dict", ckpt)
+            faltan, sobran = model.load_state_dict(estado, strict=False)
+            _pesos_cargados = ruta.name
+            print(f"[embed] pesos de texto {ruta.name}: {len(estado)} tensores "
+                  f"(faltan {len(faltan)}, sobran {len(sobran)})", flush=True)
+        else:
+            print(f"[embed] EMBED_TEXT_WEIGHTS no existe ({ruta}); uso el modelo base", flush=True)
+
+    print(f"[embed] listo en {time.time()-t0:.1f}s · dim=512 · device={_device} "
+          f"· pesos={_pesos_cargados or 'base'}", flush=True)
 
 
 def normalizar(t):
@@ -95,7 +118,10 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path.startswith("/health"):
-            self._json(200, {"ok": model is not None, "model": MODEL_HUB, "dim": 512, "device": _device})
+            self._json(200, {
+                "ok": model is not None, "model": MODEL_HUB, "dim": 512,
+                "device": _device, "text_weights": _pesos_cargados or "base",
+            })
         else:
             self._json(404, {"error": "no encontrado"})
 

@@ -27,7 +27,7 @@ import numpy as np
 import pandas as pd
 import psycopg
 
-DSN = "postgresql://vivamoda:vivamoda_dev@localhost:5432/vivamoda"
+DSN = os.environ.get("DATABASE_URL", "postgresql://vivamoda:vivamoda_dev@localhost:5432/vivamoda")
 AQUI = os.path.dirname(os.path.abspath(__file__))
 ART = os.path.join(AQUI, "artifacts")
 LEAD_TIME = 2.0          # semanas (no había dato de proveedor)

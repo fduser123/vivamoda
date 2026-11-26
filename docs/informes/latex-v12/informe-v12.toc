@@ -1,0 +1,70 @@
+\babel@toc {spanish}{}\relax 
+\contentsline {subsection}{Cómo leer este informe}{4}{table.1}%
+\contentsline {subsection}{0. Resumen ejecutivo}{5}{table.1}%
+\contentsline {section}{Resumen gráfico del avance}{8}{table.4}%
+\contentsline {section}{CAPÍTULO I: DEFINICIÓN DE LA PROBLEMÁTICA Y OBJETIVOS}{8}{figure.4}%
+\contentsline {subsection}{1.1 Descripción de la problemática del negocio/sector}{8}{section*.1}%
+\contentsline {subsection}{1.2 Justificación e impacto de la solución inteligente}{10}{Item.11}%
+\contentsline {subsection}{1.3 Objetivos del proyecto}{10}{table.5}%
+\contentsline {section}{CAPÍTULO II: REQUERIMIENTOS FUNCIONALES INTELIGENTES}{11}{table.6}%
+\contentsline {subsection}{2.1 Requerimientos funcionales tradicionales (CRUD y negocio)}{11}{section*.2}%
+\contentsline {subsection}{2.2 Requerimientos funcionales inteligentes (Deep Learning)}{12}{figure.10}%
+\contentsline {subsection}{2.3 Casos de uso inteligentes}{13}{figure.14}%
+\contentsline {section}{CAPÍTULO III: ARQUITECTURA TÉCNICA MULTINIVEL DEL SISTEMA}{19}{Item.25}%
+\contentsline {subsection}{3.1 Arquitectura física y entorno de despliegue}{19}{section*.3}%
+\contentsline {subsection}{3.2 Arquitectura lógica por capas (capas 1 a 10)}{19}{table.10}%
+\contentsline {subsection}{3.3 Diagrama y flujo del pipeline de datos (ETL/ELT)}{22}{lstnumber.-2.8}%
+\contentsline {subsection}{3.4 Diagrama explícito del aprendizaje profundo e inferencia}{24}{lstnumber.-4.13}%
+\contentsline {subsection}{3.5 Ecosistemas, contenedores y framework de administración}{24}{lstnumber.-8.6}%
+\contentsline {section}{CAPÍTULO IV: GENERADOR DE API Y MÓDULOS INTELIGENTES EMBEDDABLE}{25}{table.14}%
+\contentsline {subsection}{4.1 Diseño del generador de API de servicios inteligentes}{25}{section*.4}%
+\contentsline {subsection}{4.2 Estrategia de integración en sistemas clásicos (inyección por botones)}{26}{table.15}%
+\contentsline {subsection}{4.3 Documentación de interfaz con Swagger / OpenAPI}{27}{lstnumber.-10.3}%
+\contentsline {section}{CAPÍTULO V: COMPONENTES AVANZADOS}{29}{lstnumber.-11.79}%
+\contentsline {subsection}{5.1 Asistente conversacional y agentes de IA}{29}{section*.5}%
+\contentsline {subsection}{5.2 Interfaz interactiva con avatar 3D y sincronización labial}{30}{lstnumber.-13.17}%
+\contentsline {subsection}{5.3 Persistencia híbrida (SGBD SQL + base vectorial)}{32}{figure.17}%
+\contentsline {section}{CAPÍTULO VI: MLOPS, VALIDACIÓN Y PLAN DE PRUEBAS}{32}{table.18}%
+\contentsline {subsection}{6.1 Métricas de evaluación de los modelos}{32}{section*.6}%
+\contentsline {subsection}{6.2 Pruebas de rendimiento, latencia, CORS y seguridad}{34}{lstnumber.-15.42}%
+\contentsline {subsection}{6.3 Plan de mantenimiento y reentrenamiento continuo}{34}{Item.43}%
+\contentsline {subsection}{6.4 Revisión de preparación para producción}{35}{table.21}%
+\contentsline {section}{CAPÍTULO VII: CONCLUSIONES, RECOMENDACIONES Y ANEXOS}{36}{table.22}%
+\contentsline {subsection}{7.1 Conclusiones técnicas del proyecto}{36}{section*.7}%
+\contentsline {subsection}{7.2 Recomendaciones de escalabilidad}{36}{Item.50}%
+\contentsline {subsection}{7.3 Anexos}{36}{table.23}%
+\contentsline {section}{ANEXO A \textperiodcentered {} REVISIÓN TÉCNICA DEL SUBSISTEMA DE IA}{37}{table.23}%
+\contentsline {subsection}{A.1 Inventario de componentes}{37}{section*.8}%
+\contentsline {subsection}{A.2 Hallazgos priorizados}{37}{table.24}%
+\contentsline {subsection}{A.3 Fortalezas que no deben perderse}{41}{table.25}%
+\contentsline {section}{ANEXO B \textperiodcentered {} PLAN DE EVOLUCIÓN HACIA DEEP LEARNING}{42}{table.26}%
+\contentsline {subsection}{B.1 Cartera de modelos propuestos}{42}{section*.9}%
+\contentsline {subsection}{B.2 Fases, entregables y criterios de salida}{44}{table.27}%
+\contentsline {subsection}{B.3 Datos necesarios}{45}{table.27}%
+\contentsline {subsection}{B.4 Riesgos y mitigaciones}{45}{table.28}%
+\contentsline {subsection}{B.5 Definición de "hecho"}{46}{table.29}%
+\contentsline {section}{ANEXO C \textperiodcentered {} CUMPLIMIENTO DE LA PLANTILLA Y DEL BALOTARIO}{46}{Item.57}%
+\contentsline {subsection}{C.1 Índice de la plantilla}{46}{section*.10}%
+\contentsline {subsection}{C.2 Cobertura del balotario (10 módulos)}{46}{table.30}%
+\contentsline {subsection}{C.3 Matriz de madurez objetivo}{47}{table.31}%
+\contentsline {section}{ANEXO C.3 · Cobertura medida del balotario}{48}{table.32}%
+\contentsline {section}{ANEXO D \textperiodcentered {} DICCIONARIO DE MÉTRICAS Y TABLERO}{50}{table.34}%
+\contentsline {section}{ANEXO E \textperiodcentered {} REFERENCIAS Y TRAZABILIDAD}{51}{Item.61}%
+\contentsline {subsection}{E.1 Documentos del repositorio}{51}{section*.11}%
+\contentsline {subsection}{E.2 Referencias técnicas}{52}{section*.11}%
+\contentsline {subsection}{E.3 Trazabilidad de cifras}{52}{section*.11}%
+\contentsline {section}{ANEXO F \textperiodcentered {} LISTA PRIORIZADA DE MEJORAS}{52}{table.36}%
+\contentsline {subsection}{F.1 Top 10 por impacto y esfuerzo}{52}{section*.12}%
+\contentsline {subsection}{F.2 Backlog completo por horizonte}{53}{table.37}%
+\contentsline {subsection}{F.3 Orden de ejecución recomendado}{55}{table.40}%
+\contentsline {subsection}{F.4 Qué no hacer todavía}{56}{Item.68}%
+\contentsline {section}{ANEXO G \textperiodcentered {} CIERRE DE BRECHAS (28-10-2026)}{56}{Item.70}%
+\contentsline {subsection}{G.1 Qué se implementó}{56}{section*.13}%
+\contentsline {subsection}{G.2 Evidencia reproducible}{58}{table.42}%
+\contentsline {subsection}{G.3 Limitaciones que siguen abiertas}{59}{table.43}%
+\contentsline {subsection}{G.4 Impacto sobre el backlog del Anexo F}{59}{Item.77}%
+\contentsline {section}{ANEXO H \textperiodcentered {} ENDURECIMIENTO, CI Y GOLD SET DE 200}{59}{table.44}%
+\contentsline {subsection}{H.1 Cabeceras, CORS y acceso al contrato}{59}{section*.14}%
+\contentsline {subsection}{H.2 Integración continua y pruebas de humo}{60}{table.45}%
+\contentsline {subsection}{H.3 Gold set de 200 consultas}{60}{table.46}%
+\contentsline {subsection}{H.4 Brechas que siguen abiertas}{60}{table.47}%

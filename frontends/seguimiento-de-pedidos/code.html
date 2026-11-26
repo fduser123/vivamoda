@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Seguimiento de pedidos · VivaModa</title>
+<meta name="description" content="Consulta el estado de tus pedidos VivaModa: preparación, empaque, tránsito y entrega, con guía y transportadora."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/css/tienda-pages.css"/>
+</head>
+<body class="vm-body">
+<a class="vm-skip" href="#contenido">Saltar al contenido</a>
+
+<header class="vm-head">
+  <div class="vm-container vm-head__row">
+    <a class="vm-brand" href="/catalogo-de-productos" aria-label="VivaModa, ir al catálogo">
+      <span class="vm-brand__mark" aria-hidden="true">VM</span>
+      <span class="vm-brand__name">VivaModa</span>
+    </a>
+    <nav class="vm-nav" aria-label="Categorías">
+      <a href="/catalogo-de-productos">Damas</a>
+      <a href="/catalogo-caballeros">Caballeros</a>
+      <a href="/catalogo-ninos">Niños</a>
+      <a href="/novedades">Novedades</a>
+      <a href="/ofertas-flash">Ofertas</a>
+      <a href="/tienda-virtual-realidad">Tienda VR</a>
+    </nav>
+    <div class="vm-actions">
+      <a class="vm-iconbtn" href="/lista-de-deseos" data-path="lista-de-deseos" aria-label="Lista de deseos">
+        <span class="material-symbols-outlined">favorite</span>
+      </a>
+      <a class="vm-iconbtn" href="/carrito-de-compras" data-path="carrito-de-compras" aria-label="Bolsa de compra">
+        <span class="material-symbols-outlined">shopping_bag</span>
+        <span class="vm-badge rounded-full">0</span>
+      </a>
+      <a class="vm-account" href="/perfil-de-usuario" data-path="perfil-de-usuario">
+        <span class="material-symbols-outlined">person</span>
+        <span class="vm-account__label">Mi cuenta</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main class="vm-container vm-page" id="contenido">
+  <header class="vm-masthead">
+    <div>
+      <h1 class="vm-title">Seguimiento de pedidos</h1>
+      <p class="vm-lede">Cada pedido avanza por preparación, empaque y tránsito. Aquí ves en qué punto está, quién lo lleva y qué falta para que llegue.</p>
+    </div>
+    <p class="vm-masthead__aside" id="ordersMeta"><b>—</b>pedidos</p>
+  </header>
+
+  <section class="vm-section" aria-labelledby="searchTitle">
+    <h2 class="vm-h2" id="searchTitle">Buscar por número de pedido</h2>
+    <form class="vm-panel vm-formgrid" id="trackForm" style="align-items:end">
+      <div class="vm-field">
+        <label for="trackNo">Número de pedido</label>
+        <input class="vm-input" id="trackNo" name="orderNo" type="text" placeholder="VM-2026-000123" autocomplete="off" required/>
+      </div>
+      <div class="vm-btnrow">
+        <button class="vm-btn" type="submit">Ver el pedido</button>
+      </div>
+    </form>
+    <p class="vm-note" id="trackMsg" role="status" aria-live="polite"></p>
+  </section>
+
+  <div class="vm-split vm-section">
+    <section aria-labelledby="listTitle">
+      <h2 class="vm-h2" id="listTitle">Tus pedidos</h2>
+      <p class="vm-lede">Del más reciente al más antiguo.</p>
+      <div class="vm-panel" id="ordersList" aria-live="polite" style="margin-top:16px">
+        <div class="vm-empty">
+          <span class="material-symbols-outlined">progress_activity</span>
+          <p>Cargando tus pedidos…</p>
+        </div>
+      </div>
+    </section>
+
+    <aside class="vm-panel" id="orderDetail" aria-live="polite">
+      <h2 class="vm-h2">Detalle</h2>
+      <p class="vm-lede">Elige un pedido de la lista para ver su recorrido, el contenido y la dirección de entrega.</p>
+    </aside>
+  </div>
+</main>
+
+<footer class="vm-foot">
+  <div class="vm-container">
+    <div class="vm-foot__cols">
+      <div>
+        <span class="vm-brand__name">VivaModa</span>
+        <p>Moda multicanal para Damas, Caballeros y Niños. Inventario en tiempo real y asesoría de estilo.</p>
+      </div>
+      <nav aria-label="Comprar">
+        <h3>Comprar</h3>
+        <a href="/catalogo-de-productos">Catálogo</a>
+        <a href="/novedades">Novedades</a>
+        <a href="/ofertas-flash">Ofertas flash</a>
+        <a href="/carrito-de-compras">Bolsa</a>
+      </nav>
+      <nav aria-label="Ayuda">
+        <h3>Ayuda</h3>
+        <a href="/guia-de-tallas">Guía de tallas</a>
+        <a href="/seguimiento-de-pedidos">Seguimiento de pedidos</a>
+        <a href="/politica-de-devoluciones">Devoluciones</a>
+        <a href="/sucursales-y-tiendas">Sucursales</a>
+      </nav>
+      <nav aria-label="Tu cuenta">
+        <h3>Tu cuenta</h3>
+        <a href="/perfil-de-usuario">Perfil</a>
+        <a href="/lista-de-deseos">Lista de deseos</a>
+        <a href="/iniciar-sesion">Iniciar sesión</a>
+      </nav>
+    </div>
+    <p class="vm-foot__legal">© 2026 VivaModa. Los precios se muestran en la moneda que elijas y el cobro se hace en dólares.</p>
+  </div>
+</footer>
+</body>
+</html>

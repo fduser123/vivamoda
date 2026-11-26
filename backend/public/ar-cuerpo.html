@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VivaModa · Probador AR de prenda 3D (webcam)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/three@0.128.0/build/three.min.js"></script>
+  <script src="https://unpkg.com/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+  <script src="/js/pages/vr-store/ar/cuerpo.js"></script>
+  <script src="/js/pages/vr-store/ar/prenda.js"></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    #video { position: fixed; inset: 0; width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); background: #14141a; }
+    #overlay { position: fixed; inset: 0; width: 100%; height: 100%; }
+    .hud { position: fixed; z-index: 10; }
+    .panel { backdrop-filter: blur(8px); }
+  </style>
+</head>
+<body class="bg-black text-white">
+  <video id="video" playsinline autoplay muted></video>
+  <canvas id="overlay"></canvas>
+
+  <header class="hud top-0 inset-x-0 flex items-center justify-between px-4 py-3 bg-gradient-to-b from-black/70 to-transparent">
+    <a href="/ver-en-tu-espacio" class="flex items-center gap-2">
+      <span class="bg-gradient-to-br from-[#b60055] to-[#4b41e1] text-white font-extrabold rounded-xl px-3 py-1.5">VivaModa</span>
+      <span class="text-sm text-white/80 hidden sm:inline">Probador AR · <span id="tituloPrenda">prenda 3D que sigue tu cuerpo</span></span>
+    </a>
+    <div class="flex items-center gap-2">
+      <a href="/ar-medidas.html" class="text-sm px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20">Medidas y talla</a>
+      <a href="/ar-vitrina.html" class="text-sm px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20">Vitrina AR</a>
+      <a href="/catalogo-de-productos" class="text-sm px-3 py-2 rounded-xl bg-white/10 hover:bg-white/20">← Tienda</a>
+    </div>
+  </header>
+
+  <!-- Prenda de la bolsa: el probador se alimenta del carrito -->
+  <div class="hud left-4 top-20 panel bg-black/55 rounded-2xl p-3 w-60 text-xs space-y-2">
+    <div class="font-bold text-white/90">Prenda de tu bolsa</div>
+    <select id="selPrenda" aria-label="Elegir la prenda que te pruebas"
+      class="w-full rounded-lg bg-white/10 border border-white/15 text-white text-xs px-2 py-1.5"></select>
+    <div id="bolsaNota" class="text-white/50 leading-snug">Leyendo tu bolsa…</div>
+    <a href="/carrito-de-compras"
+      class="block text-center text-[11px] px-2 py-1.5 rounded-lg bg-white/10 hover:bg-white/20">👜 Ver mi bolsa</a>
+  </div>
+
+  <div class="hud left-4 bottom-6 panel bg-black/55 rounded-2xl p-3 w-60 text-xs space-y-2">
+    <div class="font-bold text-white/90">Ajuste de la prenda</div>
+    <label class="block">Tamaño <span id="vSize" class="float-right text-white/60">1.00×</span>
+      <input id="ctlSize" type="range" min="50" max="160" value="100" class="w-full accent-[#b60055]" />
+    </label>
+    <label class="block">Altura <span id="vHigh" class="float-right text-white/60">0 cm</span>
+      <input id="ctlHigh" type="range" min="-60" max="60" value="0" class="w-full accent-[#4b41e1]" />
+    </label>
+    <label class="block">Suavizado <span id="vSmooth" class="float-right text-white/60">normal</span>
+      <input id="ctlSmooth" type="range" min="10" max="90" value="45" class="w-full accent-emerald-400" />
+    </label>
+    <label class="flex items-center gap-2 pt-1 text-white/70">
+      <input id="ctlDemo" type="range" min="0" max="150" value="0" class="w-full accent-amber-400" />
+      <span id="vDemo" class="w-10 text-right text-white/60">0°</span>
+    </label>
+    <div id="mangas" class="text-white/50 leading-snug">Mangas: esperando a que aparezca alguien.</div>
+    <div class="text-white/40 leading-snug">El deslizador ámbar levanta los brazos hasta 150° con una pose sintética: sirve para ver la deformación sin cámara.</div>
+    <div class="text-white/35 leading-snug">Demo gratuita: camiseta de <a class="underline" href="https://poly.pizza/m/bdOMzzh-fSl" target="_blank" rel="noopener">Poly by Google</a> · <a class="underline" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>. El vídeo no se envía.</div>
+  </div>
+
+  <div class="hud inset-x-0 bottom-6 text-center px-4 pointer-events-none">
+    <div id="statusMsg" class="inline-block bg-black/70 rounded-2xl px-5 py-3 text-sm leading-relaxed">Pulsa <b>Activar cámara</b> para probarte la prenda</div>
+    <div class="mt-2 flex items-center justify-center gap-2">
+      <button id="btnCam" class="pointer-events-auto bg-gradient-to-br from-[#b60055] to-[#4b41e1] text-white font-bold rounded-xl px-6 py-3 shadow-lg">Activar cámara</button>
+      <button id="btnReset" class="pointer-events-auto bg-white/10 hover:bg-white/20 text-white rounded-xl px-4 py-3">↺ Reiniciar</button>
+    </div>
+  </div>
+</body>
+<script>
+(function () {
+  'use strict';
+  const video = document.getElementById('video');
+  const statusMsg = document.getElementById('statusMsg');
+  const mangasEl = document.getElementById('mangas');
+  const say = (t) => { statusMsg.innerHTML = t; };
+
+  const state = { sizeMul: 1, alto: 0, suave: 0.55, demo: 0 };
+
+  /* ================= Escena 3D transparente sobre el vídeo ================= */
+  const renderer = new THREE.WebGLRenderer({ canvas: document.getElementById('overlay'), alpha: true, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
+  camera.position.z = 5;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x404050, 1.05));
+  const dl = new THREE.DirectionalLight(0xffffff, 0.85); dl.position.set(1.5, 2.5, 4); scene.add(dl);
+  const dl2 = new THREE.DirectionalLight(0xffffff, 0.35); dl2.position.set(-2, 1, 3); scene.add(dl2);
+
+  function resize() {
+    renderer.setSize(innerWidth, innerHeight, false);
+    camera.aspect = innerWidth / innerHeight;
+    camera.updateProjectionMatrix();
+  }
+  addEventListener('resize', resize); resize();
+
+  /* ================= Prenda ================= */
+  // Solo las piezas con mangas se pueden probar: el esqueleto de prenda.js
+  // (torso y brazos) está pensado para ropa de tronco superior. Zapatos, gafas
+  // y bolso tienen malla, pero se abren en la vitrina AR.
+  // `huesos` elige el esqueleto: 'tronco' (4 huesos: pelvis, pecho y un brazo
+  // por manga) o 'manga' (6, con antebrazo). Una camisa no monta las piernas
+  // (`caderaL/R`).
+  const PROBADOR = {
+    'VM-CAB-8850': { id: 'camiseta', nombre: 'Camiseta', emoji: '👕', modelo: '/models/camiseta.glb', huesos: 'tronco' },
+    'VM-CAB-SH39952822': { id: 'sudadera', nombre: 'Sudadera', emoji: '🧥', modelo: '/models/hoodie.glb', huesos: 'manga' },
+  };
+  const SOLO_VITRINA = { 'VM-DAM-SH39598728': 'zapatos', 'VM-DAM-SH36041801': 'gafas', 'VM-DAM-SH41122801': 'bolso' };
+  const DEMO = { id: 'camiseta', nombre: 'Camiseta de ejemplo', emoji: '👕', modelo: '/models/camiseta.glb', huesos: 'tronco', demo: true };
+
+  let prenda = null;
+  let porSku = {};                     // filas de la bolsa indexadas por SKU
+
+  const selPrenda = document.getElementById('selPrenda');
+  const bolsaNota = document.getElementById('bolsaNota');
+  const tituloPrenda = document.getElementById('tituloPrenda');
+
+  /** Lee la bolsa: la del cliente por API y, si no hay, la de invitado. */
+  async function piezasBolsa() {
+    let user = null;
+    try { user = JSON.parse(localStorage.getItem('vm_user') || 'null'); } catch { user = null; }
+    const token = localStorage.getItem('vm_token');
+    const filas = [];
+    const vistos = new Set();
+    const push = (sku, nombre, talla, qty) => {
+      if (!sku) return;
+      const k = String(sku).toUpperCase();
+      if (vistos.has(k)) return;      // la talla no cambia la malla
+      vistos.add(k);
+      filas.push({ sku: k, nombre: nombre || k, talla: talla || null, qty: qty || 1 });
+    };
+
+    if (user && user.role === 'client' && token) {
+      try {
+        const r = await fetch('/api/cart', { headers: { Authorization: 'Bearer ' + token, Accept: 'application/json' } });
+        if (r.ok) {
+          const c = await r.json();
+          for (const it of c.items || []) push(it.product && it.product.sku, it.product && it.product.name, it.size, it.qty);
+          return filas;
+        }
+      } catch (e) { console.warn('[probador] carrito', e); }
+    }
+
+    // Invitado: solo hay sku y talla en localStorage, el nombre se pide al catálogo.
+    let invitado = [];
+    try { invitado = JSON.parse(localStorage.getItem('vm_cart_guest') || '[]'); } catch { invitado = []; }
+    if (!Array.isArray(invitado)) invitado = [];
+    for (const it of invitado) push(it && it.sku, null, it && it.size, it && it.qty);
+    await Promise.all(filas.map(async (f) => {
+      if (f.nombre !== f.sku) return;
+      try {
+        const r = await fetch('/api/products/' + encodeURIComponent(f.sku), { headers: { Accept: 'application/json' } });
+        if (r.ok) { const j = await r.json(); f.nombre = (j.product || j).name || f.nombre; }
+      } catch { /* se queda el SKU */ }
+    }));
+    return filas;
+  }
+
+  /** Pinta las opciones del selector y la nota de la bolsa. */
+  function pintarOpciones(filas) {
+    porSku = {};
+    const probables = filas.filter((f) => PROBADOR[f.sku]);
+    const otros = filas.filter((f) => SOLO_VITRINA[f.sku]).map((f) => SOLO_VITRINA[f.sku]);
+    selPrenda.innerHTML = '';
+    for (const f of probables) {
+      porSku[f.sku] = f;
+      const p = PROBADOR[f.sku];
+      const o = document.createElement('option');
+      o.value = f.sku;
+      o.textContent = p.emoji + ' ' + p.nombre + (f.talla ? ' · talla ' + f.talla : '');
+      selPrenda.appendChild(o);
+    }
+    if (!probables.length) {
+      const o = document.createElement('option');
+      o.value = 'demo';
+      o.textContent = DEMO.emoji + ' ' + DEMO.nombre;
+      selPrenda.appendChild(o);
+      const vitrina = '<a class="underline" href="/ar-vitrina.html">vitrina AR</a>';
+      bolsaNota.innerHTML = otros.length
+        ? 'Tu bolsa trae ' + otros.join(', ') + ': eso se ve en la ' + vitrina + '. Aquí probamos ropa con mangas.'
+        : 'Tu bolsa no tiene prendas que probar, así que te dejo la ' + DEMO.nombre.toLowerCase() + '. Añade una camiseta o una sudadera y vuelve.';
+    } else {
+      const vitrina = '<a class="underline" href="/ar-vitrina.html">vitrina AR</a>';
+      bolsaNota.innerHTML = otros.length
+        ? 'También llevas ' + otros.join(', ') + ': eso se ve en la ' + vitrina + '.'
+        : 'Te pruebas lo que llevas en la bolsa. La talla no cambia la malla.';
+    }
+  }
+
+  /** Carga una pieza (o la de ejemplo) y la pone en escena. */
+  async function ponerPrenda(pieza) {
+    if (!pieza) return;
+    selPrenda.disabled = true;
+    say('Cargando ' + pieza.nombre + '…');
+    try {
+      const esqueleto = pieza.huesos === 'manga' ? VRAR.prenda.HUESOS_MANGA_LARGA
+        : pieza.huesos === 'tronco' ? VRAR.prenda.HUESOS_TRONCO
+          : undefined;
+      const p = await VRAR.prenda.cargar(pieza.modelo, esqueleto ? { huesos: esqueleto } : undefined);
+      const mat = p.malla.material;
+      if (mat) {
+        // La sudadera no trae textura: un gris claro la hace legible sobre el vídeo.
+        mat.color = new THREE.Color(mat.map ? 0xffffff : 0xe4e6ec);
+        mat.roughness = 0.72;
+        mat.side = THREE.DoubleSide;
+      }
+      if (prenda) {
+        scene.remove(prenda.malla);
+        prenda.geometria.dispose();
+        if (prenda.malla.material && prenda.malla.material.dispose) prenda.malla.material.dispose();
+      }
+      prenda = p;
+      scene.add(p.malla);
+      suave.listo = false;            // recolocar con la última pose conocida
+      window.__listo = true;
+      window.__pieza = pieza;
+      tituloPrenda.textContent = pieza.nombre.toLowerCase() + ' 3D que sigue tu cuerpo';
+      say(pieza.nombre + ' lista ✓ — ' + p.vertices.toLocaleString('es') + ' vértices con esqueleto propio.');
+      pintar();
+    } catch (e) {
+      console.error('[ar-prenda] carga', e);
+      say('🚫 No se pudo cargar ' + pieza.nombre);
+    } finally {
+      selPrenda.disabled = false;
+    }
+  }
+
+  /** Arranque: primero la bolsa, después una sola carga de modelo. */
+  async function arrancar() {
+    let filas = [];
+    try { filas = await piezasBolsa(); } catch (e) { console.warn('[probador] bolsa', e); }
+    pintarOpciones(filas);
+    const q = new URLSearchParams(location.search);
+    const pedida = (q.get('sku') || q.get('pieza') || '').toUpperCase();
+    const probables = filas.filter((f) => PROBADOR[f.sku]);
+    const elegida = probables.find((f) => f.sku === pedida || PROBADOR[f.sku].id === pedida.toLowerCase())
+      || probables[0] || null;
+    if (elegida) selPrenda.value = elegida.sku;
+    await ponerPrenda(elegida
+      ? Object.assign({ talla: elegida.talla }, PROBADOR[elegida.sku])
+      : DEMO);
+  }
+
+  selPrenda.addEventListener('change', () => {
+    const v = selPrenda.value;
+    if (v === 'demo') { ponerPrenda(DEMO); return; }
+    const f = porSku[v];
+    ponerPrenda(Object.assign({ talla: f ? f.talla : null }, PROBADOR[v] || DEMO));
+  });
+
+  // Otra pestaña tocó la bolsa: se refresca la lista sin recargar el modelo.
+  addEventListener('storage', (e) => {
+    if (e.key === 'vm_cart_guest' || e.key === 'vm_cart_count') {
+      piezasBolsa().then(pintarOpciones).catch(() => {});
+    }
+  });
+
+  /* ================= Proyección vídeo → mundo 3D ================= */
+  const viewH = () => 2 * camera.position.z * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+  // El vídeo se muestra en espejo: la x de pantalla es 1 − x de la imagen.
+  const X = (n) => (0.5 - n.x) * viewH() * camera.aspect;
+  const Y = (n) => -(n.y - 0.5) * viewH();
+
+  const suave = { x: 0, y: 0, s: 1, listo: false };
+
+  /** Coloca la malla según hombros y caderas (coordenadas normalizadas). */
+  function colocar(lms) {
+    const vis = (i) => lms[i] && (typeof lms[i].visibility !== 'number' || lms[i].visibility >= 0.5);
+    const conCaderas = vis(23) && vis(24);
+    const hombroX = (lms[11].x + lms[12].x) / 2;
+    const hombroY = (lms[11].y + lms[12].y) / 2;
+    const asp = video.videoWidth && video.videoHeight ? video.videoWidth / video.videoHeight : 1;
+    // Si las caderas se salen del cuadro se estiman 1,1 × ancho de hombros por
+    // debajo del cuello (la x normalizada se corrige por el aspecto del vídeo).
+    const anchoN = Math.hypot((lms[12].x - lms[11].x) * asp, lms[12].y - lms[11].y);
+    const caderaX = conCaderas ? (lms[23].x + lms[24].x) / 2 : hombroX;
+    const caderaY = conCaderas ? (lms[23].y + lms[24].y) / 2 : hombroY + anchoN * 1.1;
+    const altoTorso = Math.abs(Y({ y: hombroY }) - Y({ y: caderaY }));
+    if (!(altoTorso > 1e-4) || !Number.isFinite(altoTorso)) return;
+    // La prenda mide 1 unidad de alto y su cadera está al 22% desde el bajo;
+    // pelvis→pecho son 0,28 unidades (ver HUESOS en prenda.js).
+    const s = (altoTorso / 0.28) * state.sizeMul;
+    const tx = X({ x: caderaX });
+    const ty = Y({ y: caderaY }) - 0.22 * s + state.alto;
+
+    if (!suave.listo) { suave.x = tx; suave.y = ty; suave.s = s; suave.listo = true; }
+    const k = 1 - state.suave;
+    suave.x += (tx - suave.x) * k;
+    suave.y += (ty - suave.y) * k;
+    suave.s += (s - suave.s) * k;
+
+    prenda.malla.position.set(suave.x, suave.y, 0);
+    prenda.malla.scale.setScalar(suave.s);
+    // Giro del cuerpo: las rotaciones de los huesos son relativas a la prenda,
+    // así que darse la vuelta no cambia ninguna dirección. Sin esto la sudadera
+    // seguiría enseñando la espalda del maniquí de frente a la cámara.
+    // Signo negativo: el yaw se mide sobre el eje de hombros y el giro del
+    // cuerpo es el opuesto (la manga izquierda debe ir con el hombro izquierdo).
+    prenda.malla.rotation.y = prenda.ultimo ? -prenda.ultimo.yaw : 0;
+  }
+
+  /* ================= Pose sintética (para probar sin cámara) ================= */
+  // 33 landmarks. En worldLandmarks de MediaPipe la Y crece hacia abajo y el
+  // origen está en la cadera: aquí se replica esa convención.
+  function poseSintetica(ang) {
+    const w = Array.from({ length: 33 }, () => ({ x: 0, y: 0, z: 0, visibility: 0.99 }));
+    const lms = Array.from({ length: 33 }, () => ({ x: 0.5, y: 0.4, z: 0, visibility: 0.99 }));
+    const a = (ang * Math.PI) / 180;
+    // En la imagen cruda de una webcam, el hombro IZQUIERDO de la persona cae a
+    // la derecha (x positiva). El módulo ya invierte la x para el espejo.
+    w[23] = { x: 0.10, y: 0, z: 0 }; w[24] = { x: -0.10, y: 0, z: 0 };
+    w[11] = { x: 0.19, y: -0.36, z: 0 }; w[12] = { x: -0.19, y: -0.36, z: 0 };
+    for (const [h, c, m, s] of [[11, 13, 15, 1], [12, 14, 16, -1]]) {
+      const sh = w[h];
+      const dx = Math.sin(a) * s, dy = Math.cos(a);
+      w[c] = { x: sh.x + 0.28 * dx, y: sh.y + 0.28 * dy, z: 0 };
+      w[m] = { x: w[c].x + 0.26 * dx, y: w[c].y + 0.26 * dy, z: 0 };
+      // Palma y dedos: dan la normal que retuerce la manga (tercer eje).
+      const px = -dy * s, py = dx;   // perpendicular al brazo en el plano
+      const [me, in_] = s > 0 ? [17, 19] : [18, 20];
+      w[me] = { x: w[m].x + 0.08 * dx - 0.03 * px, y: w[m].y + 0.08 * dy - 0.03 * py, z: 0 };
+      w[in_] = { x: w[m].x + 0.10 * dx + 0.02 * px, y: w[m].y + 0.10 * dy + 0.02 * py, z: 0 };
+    }
+    w[0] = { x: 0, y: -0.66, z: 0 };
+    w[7] = { x: 0.08, y: -0.62, z: 0 }; w[8] = { x: -0.08, y: -0.62, z: 0 };
+    w[25] = { x: 0.10, y: 0.44, z: 0 }; w[26] = { x: -0.10, y: 0.44, z: 0 };
+    w[27] = { x: 0.10, y: 0.88, z: 0 }; w[28] = { x: -0.10, y: 0.88, z: 0 };
+    // Ladeo lateral: el deslizador también inclina la línea de hombros (35% del
+    // ángulo) para poder ver el giro de lado sin cámara.
+    const ladeo = a * 0.35;
+    if (Math.abs(ladeo) > 1e-4) {
+      const cx = (w[11].x + w[12].x) / 2, cy = (w[11].y + w[12].y) / 2;
+      for (const i of [0, 7, 8, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20]) {
+        const x = w[i].x - cx, y = w[i].y - cy;
+        w[i] = {
+          x: cx + x * Math.cos(ladeo) - y * Math.sin(ladeo),
+          y: cy + x * Math.sin(ladeo) + y * Math.cos(ladeo),
+          z: w[i].z, visibility: 0.99,
+        };
+      }
+    }
+    w.forEach((p, i) => {
+      lms[i] = { x: 0.5 + p.x * 0.52, y: 0.42 + p.y * 0.52, z: 0, visibility: 0.99 };
+    });
+    return { world: w, lms };
+  }
+
+  /* ================= Cámara ================= */
+  let camara = false;
+  async function startCamera() {
+    const btn = document.getElementById('btnCam');
+    btn.disabled = true; btn.textContent = '⏳ Pidiendo permiso…';
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { width: { ideal: 960 }, height: { ideal: 540 }, facingMode: 'user' }, audio: false,
+      });
+      video.srcObject = stream;
+      await video.play();
+      btn.style.display = 'none';
+      camara = true;
+      await VRAR.cuerpo.iniciar(video);
+      say('Cámara activa ✓ — colócate de cuerpo entero y gira sobre ti');
+    } catch (e) {
+      console.error('[ar-prenda] camera', e);
+      btn.disabled = false; btn.textContent = '📷 Reintentar cámara';
+      const motivo = e.name === 'NotAllowedError' ? 'permiso denegado — revisa el candado 🔒'
+        : e.name === 'NotFoundError' ? 'no se encontró ninguna cámara'
+          : e.name === 'NotReadableError' ? 'la cámara está ocupada por otra app'
+            : (e.name || 'error') + ': ' + String(e.message || '').slice(0, 80);
+      say('🚫 ' + motivo);
+    }
+  }
+  document.getElementById('btnCam').addEventListener('click', startCamera);
+  document.getElementById('btnReset').addEventListener('click', () => {
+    VRAR.cuerpo.calibrar();
+    suave.listo = false;
+    say('Reiniciado — vuelve a colocarte frente a la cámara');
+  });
+
+  /* ================= Controles ================= */
+  const bind = (id, out, fmt, fn) => {
+    const el = document.getElementById(id), o = document.getElementById(out);
+    el.addEventListener('input', () => { fn(Number(el.value)); o.textContent = fmt(Number(el.value)); });
+  };
+  bind('ctlSize', 'vSize', (v) => (v / 100).toFixed(2) + '×', (v) => { state.sizeMul = v / 100; });
+  bind('ctlHigh', 'vHigh', (v) => (v > 0 ? '+' : '') + Math.round(v * 0.6) + ' cm', (v) => { state.alto = v / 100; });
+  bind('ctlSmooth', 'vSmooth', (v) => (v < 30 ? 'rígido' : v < 60 ? 'normal' : 'suave'), (v) => { state.suave = v / 100; });
+  bind('ctlDemo', 'vDemo', (v) => v + '°', (v) => { state.demo = v; });
+
+  // Los controles repintan al moverse, sin depender de requestAnimationFrame:
+  // con la pose sintética el encaje se hace de golpe para que el cambio se vea.
+  for (const id of ['ctlSize', 'ctlHigh', 'ctlSmooth', 'ctlDemo']) {
+    document.getElementById(id).addEventListener('input', () => {
+      if (id === 'ctlDemo') suave.listo = false;
+      pintar();
+    });
+  }
+
+  /* ================= Bucle ================= */
+  // El pintado vive en una sola función: el bucle la llama cada fotograma y los
+  // controles la llaman al moverse. Así el probador responde aunque el navegador
+  // no esté pidiendo fotogramas (medido: 0 fps con document.hidden = false, que
+  // es lo que hacía que el deslizador no levantara los brazos).
+  function pintar() {
+    if (!prenda) { renderer.render(scene, camera); return; }
+    const mundo = VRAR.cuerpo.worldLandmarks;
+    const lms = VRAR.cuerpo.landmarks;
+    if (state.demo > 0) {
+      const pose = poseSintetica(state.demo);
+      prenda.aplicar(pose.world);
+      colocar(pose.lms);
+    } else if (mundo && lms) {
+      prenda.aplicar(mundo);
+      colocar(lms);
+    }
+    const u = prenda.ultimo;
+    if (u && u.brazos) {
+      const L = u.brazos.L, R = u.brazos.R;
+      const fuera = !L.vis && !R.vis ? ' · brazos fuera de cuadro' : !L.vis || !R.vis ? ' · un brazo fuera' : '';
+      mangasEl.textContent = `Mangas: izq ${L.brazo}°/${L.codo}°/puño ${L.mano}° · der ${R.brazo}°/${R.codo}°/puño ${R.mano}° · giro ${u.giroL || 0}°/${u.giroR || 0}° · cintura ${u.cintura || 0}° · ladeo ${u.ladeo || 0}°${fuera}`;
+    }
+    renderer.render(scene, camera);
+  }
+  (function loop() {
+    requestAnimationFrame(loop);
+    pintar();
+  })();
+
+  arrancar();
+
+  // Para pruebas automatizadas desde la consola.
+  window.__prueba = {
+    poseSintetica, get prenda() { return prenda; }, colocar, state,
+    ponerPrenda, piezasBolsa, pintarOpciones,
+    get opciones() { return [...selPrenda.options].map((o) => ({ valor: o.value, texto: o.textContent })); },
+    get nota() { return bolsaNota.textContent; },
+  };
+})();
+</script>
+</html>

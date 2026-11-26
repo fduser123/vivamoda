@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prueba de imagen · MindAR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../estilo.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/",
+      "mindar-image-three": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"
+    }
+  }
+  </script>
+</head>
+<body class="prueba-pagina">
+  <div id="escena" class="escena"></div>
+
+  <div class="hud">
+    <a class="volver" href="../">← banco de pruebas</a>
+    <p><span class="punto" id="punto"></span><span id="estado">en espera</span></p>
+  </div>
+
+  <aside class="ayuda">
+    <b>Tarjeta de ejemplo</b>
+    <img id="tarjeta" alt="Tarjeta de ejemplo de MindAR, un dibujo con marco y textos">
+    <span>Muéstrala a la cámara desde la pantalla de otro equipo o impresa. <a href="" id="tarjetaEnlace" target="_blank" rel="noreferrer">abrir a tamaño completo</a></span>
+  </aside>
+
+  <form class="panel" id="panel" autocomplete="off">
+    <div class="botones">
+      <button type="button" class="principal" id="iniciar">Activar cámara</button>
+      <button type="button" id="parar" hidden>Detener</button>
+      <label class="boton" for="archivo">Cargar .mind</label>
+      <input type="file" id="archivo" accept=".mind,application/octet-stream" hidden>
+    </div>
+
+    <p class="aviso" id="aviso" role="status">
+      Si ya compilaste tus propias imágenes, carga aquí el archivo .mind.
+    </p>
+  </form>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { MindARThree } from 'mindar-image-three';
+
+    const TARJETA_MIND = 'https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/examples/image-tracking/assets/card-example/card.mind';
+    const TARJETA_PNG = 'https://cdn.jsdelivr.net/gh/hiukim/mind-ar-js@1.2.5/examples/image-tracking/assets/card-example/card.png';
+
+    const escenaEl = document.getElementById('escena');
+    const estadoEl = document.getElementById('estado');
+    const puntoEl = document.getElementById('punto');
+    const avisoEl = document.getElementById('aviso');
+    const botonIniciar = document.getElementById('iniciar');
+    const botonParar = document.getElementById('parar');
+    const archivoEl = document.getElementById('archivo');
+
+    document.getElementById('tarjeta').src = TARJETA_PNG;
+    document.getElementById('tarjetaEnlace').href = TARJETA_PNG;
+
+    // ?mind=../targets/mis-objetivos.mind sirve para probar un archivo propio.
+    const fuente = new URLSearchParams(location.search).get('mind') || TARJETA_MIND;
+
+    let mindar = null;
+    let giro = null;
+
+    function marcar(activo, texto) {
+      puntoEl.classList.toggle('activo', activo);
+      estadoEl.textContent = texto;
+    }
+
+    function cerrar() {
+      if (!mindar) return;
+      try {
+        mindar.renderer.setAnimationLoop(null);
+        mindar.stop();
+      } catch { /* instancia incompleta */ }
+      escenaEl.replaceChildren();
+      mindar = null;
+      giro = null;
+    }
+
+    /** 'granted' | 'denied' | 'prompt' | 'desconocido' (Firefox y Safari no lo exponen). */
+    async function permisoCamara() {
+      try {
+        return (await navigator.permissions.query({ name: 'camera' })).state;
+      } catch {
+        return 'desconocido';
+      }
+    }
+
+    async function construir(fuenteActual) {
+      cerrar();
+      botonIniciar.disabled = true;
+      avisoEl.textContent = '';
+
+      if (await permisoCamara() === 'denied') {
+        avisoEl.textContent = 'La cámara está bloqueada para ' + location.origin
+          + '. Permítela en el candado de la barra de direcciones, o ábrela con tu navegador habitual en'
+          + ' http://localhost:3300/imagen/ (el permiso se guarda por navegador y por origen).';
+        marcar(false, 'sin permiso de cámara');
+        botonIniciar.disabled = false;
+        return;
+      }
+      marcar(false, 'cargando objetivos');
+
+      try {
+        mindar = new MindARThree({ container: escenaEl, imageTargetSrc: fuenteActual, maxTrack: 1 });
+        const { renderer, scene, camera } = mindar;
+
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x22303c, 1.6));
+        const luz = new THREE.DirectionalLight(0xffffff, 1);
+        luz.position.set(0.5, 1, 2);
+        scene.add(luz);
+
+        const ancla = mindar.addAnchor(0);
+
+        // La tarjeta mide 1 × 0.55 en unidades de MindAR: el marco lo delata.
+        const marco = new THREE.Mesh(
+          new THREE.PlaneGeometry(1, 0.55),
+          new THREE.MeshBasicMaterial({ color: 0xf4533f, transparent: true, opacity: 0.13 }),
+        );
+        ancla.group.add(marco);
+
+        const borde = new THREE.LineSegments(
+          new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 0.55)),
+          new THREE.LineBasicMaterial({ color: 0xf4533f }),
+        );
+        ancla.group.add(borde);
+
+        giro = new THREE.Mesh(
+          new THREE.IcosahedronGeometry(0.1, 0),
+          new THREE.MeshStandardMaterial({ color: 0xe7edf4, metalness: 0.35, roughness: 0.32 }),
+        );
+        giro.position.set(0, 0.36, 0);
+        ancla.group.add(giro);
+
+        ancla.onTargetFound = () => marcar(true, 'imagen encontrada');
+        ancla.onTargetLost = () => marcar(false, 'imagen perdida');
+
+        await mindar.start();
+
+        renderer.setAnimationLoop(() => {
+          if (giro) giro.rotation.y += 0.012;
+          renderer.render(scene, camera);
+        });
+
+        marcar(false, 'apunta a la tarjeta');
+        botonParar.hidden = false;
+      } catch (error) {
+        avisoEl.textContent = 'No pude arrancar: ' + (error && error.message ? error.message : error);
+        marcar(false, 'error');
+        botonIniciar.disabled = false;
+      }
+    }
+
+    botonIniciar.addEventListener('click', () => construir(fuente));
+    botonParar.addEventListener('click', () => {
+      cerrar();
+      marcar(false, 'detenida');
+      botonParar.hidden = true;
+      botonIniciar.disabled = false;
+    });
+
+    archivoEl.addEventListener('change', () => {
+      const archivo = archivoEl.files && archivoEl.files[0];
+      if (!archivo) return;
+      avisoEl.textContent = archivo.name;
+      construir(URL.createObjectURL(archivo));
+    });
+  </script>
+</body>
+</html>

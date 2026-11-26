@@ -450,7 +450,7 @@ export async function stylistReply({ message, history = [], productContext = nul
     costUsd,
     quickReplies: quickRepliesFor(intent),
     anchorProduct: anchorProduct ? { sku: anchorProduct.sku, name: anchorProduct.name } : null,
-    // Lo aprendido en este mensaje (la UI lo muestra como "🧠 Recordé…")
+    // Lo aprendido en este mensaje (la UI lo muestra como "Recordé…")
     learned,
     memoryFacts: (context.memory?.rows || []).slice(0, 8).map((r) => ({
       key: r.key, label: FACT_LABELS[r.key] || r.key, value: r.value, source: r.source, hits: r.hits,

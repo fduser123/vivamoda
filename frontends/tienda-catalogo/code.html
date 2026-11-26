@@ -104,6 +104,20 @@
 </div>
 </a>
 </section>
+<!-- Acceso a la tienda por cubículos -->
+<section class="max-w-container-max mx-auto px-margin-mobile lg:px-margin-desktop pb-space-lg w-full">
+<a href="/ambientes-tienda" class="group flex flex-col sm:flex-row sm:items-center justify-between gap-space-md rounded-2xl border border-[#d9c8df] bg-gradient-to-r from-[#f7f1f8] via-[#fbf7f3] to-[#eef1ff] px-space-lg py-space-md hover:shadow-[0_14px_34px_-16px_rgba(75,65,225,0.45)] transition-shadow">
+<div class="flex items-center gap-space-md">
+<span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#1a0d1c] text-white"><span class="material-symbols-outlined">grid_view</span></span>
+<div>
+<span class="font-label-sm text-label-sm uppercase tracking-widest text-[#6c4bd6] font-bold">Nuevo recorrido · 26 cubículos</span>
+<p class="font-headline-sm text-headline-sm text-[#1a0d1c] font-bold mt-0.5">Explora la tienda por cubículos</p>
+<p class="font-body-sm text-body-sm text-[#5c3f45] mt-0.5">Un stand por categoría, con pasillo central y ambientes de Damas, Caballeros y Niños.</p>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-full bg-[#4b41e1] text-white px-4 py-2 font-label-md text-label-md font-bold group-hover:bg-[#6c63ff] transition-colors">Entrar a los cubículos<span class="material-symbols-outlined text-base">arrow_forward</span></span>
+</a>
+</section>
 <!-- Main Catalog Space -->
 <section class="max-w-container-max mx-auto px-margin-mobile lg:px-margin-desktop py-space-xl w-full" id="catalogo">
 <!-- Selector de colección: cada tarjeta lleva el color de su sección -->
@@ -280,7 +294,7 @@
 <main class="flex-1 w-full grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-space-lg" id="catalogGrid">
 <!-- Product 1 -->
 <article class="group relative flex flex-col bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300">
-<div class="relative w-full aspect-[3/4] bg-surface-container overflow-hidden">
+<div class="product-media relative w-full aspect-[3/4] bg-surface-container overflow-hidden">
 <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Model wearing a striking fuchsia silk slip dress with minimalist geometric cutouts, studio background with sleek soft contrast lighting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBXMQ0P24tJZkogSOcbFrvFDAeIGUuLFRJPEM95xLZPio9SupWI1HBiZonbjZWPgS0Vd3tezpL9EiJ15iLRCGbM5FMSUdeaDLbNheNnVCv_eO0phWcKvudFUuKhqND-DdsoP7WgfVF00apHiGpTvJWsbmJmRNjdtAcRGTPaghQjDuISJfs5SSOO6E8Lz1iMbyKQsU7A6O-BHbKHZUkZiqmAPOEukrxxXvEvdR-b0y30crj77h8M2MCX5w"/>
 <span class="absolute top-3 left-3 px-space-xs py-0.5 rounded-full bg-primary text-on-primary font-label-sm text-label-sm uppercase font-bold shadow-md">Nuevo</span>
 <button class="like-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-container-lowest/80 backdrop-blur-md flex items-center justify-center text-on-surface hover:text-primary transition-colors shadow">
@@ -317,7 +331,7 @@
 </article>
 <!-- Product 2 -->
 <article class="group relative flex flex-col bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300">
-<div class="relative w-full aspect-[3/4] bg-surface-container overflow-hidden">
+<div class="product-media relative w-full aspect-[3/4] bg-surface-container overflow-hidden">
 <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Sophisticated male model wearing a modern unstructured cobalt blue suit blazer over an ivory mock neck shirt, high end fashion photography." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBwc_TEWZHvyYhD5O9_udHQHqLAoe3hvDvFJl5pEpeEE14LKVWlItSTjHsP1ebKWOZ5CKYtHjwUo7LPgXwzdqt86SYM1lqSL8RGTRsi2LZjjHYFAmuDo01Gv7VvNGfGFG80-p2bd55bmWJHA-07IjerFLmHiRQZcd8hEilg67oa22j5ENhy4e3PQ4hXRRmnfwbdKLC-sXgqLQM2JTQyucsP9cuxuruf1HLpeTE7WMA00xswI9qy3v4Hzg"/>
 <span class="absolute top-3 left-3 px-space-xs py-0.5 rounded-full bg-secondary text-on-secondary font-label-sm text-label-sm uppercase font-bold shadow-md">Trending</span>
 <button class="like-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-container-lowest/80 backdrop-blur-md flex items-center justify-center text-on-surface hover:text-primary transition-colors shadow">
@@ -351,7 +365,7 @@
 </article>
 <!-- Product 3 -->
 <article class="group relative flex flex-col bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300">
-<div class="relative w-full aspect-[3/4] bg-surface-container overflow-hidden">
+<div class="product-media relative w-full aspect-[3/4] bg-surface-container overflow-hidden">
 <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Charming child model with playful urban outfit, wearing an organic terracotta utility jacket with pockets, modern kids fashion lookbook." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAWmUqDKQqycgXHkvOorCbreHHFEGSyFEpNG012yf8hPvCOkCb0O_FtFWbgw5pp3a-JcLco2VJgOestz5LIaXP4rvp8lvio0yGixfrzfSvkF2PcXqOpaQT3XaK9H58jJaHdIqBHfnfgcrecAZMY7ufclvpj4nEkEI8-7P5WSCfOCVlefcPYt-prV1WWC1k42UA1W2REzgVxPh0N9x-k3Ar3EPxyIsQbEoG6CPfWBipKfQcwicdcfTUymQ"/>
 <span class="absolute top-3 left-3 px-space-xs py-0.5 rounded-full bg-tertiary text-on-tertiary font-label-sm text-label-sm uppercase font-bold shadow-md">Eco-Friendly</span>
 <button class="like-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-container-lowest/80 backdrop-blur-md flex items-center justify-center text-on-surface hover:text-primary transition-colors shadow">
@@ -385,7 +399,7 @@
 </article>
 <!-- Product 4 -->
 <article class="group relative flex flex-col bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300">
-<div class="relative w-full aspect-[3/4] bg-surface-container overflow-hidden">
+<div class="product-media relative w-full aspect-[3/4] bg-surface-container overflow-hidden">
 <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Close up editorial shot of a woman in an oversized tailored magenta wool coat with sharp lapels, dynamic studio fashion stance." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCi2SovbMLXvSGBDnoN0teA0iG68el0pfo0_mMQMKdAdUJr3cuma66QYT_cIigrCGrjXGvkFJgwMZiftEr0V7_cH5_JngF1fNxCUBWEDdr253NWDQaa1Rxc9MzniKlq4Eri0Yp1zIpqxOu96EvQNb4y8a0Dp2ZbhwgZTe8YvlqOrpmJGlDDuJf_5v3quyopXsWh0nj5BveRoTsMHTi61SPmBmaPJrEaP6W3gnv3PX138kZepaL7p30kIw"/>
 <span class="absolute top-3 left-3 px-space-xs py-0.5 rounded-full bg-primary text-on-primary font-label-sm text-label-sm uppercase font-bold shadow-md">-30% Flash</span>
 <button class="like-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-container-lowest/80 backdrop-blur-md flex items-center justify-center text-on-surface hover:text-primary transition-colors shadow">
@@ -422,7 +436,7 @@
 </article>
 <!-- Product 5 -->
 <article class="group relative flex flex-col bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300">
-<div class="relative w-full aspect-[3/4] bg-surface-container overflow-hidden">
+<div class="product-media relative w-full aspect-[3/4] bg-surface-container overflow-hidden">
 <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Male model wearing a textured crisp cotton ivory shirt and deep midnight blue pleated trousers in an airy modernist room." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAANPOT16IOviFAASGrACzzdiPTngkHg5cHd2Qr0f_pfuxu8MUw3M9q_3h5D6AxVHDfCyaUVHxNKql_n3x2RH_ztikcO4NjzZnHkD3rIHLIGAytWN0uJEaQiVfZWKVoLL5rRL6yVMnJ_6AUNNiRq9IOCXHdkfX6iLy9cwE4D5e_DO5l-jPsaWiBa8DfcJN88wO-FDs2Y-eg2dLZJUefnrIeR65IHitYwbhB2BmqjEzHd4DTpXb9LJ8a3w"/>
 <span class="absolute top-3 left-3 px-space-xs py-0.5 rounded-full bg-surface-container-highest text-on-surface font-label-sm text-label-sm uppercase font-bold shadow-md">Básico Clásico</span>
 <button class="like-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-container-lowest/80 backdrop-blur-md flex items-center justify-center text-on-surface hover:text-primary transition-colors shadow">
@@ -456,7 +470,7 @@
 </article>
 <!-- Product 6 -->
 <article class="group relative flex flex-col bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300">
-<div class="relative w-full aspect-[3/4] bg-surface-container overflow-hidden">
+<div class="product-media relative w-full aspect-[3/4] bg-surface-container overflow-hidden">
 <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Child girl wearing a chic pleated lilac and pastel rose dress paired with trendy white sneakers, smiling in bright daylight garden setting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB9ppNM0648ToC6GJwswKGS3CFu8KRRZPwcnz9fW3eCja8a8UG_7eJL_6-ccNYtZvuTZqz9p4cqkgRsDCTF60khyQNj1yM53y2i04Ek690eWFfqvbns597vF-qsrbe6c5KNUeL3KFnOzEQJosstLAZ6sW1kWDJKGpPWCoUhVadafZiCiXjGC54dvH1PkoHBU4evdNGNSUa5ictfJPYleO5MbVeW6GAz-PgGTwd4Remii-xRvG-gE9M84A"/>
 <span class="absolute top-3 left-3 px-space-xs py-0.5 rounded-full bg-primary-fixed-dim text-on-primary-fixed-variant font-label-sm text-label-sm uppercase font-bold shadow-md">Nuevo</span>
 <button class="like-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-container-lowest/80 backdrop-blur-md flex items-center justify-center text-on-surface hover:text-primary transition-colors shadow">
@@ -490,7 +504,7 @@
 </article>
 <!-- Product 7 -->
 <article class="group relative flex flex-col bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300">
-<div class="relative w-full aspect-[3/4] bg-surface-container overflow-hidden">
+<div class="product-media relative w-full aspect-[3/4] bg-surface-container overflow-hidden">
 <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Trendy woman wearing a modern two piece cobalt blue tailored suit with wide leg trousers on a minimalist warm toned runway." src="https://lh3.googleusercontent.com/aida-public/AB6AXuB4bNmtjWD1cSvK63r2SHqAbCp7wc7Ra6q8RVwhYIHn6EdPaB7r1k65xQ7WB9Ph72drAWVyrIw4KttDKroMuQguhcelT0nAymn9su8gtMPzQ953Ygeq7fI9aK_fv0-4MU5hD8xtmXdwB2Xc8AKZ5OH4LYA0xzYJwRkJNIGSiQcmQjAFaH5lGnYEpLTW_ZZFXUFsPmMvklwRahZ25F34laEqUyi8sXMwNskEt7qNkf033SFb_ACDvoeGVw"/>
 <span class="absolute top-3 left-3 px-space-xs py-0.5 rounded-full bg-secondary text-on-secondary font-label-sm text-label-sm uppercase font-bold shadow-md">Top Ventas</span>
 <button class="like-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-container-lowest/80 backdrop-blur-md flex items-center justify-center text-on-surface hover:text-primary transition-colors shadow">
@@ -524,7 +538,7 @@
 </article>
 <!-- Product 8 -->
 <article class="group relative flex flex-col bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300">
-<div class="relative w-full aspect-[3/4] bg-surface-container overflow-hidden">
+<div class="product-media relative w-full aspect-[3/4] bg-surface-container overflow-hidden">
 <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Athletic male model wearing a sleek black technical bomber jacket with warm terracotta lining, urban outdoor setting." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCJ4NGCrRgw6zkeGFWyg9z3tlgEx77Gn8VdprXAe2_XTudLBi3bxrBZzn_7nAR69t0-q6v0lPtAtTL3xI5U0rCAnYN7ki6d1-JeBXoPYSmXZsgQkBrp54wx6WVBReHZroUFEpskUOZs7gGbF3r9i_vimwEk_X0KKkIVq5LzI5lSTXqzZzcSMDB3dZAEZXMRFnbxAXtumrYZ1JwfIyYB-cyMXjDj1Ph8XVHmfpeUCSKI7g2gVpsUkV0RPQ"/>
 <span class="absolute top-3 left-3 px-space-xs py-0.5 rounded-full bg-inverse-surface text-inverse-on-surface font-label-sm text-label-sm uppercase font-bold shadow-md">Últimas Unidades</span>
 <button class="like-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-container-lowest/80 backdrop-blur-md flex items-center justify-center text-on-surface hover:text-primary transition-colors shadow">
@@ -558,7 +572,7 @@
 </article>
 <!-- Product 9 -->
 <article class="group relative flex flex-col bg-surface-container-lowest rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300">
-<div class="relative w-full aspect-[3/4] bg-surface-container overflow-hidden">
+<div class="product-media relative w-full aspect-[3/4] bg-surface-container overflow-hidden">
 <img class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" data-alt="Two kids wearing coordinated high energy street fashion, graphic colorblocked hoodies in energetic purple, orange and fuchsia." src="https://lh3.googleusercontent.com/aida-public/AB6AXuBZ3y81dFc9gc55RPZg9kRwA4Jdz7bRlY_IcQlLlD1zv-1GAXx4xZihJnGrp2ea6-bGLJxSu-FFe20jSHh-4-L3kBqZncmtQXCbcp_6ae8eS6nEq5Sq_VYPgQS6BqkjcYN-FRkacOnx2slaUoP7U6FYHq3nurW-3PxYdlH6zEU7YpfmmqhXYlPYmgK_BWAHAI1BDe9Hscix1K0pRX5ODCbu6hHxXHMwaY6jXisvEDYlCRhegzfmVOgAgQ"/>
 <span class="absolute top-3 left-3 px-space-xs py-0.5 rounded-full bg-primary text-on-primary font-label-sm text-label-sm uppercase font-bold shadow-md">-20% Pack</span>
 <button class="like-btn absolute top-3 right-3 w-9 h-9 rounded-full bg-surface-container-lowest/80 backdrop-blur-md flex items-center justify-center text-on-surface hover:text-primary transition-colors shadow">

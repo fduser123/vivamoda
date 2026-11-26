@@ -1,0 +1,46 @@
+{
+  "modelos": {
+    "depth": "/home/a/Escritorio/p/proyecto 1/proyecto 1/Modelos Oclusion TryOn/depth/model_quantized.onnx",
+    "parsing": "/home/a/Escritorio/p/proyecto 1/proyecto 1/Modelos Oclusion TryOn/parsing/schp-lip-20-int8.onnx"
+  },
+  "resultados": [
+    {
+      "imagen": "../ar-lens/retrato.jpg",
+      "parsing_ms": 342.6,
+      "depth_ms": 113.9,
+      "lado_depth": 182,
+      "fondo_pct": 52.5,
+      "torso_pct": 37.6,
+      "brazo_pct": 2.6,
+      "clases_top": {
+        "Background": 52.5,
+        "Upper-clothes": 19.6,
+        "Dress": 18.1,
+        "Hair": 4.0,
+        "Face": 3.3,
+        "Right-arm": 2.0
+      },
+      "depth_torso": 0.729,
+      "depth_brazo": 0.896,
+      "brazo_mas_cerca_pct": 99.0,
+      "veredicto": "brazo delante del torso"
+    },
+    {
+      "imagen": "../ar-lens/cuerpo.jpg",
+      "parsing_ms": 593.5,
+      "depth_ms": 175.4,
+      "lado_depth": 182,
+      "fondo_pct": 95.8,
+      "torso_pct": 2.6,
+      "brazo_pct": 0.2,
+      "clases_top": {
+        "Background": 95.8,
+        "Coat": 2.1
+      },
+      "depth_torso": 0.444,
+      "depth_brazo": 0.43,
+      "brazo_mas_cerca_pct": 61.9,
+      "veredicto": "sin oclusión clara"
+    }
+  ]
+}

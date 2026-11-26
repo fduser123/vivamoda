@@ -10,7 +10,7 @@
    ============================================================ */
 (function () {
   'use strict';
-  const { esc, fmtUSD } = window.VM || {};
+  const { esc, fmtMoney } = window.VM || {};
   const $ = (id) => document.getElementById(id);
 
   const EJEMPLOS = [
@@ -23,7 +23,7 @@
     'qué me pongo para una fiesta en tonos fríos',
   ];
 
-  const money = (n) => (fmtUSD ? fmtUSD(n) : '$' + Number(n || 0).toFixed(2));
+  const money = (n) => (fmtMoney ? fmtMoney(n) : '$' + Number(n || 0).toFixed(2));
 
   // ── Estado ───────────────────────────────────────────────
   const state = { imagen: null, ocupado: false };
@@ -56,6 +56,14 @@
       if (f) cargarImagen(f);
     });
     $('vm-clear').addEventListener('click', limpiarImagen);
+
+    // Enlaces profundos: /asesor-estilo?q=… (desde el hub o la guía) y
+    // /asesor-estilo?sku=… (desde la ficha de un producto).
+    const params = new URLSearchParams(location.search);
+    const q = (params.get('q') || '').trim();
+    const sku = (params.get('sku') || '').trim();
+    if (q) { $('vm-input').value = q; enviar(); }
+    else if (sku) { $('vm-input').value = `¿Cómo combino la prenda ${sku}?`; enviar(); }
 
     estado();
   }
@@ -122,8 +130,8 @@
         + tarjetas(r.products)
         + `<div class="mt-3 pt-2 border-t border-[#f0dbe6] text-[10px] text-gray-400 flex flex-wrap gap-x-3 gap-y-0.5">
              <span>⏱ ${r.latency_ms} ms</span>
-             <span>🧠 plan: ${esc(r.plan_source || '?')}</span>
-             <span>📦 ${(r.products || []).length} recuperados</span>
+             <span>plan: ${esc(r.plan_source || '?')}</span>
+             <span>${(r.products || []).length} recuperados</span>
              <span class="${g.groundingOk ? 'text-green-600' : 'text-[#b60055]'}">${g.groundingOk ? '✓' : '⚠'} ${g.totalCitados || 0} citados · ${(g.inventados || []).length} inventados</span>
              ${r.filters_relaxed ? `<span>↩ filtro relajado: ${esc(r.filters_relaxed)}</span>` : ''}
            </div>`;

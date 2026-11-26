@@ -26,7 +26,7 @@ import pandas as pd
 import psycopg
 import xgboost as xgb
 
-DSN = "postgresql://vivamoda:vivamoda_dev@localhost:5432/vivamoda"
+DSN = os.environ.get("DATABASE_URL", "postgresql://vivamoda:vivamoda_dev@localhost:5432/vivamoda")
 AQUI = os.path.dirname(os.path.abspath(__file__))
 ART = os.path.join(AQUI, "artifacts")
 os.makedirs(ART, exist_ok=True)

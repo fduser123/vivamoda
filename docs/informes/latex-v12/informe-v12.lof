@@ -1,0 +1,18 @@
+\babel@toc {spanish}{}\relax 
+\contentsline {figure}{\numberline {1}{\ignorespaces Estado de las 100 preguntas aplicadas a VivaModa: 60 se cumplen, 26 de forma parcial, 7 son brechas reales y 7 pertenecen a stacks que el proyecto no usa.}}{8}{figure.1}%
+\contentsline {figure}{\numberline {2}{\ignorespaces Reparto por módulo. Arquitectura, pipelines, bases de datos y asistentes concentran el cumplimiento; avatares 3D y MLOps concentran las brechas.}}{9}{figure.2}%
+\contentsline {figure}{\numberline {3}{\ignorespaces Lo que declaraba este informe: una fila por módulo y ningún nivel superior a 4, sin respuesta individual a las preguntas.}}{9}{figure.3}%
+\contentsline {figure}{\numberline {4}{\ignorespaces Embudo del vídeo a dataset y métricas del modelo de perfil de prenda entrenado: con 23 fotogramas útiles el R\textsuperscript {2} es negativo, de modo que el modelo no se adoptó.}}{10}{figure.4}%
+\contentsline {figure}{\numberline {5}{\ignorespaces Portal de acceso con selección de perfil (cliente, staff y administración) y credenciales de demostración.}}{12}{figure.5}%
+\contentsline {figure}{\numberline {6}{\ignorespaces Portada del catálogo: navegación por género, buscador y acceso a la tienda VR.}}{14}{figure.6}%
+\contentsline {figure}{\numberline {7}{\ignorespaces Catálogo con filtros por categoría, talla y disponibilidad; cada tarjeta permite añadir a la bolsa.}}{14}{figure.7}%
+\contentsline {figure}{\numberline {8}{\ignorespaces Detalle de producto: galería, tallas, stock omnicanal, compra express y acceso al asesor de estilo.}}{15}{figure.8}%
+\contentsline {figure}{\numberline {9}{\ignorespaces POS: kanban de pedidos, picking, venta en mostrador y estado de entrega.}}{15}{figure.9}%
+\contentsline {figure}{\numberline {10}{\ignorespaces Panel de almacén: KPIs, control de existencias por SKU y alertas de reposición.}}{16}{figure.10}%
+\contentsline {figure}{\numberline {11}{\ignorespaces Hub de agentes: personalidad y tono de Aria, herramientas activas, estilista visual y simulador de conversación.}}{16}{figure.11}%
+\contentsline {figure}{\numberline {12}{\ignorespaces Asesor de estilo RAG: consulta en lenguaje natural, cobertura 353/353 SKUs y entrada a la búsqueda por imagen.}}{17}{figure.12}%
+\contentsline {figure}{\numberline {13}{\ignorespaces Panel de administración: resumen estratégico generado por LLM, tendencias y consultas text-to-SQL de solo lectura.}}{17}{figure.13}%
+\contentsline {figure}{\numberline {14}{\ignorespaces Previsión de demanda e inventario: la interfaz advierte que el histórico es sintético y que las métricas validan el pipeline, no la demanda real.}}{18}{figure.14}%
+\contentsline {figure}{\numberline {15}{\ignorespaces Swagger UI del contrato OpenAPI 3.1: rutas de IA públicas con rate limit y rutas de administración protegidas con Bearer.}}{27}{figure.15}%
+\contentsline {figure}{\numberline {16}{\ignorespaces Tienda VR en WebGL: navegación en primera persona, avatares, percheros y probador dentro del espacio 3D.}}{30}{figure.16}%
+\contentsline {figure}{\numberline {17}{\ignorespaces Asesora 3D de prendas: avatar articulado en Three.js que explica familias de prendas; todavía sin TTS ni sincronización labial.}}{31}{figure.17}%

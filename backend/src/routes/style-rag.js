@@ -20,6 +20,9 @@ import {
   buscarPorImagen, estadoEmbeddings, coberturaEmbeddings, embedImage,
 } from '../services/vector-search.js';
 import { normalizeImageInput, normalizeImageBuffer, sendImageError } from '../services/image-input.js';
+import { revisarEntrada, sanearSalida, responderModeracion } from '../services/moderation.js';
+import { validar } from '../middleware/validate.js';
+import { styleChatSchema } from '../schemas/ai.js';
 
 const router = Router();
 
@@ -31,16 +34,19 @@ const router = Router();
 const crudo = express.raw({ type: ['image/*', 'application/octet-stream'], limit: '2mb' });
 
 /** POST /api/ai/style-chat — asistente de estilismo con RAG. */
-router.post('/style-chat', async (req, res) => {
+router.post('/style-chat', validar(styleChatSchema), async (req, res) => {
   try {
     const { message, session_id: sessionId } = req.body || {};
     if (!message || !String(message).trim()) {
       return res.status(400).json({ error: 'Escribe una pregunta' });
     }
+    const revision = revisarEntrada(message);
+    if (!revision.ok) return responderModeracion(res, revision);
+
     const out = await responderEstilismo(String(message), { sessionId });
     if (out.error) return res.status(503).json({ error: out.error, fase: out.fase });
     res.json({
-      reply: out.respuesta,
+      reply: sanearSalida(out.respuesta),
       products: out.productos.map((p) => ({
         sku: p.sku, name: p.name, category: p.category, price: p.price,
         image: p.image_url, color: p.color_main, garment: p.garment_type,

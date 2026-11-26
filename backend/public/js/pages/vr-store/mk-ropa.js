@@ -29,16 +29,17 @@ VRStore.part('mk-ropa', function (S, g) {
   g.add(racks);
   let vitrinaLista = false;   // ya se montó una vez (el interior está medido)
 
-  // ── Modelos 3D reales (Blender) ─────────────────────────────────
-  // Los .glb los genera `npm run models:3d` (tools/modelos3d) a partir del
-  // catálogo de la base: una forma paramétrica por categoría con el color y
-  // las medidas de cada producto. La escena NO espera a que lleguen: se cuelga
-  // la forma procedural de siempre y, cuando el archivo está listo, se
-  // sustituye dentro del mismo grupo (el clic y el producto no cambian).
+  // ── Modelos 3D reales ──────────────────────────────────────────
+  // Prioridad: los siete GLB de Sketchfab cargados por VM_MODELOS, que se
+  // comparten entre rieles y vitrinas. Si el módulo no está disponible queda
+  // el fallback de /models/generated y, mientras carga, la forma procedural.
+  // La escena NO espera: al llegar el archivo se sustituye dentro del mismo
+  // grupo, así el clic y el producto no cambian.
   const RUTA_MODELOS = '/models/generated/';
   const cargadorGLB = new THREE.GLTFLoader();
-  const plantillas = new Map();     // sku → { molde, alto }
-  const enVuelo = new Map();        // sku → promesa en curso
+  const plantillas = new Map();     // tipo/sku → { molde, alto }
+  const enVuelo = new Map();        // tipo/sku → promesa en curso
+  if (window.VM_MODELOS) VM_MODELOS.precargar();
   const TAM_MIN = 0.34;             // un anillo de 4 cm también tiene que verse
   const TAM_CAP = 1.0;              // nada más ancho que el hueco del riel
   const TAM_MAX = 1.15;
@@ -46,6 +47,38 @@ VRStore.part('mk-ropa', function (S, g) {
   let colgadas = 0;   // prendas montadas en la tanda actual
 
   function cargarModelo(prod) {
+    // Los siete GLB reales se cargan una vez por tipo y se comparten entre
+    // los rieles y la vitrina interna. La forma procedural solo es el
+    // placeholder mientras llega el archivo.
+    if (window.VM_MODELOS) {
+      const tipo = VM_MODELOS.tipoDeProducto(prod);
+      if (tipo) {
+        const clave = 'vm:' + tipo;
+        if (plantillas.has(clave)) return Promise.resolve(plantillas.get(clave));
+        if (enVuelo.has(clave)) return enVuelo.get(clave);
+        const promesa = VM_MODELOS.cargar(tipo).then((dato) => {
+          if (!dato) return null;
+          const clon = VM_MODELOS.crear(tipo, VM_MODELOS.objetivo(tipo) || {});
+          if (!clon) return null;
+          const molde = new THREE.Group();
+          molde.add(clon);
+          const info = {
+            molde,
+            alto: clon.userData.vmAlto || dato.alto,
+            mayor: Math.max(
+              clon.userData.vmAncho || 0,
+              clon.userData.vmAlto || 0,
+              clon.userData.vmFondo || 0,
+            ),
+          };
+          plantillas.set(clave, info);
+          return info;
+        });
+        enVuelo.set(clave, promesa);
+        return promesa;
+      }
+    }
+
     const sku = prod && prod.sku;
     if (!sku) return Promise.resolve(null);
     if (plantillas.has(sku)) return Promise.resolve(plantillas.get(sku));
@@ -166,8 +199,33 @@ VRStore.part('mk-ropa', function (S, g) {
     const items = prods.slice(0, railW >= 4.2 ? 5 : 4);
     const gap = items.length > 1 ? Math.min(1.1, (railW - 1.2) / (items.length - 1)) : 0;
     items.forEach((prod, i) => {
+      const x = zx - gap * (items.length - 1) / 2 + i * gap;
+      const tipo = window.VM_MODELOS ? VM_MODELOS.tipoDeProducto(prod) : null;
+
+      // El calzado no se cuelga: se muestra en una balda baja con el par real.
+      if (tipo === 'zapatos') {
+        const shelf = new THREE.Mesh(
+          new THREE.BoxGeometry(0.84, 0.05, 0.46),
+          mat(0x2b2333, { roughness: 0.5, metalness: 0.25 }),
+        );
+        shelf.position.set(x, FY + 0.62, zz);
+        shelf.castShadow = true;
+        shelf.receiveShadow = true;
+        racks.add(shelf);
+        const m = new THREE.Group();
+        m.position.set(x, FY + 0.65, zz);
+        m.userData.product = prod;
+        m.userData.ringScale = 0.55;
+        m.userData.vitrina = true;
+        S.addClickable(m);
+        racks.add(m);
+        colgadas++;
+        ponerModelo(m, prod, 'de-pie', { mayor: 0.34 });
+        return;
+      }
+
       const m = garmentMesh(prod);
-      m.position.set(zx - gap * (items.length - 1) / 2 + i * gap, FY + 2.0, zz);
+      m.position.set(x, FY + 2.0, zz);
       m.userData.product = prod;
       m.userData.ringScale = 0.55;
       m.userData.sway = Math.random() * Math.PI * 2;

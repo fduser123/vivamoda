@@ -53,179 +53,8 @@
 <!-- Grid: Configuration Panels & Interactive Playground -->
 <div class="grid grid-cols-1 lg:grid-cols-12 gap-space-xl">
 <!-- Left Column: Personality & Inventory Business Rules (7 Cols) -->
-<div class="lg:col-span-7 flex flex-col gap-space-xl">
-<!-- Section 1: Personality & Voice Engine -->
-<div class="rounded-2xl bg-surface-container-lowest p-space-lg shadow-sm flex flex-col gap-space-md">
-<div class="flex items-center justify-between">
-<div class="flex items-center gap-space-xs">
-<span class="material-symbols-outlined text-secondary text-2xl">tune</span>
-<h2 class="font-headline-sm text-headline-sm text-on-surface">Personalidad y Voz del Agente</h2>
-</div>
-<span class="px-space-xs py-0.5 rounded-full bg-secondary/10 text-secondary font-label-sm text-label-sm font-bold">Afinación LLM</span>
-</div>
-<!-- Agent Identity Block -->
-<div class="grid grid-cols-1 md:grid-cols-2 gap-space-md items-center pt-space-xs">
-<div class="flex items-center gap-space-sm p-space-sm bg-surface-container-low rounded-xl">
-<img class="w-12 h-12 rounded-xl object-cover shadow-sm" data-alt="Futuristic sleek digital fashion stylist avatar named Aria, wearing glowing neo-couture magenta lapels on a crisp lilac studio background with studio rim light, high-fashion render, 8k" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBvyVDrZjJgpTpodNJdFJAvuhVgh5b1XjVVedT2cMck808MrtGbmmngQHuwZytqugRfwuTlFkIFnUur7A5ebg8HIv41voRo36st3U9Gzt0vsBrx0VAqRlDOSGH7sCpEibafTjbHfuW-OY2dh19tof3qgZf-jms41vZc57cArOg_3swnIYZjq67KkVHZsXx1IRzc8oyBq37nz86_GbKYiR1A48G64RwvhZSYEEQGgYu1xCf8dj84tFY2cg"/>
-<div class="flex flex-col">
-<span class="font-label-md text-label-md text-on-surface">Nombre del Modelo Activo</span>
-<span class="font-label-lg text-label-lg text-primary font-bold">Aria - Estilista Personal VivaModa</span>
-</div>
-</div>
-<div class="flex flex-col gap-1">
-<label class="font-label-sm text-label-sm text-on-surface-variant">Prefijo de Prompt de Sistema</label>
-<div class="p-space-xs bg-surface-container-low rounded-xl font-label-sm text-label-sm text-on-surface truncate">
-                  "Actúa como una personal shopper cosmopolita, empática y vanguardista..."
-                </div>
-</div>
-</div>
-<!-- Tone Tone Slider -->
-<div class="flex flex-col gap-space-xs mt-space-xs p-space-sm bg-surface-container-low rounded-xl">
-<div class="flex items-center justify-between">
-<span class="font-label-md text-label-md text-on-surface">Tono de Voz Dinámico</span>
-<span class="font-label-md text-label-md text-primary font-bold" id="tone-indicator">Chic &amp; Vibrante</span>
-</div>
-<input class="w-full h-2 bg-surface-variant rounded-lg appearance-none cursor-pointer accent-primary" id="tone-slider" max="4" min="1" type="range" value="2"/>
-<div class="flex justify-between font-label-sm text-label-sm text-on-surface-variant px-1 pt-1">
-<span class="cursor-pointer hover:text-on-surface" onclick="setTone(1)">Profesional</span>
-<span class="cursor-pointer hover:text-on-surface font-bold text-primary" onclick="setTone(2)">Chic / Vibrante</span>
-<span class="cursor-pointer hover:text-on-surface" onclick="setTone(3)">Casual &amp; Cercano</span>
-<span class="cursor-pointer hover:text-on-surface" onclick="setTone(4)">Conciso / Directo</span>
-</div>
-</div>
-<!-- Active Operational Capabilities -->
-<div class="flex flex-col gap-space-xs mt-space-xs">
-<span class="font-label-md text-label-md text-on-surface">Módulos Operativos Activos</span>
-<div class="grid grid-cols-1 sm:grid-cols-2 gap-space-xs">
-<label class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors">
-<div class="flex items-center gap-space-xs">
-<span class="material-symbols-outlined text-primary text-xl">styler</span>
-<div class="flex flex-col">
-<span class="font-label-md text-label-md text-on-surface">Recomendador de Outfits</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">Genera looks completos 3-piezas</span>
-</div>
-</div>
-<input checked="" class="w-5 h-5 rounded-md text-primary accent-primary cursor-pointer" type="checkbox"/>
-</label>
-<label class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors">
-<div class="flex items-center gap-space-xs">
-<span class="material-symbols-outlined text-secondary text-xl">straighten</span>
-<div class="flex flex-col">
-<span class="font-label-md text-label-md text-on-surface">Soporte de Tallas</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">Inferencia según altura/peso</span>
-</div>
-</div>
-<input checked="" class="w-5 h-5 rounded-md text-primary accent-primary cursor-pointer" type="checkbox"/>
-</label>
-<label class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors">
-<div class="flex items-center gap-space-xs">
-<span class="material-symbols-outlined text-emerald-600 text-xl">local_shipping</span>
-<div class="flex flex-col">
-<span class="font-label-md text-label-md text-on-surface">Rastreo de Envíos</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">Integración API Courier Viva</span>
-</div>
-</div>
-<input checked="" class="w-5 h-5 rounded-md text-primary accent-primary cursor-pointer" type="checkbox"/>
-</label>
-<label class="flex items-center justify-between p-space-sm rounded-xl bg-surface-container-low cursor-pointer hover:bg-surface-container transition-colors">
-<div class="flex items-center gap-space-xs">
-<span class="material-symbols-outlined text-tertiary-container text-xl">shopping_cart_checkout</span>
-<div class="flex flex-col">
-<span class="font-label-md text-label-md text-on-surface">Venta Cruzada Inteligente</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">Upsell complementario (+35% AOV)</span>
-</div>
-</div>
-<input checked="" class="w-5 h-5 rounded-md text-primary accent-primary cursor-pointer" type="checkbox"/>
-</label>
-</div>
-</div>
-</div>
-<!-- Section 2: Catalog Knowledge Base & Inventory Rules -->
-<div class="rounded-2xl bg-surface-container-lowest p-space-lg shadow-sm flex flex-col gap-space-md">
-<div class="flex items-center justify-between">
-<div class="flex items-center gap-space-xs">
-<span class="material-symbols-outlined text-primary text-2xl">inventory_2</span>
-<h2 class="font-headline-sm text-headline-sm text-on-surface">Base de Conocimiento y Reglas de Negocio</h2>
-</div>
-<span class="flex items-center gap-1 font-label-sm text-label-sm text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">
-<span class="w-2 h-2 rounded-full bg-emerald-500 animate-ping"></span> Live Sync
-              </span>
-</div>
-<!-- Categories Sync Monitor -->
-<div class="grid grid-cols-2 sm:grid-cols-3 gap-space-xs text-center">
-<div class="p-space-sm bg-surface-container-low rounded-xl flex flex-col items-center">
-<span class="font-label-sm text-label-sm text-on-surface-variant">Damas</span>
-<span class="font-headline-sm text-headline-sm text-on-surface font-bold">8.420</span>
-<span class="font-label-sm text-label-sm text-emerald-600">100% Indexado</span>
-</div>
-<div class="p-space-sm bg-surface-container-low rounded-xl flex flex-col items-center">
-<span class="font-label-sm text-label-sm text-on-surface-variant">Caballeros</span>
-<span class="font-headline-sm text-headline-sm text-on-surface font-bold">4.190</span>
-<span class="font-label-sm text-label-sm text-emerald-600">100% Indexado</span>
-</div>
-<div class="p-space-sm bg-surface-container-low rounded-xl flex flex-col items-center">
-<span class="font-label-sm text-label-sm text-on-surface-variant">Niños &amp; Bebés</span>
-<span class="font-headline-sm text-headline-sm text-on-surface font-bold">2.210</span>
-<span class="font-label-sm text-label-sm text-emerald-600">100% Indexado</span>
-</div>
-</div>
-<!-- Heuristic Switches & Business Rules -->
-<div class="flex flex-col gap-space-sm pt-space-xs">
-<!-- Switch: Auto drop soldout -->
-<div class="flex items-center justify-between p-space-sm bg-surface-container-low rounded-xl">
-<div class="flex items-center gap-space-xs">
-<span class="material-symbols-outlined text-on-surface-variant">remove_shopping_cart</span>
-<div class="flex flex-col">
-<span class="font-label-md text-label-md text-on-surface font-semibold">Auto-descarte de productos agotados</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">El agente nunca sugerirá prendas con inventario omnicanal en 0</span>
-</div>
-</div>
-<label class="relative inline-flex items-center cursor-pointer">
-<input checked="" class="sr-only peer" type="checkbox"/>
-<div class="w-11 h-6 bg-surface-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-</label>
-</div>
-<!-- Rule 1: Warehouse Priority -->
-<div class="flex items-center justify-between p-space-sm bg-surface-container-low rounded-xl">
-<div class="flex items-center gap-space-xs">
-<span class="material-symbols-outlined text-secondary">warehouse</span>
-<div class="flex flex-col">
-<span class="font-label-md text-label-md text-on-surface font-semibold">Priorizar Stock Excedente (&gt;20 u.)</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">Aumenta en un +40% el peso de recomendación para acelerar rotación</span>
-</div>
-</div>
-<label class="relative inline-flex items-center cursor-pointer">
-<input checked="" class="sr-only peer" type="checkbox"/>
-<div class="w-11 h-6 bg-surface-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-</label>
-</div>
-<!-- Rule 2: Margin booster -->
-<div class="flex items-center justify-between p-space-sm bg-surface-container-low rounded-xl">
-<div class="flex items-center gap-space-xs">
-<span class="material-symbols-outlined text-primary">percent</span>
-<div class="flex flex-col">
-<span class="font-label-md text-label-md text-on-surface font-semibold">Accesorios con Margen Neto &gt; 40%</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">Insertar como complemento de remate en cada look generado</span>
-</div>
-</div>
-<label class="relative inline-flex items-center cursor-pointer">
-<input checked="" class="sr-only peer" type="checkbox"/>
-<div class="w-11 h-6 bg-surface-variant peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
-</label>
-</div>
-</div>
-<!-- Custom Context Knowledge Ingestion -->
-<div class="flex flex-col gap-space-xs mt-space-xs">
-<span class="font-label-md text-label-md text-on-surface">Instrucción Temporal / Colección Activa</span>
-<div class="flex gap-space-xs">
-<input class="flex-1 px-space-sm py-2 bg-surface-container-low rounded-xl font-body-sm text-body-sm text-on-surface focus:outline-none" type="text" value="Colección 'Gala de Primavera': Enfatizar tonalidades magenta, seda y vestidos midi sin hombro."/>
-<button class="px-space-md py-2 bg-secondary text-on-secondary rounded-xl font-label-md text-label-md hover:bg-secondary-container transition-all">Guardar</button>
-</div>
-</div>
-</div>
-</div>
 <!-- Right Column: Interactive Chat Simulator & Analytics (5 Cols) -->
-<div class="lg:col-span-5 flex flex-col gap-space-xl">
+<div class="lg:col-span-12 flex flex-col gap-space-xl">
 <!-- Playground / Live Chat Simulator -->
 <div class="rounded-2xl bg-surface-container-lowest p-space-md shadow-md flex flex-col h-[520px]">
 <!-- Simulator Header -->
@@ -301,91 +130,58 @@
 </form>
 </div>
 </div>
-<!-- Section 4: Performance & Conversion Analytics -->
-<div class="rounded-2xl bg-surface-container-lowest p-space-lg shadow-sm flex flex-col gap-space-md">
-<div class="flex items-center justify-between">
+</div>
+</div>
+<!-- Generador de imágenes IA (texto a imagen, motor FLUX del probador) -->
+<section class="rounded-2xl bg-surface-container-lowest p-space-lg shadow-sm flex flex-col gap-space-md" aria-labelledby="t2i-title">
 <div class="flex items-center gap-space-xs">
-<span class="material-symbols-outlined text-secondary text-2xl">insights</span>
-<h2 class="font-headline-sm text-headline-sm text-on-surface">Métricas de Rendimiento IA</h2>
-</div>
-<span class="font-label-sm text-label-sm text-on-surface-variant">Últimos 30 días</span>
-</div>
-<!-- 4 Grid Stat Counters -->
-<div class="grid grid-cols-2 gap-space-sm">
-<!-- Metric 1 -->
-<div class="p-space-sm rounded-xl bg-surface-container-low flex flex-col">
-<div class="flex items-center justify-between text-on-surface-variant">
-<span class="font-label-sm text-label-sm">Conv. Asistida</span>
-<span class="material-symbols-outlined text-emerald-600 text-sm">trending_up</span>
-</div>
-<span class="font-headline-lg text-headline-lg text-primary mt-1">+24.8%</span>
-<span class="font-label-sm text-label-sm text-emerald-600 font-semibold">+3.2% vs mes anterior</span>
-</div>
-<!-- Metric 2 -->
-<div class="p-space-sm rounded-xl bg-surface-container-low flex flex-col">
-<div class="flex items-center justify-between text-on-surface-variant">
-<span class="font-label-sm text-label-sm">Satisfacción CSAT</span>
-<span class="material-symbols-outlined text-amber-500 text-sm">star</span>
-</div>
-<span class="font-headline-lg text-headline-lg text-on-surface mt-1">4.8 <span class="text-label-lg font-normal text-on-surface-variant">/ 5.0</span></span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">Basado en 4.290 valoraciones</span>
-</div>
-<!-- Metric 3 -->
-<div class="p-space-sm rounded-xl bg-surface-container-low flex flex-col">
-<div class="flex items-center justify-between text-on-surface-variant">
-<span class="font-label-sm text-label-sm">Tiempo Respuesta</span>
-<span class="material-symbols-outlined text-secondary text-sm">speed</span>
-</div>
-<span class="font-headline-lg text-headline-lg text-secondary mt-1">0.8s</span>
-<span class="font-label-sm text-label-sm text-emerald-600 font-semibold">100% SLA cumplido</span>
-</div>
-<!-- Metric 4 -->
-<div class="p-space-sm rounded-xl bg-surface-container-low flex flex-col">
-<div class="flex items-center justify-between text-on-surface-variant">
-<span class="font-label-sm text-label-sm">Resolución Bot</span>
-<span class="material-symbols-outlined text-primary text-sm">task_alt</span>
-</div>
-<span class="font-headline-lg text-headline-lg text-on-surface mt-1">89.4%</span>
-<span class="font-label-sm text-label-sm text-on-surface-variant">Sin derivación a humano</span>
+<span class="material-symbols-outlined text-primary">auto_awesome</span>
+<div>
+<h2 id="t2i-title" class="font-headline-sm text-headline-sm text-on-surface">Generador de imágenes IA</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">Describe un look y genera una imagen de referencia con el motor FLUX del probador. Ideal para bocetar outfits antes de buscarlos en el catálogo.</p>
 </div>
 </div>
-<!-- FAQ Distribution Breakdown -->
-<div class="flex flex-col gap-space-xs pt-space-xs">
-<span class="font-label-md text-label-md text-on-surface font-semibold">Temas Más Frecuentes en Sesión</span>
-<!-- Topic 1 -->
-<div class="flex flex-col gap-1">
-<div class="flex justify-between font-label-sm text-label-sm">
-<span class="text-on-surface">Guías y sugerencias de Tallas</span>
-<span class="text-primary font-bold">42%</span>
+<div class="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_360px] gap-space-md items-start">
+<div class="flex flex-col gap-space-sm">
+<label class="font-label-md text-label-md text-on-surface font-semibold" for="t2i-prompt">Descripción del look</label>
+<textarea id="t2i-prompt" rows="3" maxlength="500" placeholder="Ej. vestido midi floral con mangas abullonadas, estilo romántico de primavera" class="w-full px-space-sm py-2.5 bg-surface-container-low rounded-xl font-body-sm text-body-sm text-on-surface focus:outline-none focus:ring-2 focus:ring-primary/40"></textarea>
+<div class="flex flex-wrap items-center gap-space-sm">
+<label class="flex items-center gap-2 font-label-md text-label-md text-on-surface-variant">Estilo
+<select id="t2i-estilo" class="px-space-sm py-2 bg-surface-container-low rounded-xl text-on-surface font-label-md text-label-md">
+<option value="estudio">Estudio (catálogo)</option>
+<option value="editorial">Editorial</option>
+<option value="calle">Calle / casual</option>
+<option value="pasarela">Pasarela</option>
+</select>
+</label>
+<button id="t2i-generate" type="button" class="inline-flex items-center gap-2 px-space-md py-2.5 rounded-xl bg-primary text-on-primary font-label-md text-label-md font-bold hover:opacity-90 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed">
+<span class="material-symbols-outlined text-base">image</span><span id="t2i-generate-label">Generar imagen</span>
+</button>
 </div>
-<div class="w-full bg-surface-container-high h-2 rounded-full overflow-hidden">
-<div class="bg-primary h-full rounded-full" style="width: 42%;"></div>
+<p id="t2i-status" class="font-label-sm text-label-sm text-on-surface-variant" aria-live="polite"></p>
+<p id="t2i-error" class="hidden px-space-sm py-2 rounded-xl bg-error-container text-on-error-container font-label-md text-label-md" role="alert"></p>
 </div>
+<div class="bg-surface-container-low rounded-2xl border border-outline-variant/60 p-space-sm">
+<div id="t2i-empty" class="aspect-[4/3] rounded-xl bg-surface-container flex flex-col items-center justify-center text-center px-space-md">
+<span class="material-symbols-outlined text-primary" style="font-size:40px">checkroom</span>
+<p class="mt-2 font-label-md text-label-md text-on-surface font-bold">Tu imagen aparecerá aquí</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant mt-1">Describe un look y pulsa Generar imagen.</p>
 </div>
-<!-- Topic 2 -->
-<div class="flex flex-col gap-1">
-<div class="flex justify-between font-label-sm text-label-sm">
-<span class="text-on-surface">Outfits y recomendaciones para eventos</span>
-<span class="text-secondary font-bold">34%</span>
+<div id="t2i-loading" class="hidden aspect-[4/3] rounded-xl bg-surface-container flex flex-col items-center justify-center gap-2 text-center px-space-md">
+<span class="material-symbols-outlined animate-spin text-primary" style="font-size:32px">progress_activity</span>
+<p class="font-label-md text-label-md font-bold">Generando imagen…</p>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Puede tardar hasta ~40 s en la cola gratuita.</p>
 </div>
-<div class="w-full bg-surface-container-high h-2 rounded-full overflow-hidden">
-<div class="bg-secondary h-full rounded-full" style="width: 34%;"></div>
-</div>
-</div>
-<!-- Topic 3 -->
-<div class="flex flex-col gap-1">
-<div class="flex justify-between font-label-sm text-label-sm">
-<span class="text-on-surface">Tiempos de entrega y tracking de orden</span>
-<span class="text-on-surface font-bold">24%</span>
-</div>
-<div class="w-full bg-surface-container-high h-2 rounded-full overflow-hidden">
-<div class="bg-surface-variant h-full rounded-full" style="width: 24%;"></div>
+<div id="t2i-result-wrap" class="hidden">
+<img id="t2i-result" alt="Imagen generada con IA" class="w-full rounded-xl border border-outline-variant"/>
+<div class="mt-2 grid grid-cols-2 gap-2">
+<a id="t2i-download" href="#" download="vivamoda-look.png" class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-outline-variant px-3 py-2.5 font-label-md text-label-md font-bold hover:border-primary hover:text-primary transition-colors"><span class="material-symbols-outlined text-base">download</span>Descargar</a>
+<a href="/generador-de-imagenes" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-on-primary px-3 py-2.5 font-label-md text-label-md font-bold hover:opacity-90 transition-opacity"><span class="material-symbols-outlined text-base">person</span>Probar en mi foto</a>
 </div>
 </div>
 </div>
 </div>
-</div>
-</div>
+</section>
 <!-- Section 5: Future Autonomous Agents Roadmap / Multimodal Expansion -->
 <section class="rounded-2xl bg-surface-container-lowest p-space-lg shadow-sm flex flex-col gap-space-md">
 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs">

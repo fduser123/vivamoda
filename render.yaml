@@ -28,6 +28,15 @@ services:
       # --- Seguridad: genera uno nuevo, NO reutilices el de desarrollo ---
       - key: JWT_SECRET
         sync: false
+      # --- CORS ---
+      # Sin esta variable `config.corsOrigins` queda vacío y producción deja
+      # de aceptar cualquier origen externo (mismo comportamiento que en local
+      # antes del smoke test). El frontend servido por este servicio es del
+      # mismo origen y no la necesita; solo hace falta si otra app consume la API.
+      # Se deja sync:false a propósito: un dominio de ejemplo aquí sería un
+      # valor falso que nadie ve y que bloquearía el origen real.
+      - key: CORS_ORIGINS
+        sync: false
       # --- Opcionales (imágenes del probador virtual) ---
       - key: CLOUDFLARE_ACCOUNT_ID
         sync: false

@@ -1,0 +1,112 @@
+% =====================================================================
+% Preámbulo común de los cuadernos de aprendizaje de VivaModa
+% Uso: \input{preambulo}
+% =====================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish,es-nodecimaldot,es-tabla]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,top=2.4cm,bottom=2.4cm,left=2.5cm,right=2.5cm,headheight=21.3pt]{geometry}
+\usepackage{xcolor}
+\usepackage{colortbl}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{longtable}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,shapes.geometric}
+\usepackage[colorlinks=true,linkcolor=acento,urlcolor=acento,citecolor=acento,pdftitle={VivaModa},pdfcreator={pdfLaTeX}]{hyperref}
+
+\definecolor{tinta}{HTML}{1F2328}
+\definecolor{acento}{HTML}{8E2C48}
+\definecolor{suave}{HTML}{F6EEF1}
+\definecolor{gris}{HTML}{5A6270}
+\definecolor{linea}{HTML}{D8D3D6}
+\definecolor{codigofondo}{HTML}{F7F7F9}
+\definecolor{verdeok}{HTML}{2F6B4F}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\renewcommand{\arraystretch}{1.22}
+\captionsetup{font=small,labelfont={bf,color=acento},skip=6pt}
+\setlist[itemize]{leftmargin=1.2em,itemsep=0.25em,topsep=0.3em}
+\setlist[enumerate]{leftmargin=1.4em,itemsep=0.3em,topsep=0.3em}
+
+\titleformat{\section}{\sffamily\Large\bfseries\color{tinta}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{acento}}{\thesubsection}{0.5em}{}
+\titleformat{\subsubsection}{\sffamily\normalsize\bfseries\color{gris}}{}{0em}{}
+\titlespacing*{\section}{0pt}{1.6em}{0.6em}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.3em}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{linea}\leaders\hrule height \headrulewidth\hfill}}
+\fancyhead[L]{\footnotesize\sffamily\color{gris}VivaModa · Cuaderno de aprendizaje automático}
+\fancyhead[R]{\footnotesize\sffamily\color{gris}\documento}
+\fancyfoot[C]{\footnotesize\sffamily\color{gris}\thepage}
+
+% ---------- Bloques de texto destacado ----------
+\newcommand{\caja}[2]{%
+  \par\noindent
+  \begin{minipage}{\linewidth}
+  \setlength{\fboxsep}{10pt}%
+  \colorbox{suave}{%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}%
+      {\sffamily\bfseries\color{acento}#1}\par\vspace{2pt}#2%
+    \end{minipage}}%
+  \end{minipage}\par\vspace{0.4em}}
+
+\newcommand{\aviso}[2]{%
+  \par\noindent
+  \begin{minipage}{\linewidth}
+  \setlength{\fboxsep}{8pt}%
+  \fcolorbox{linea}{white}{%
+    \begin{minipage}{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}%
+      {\sffamily\bfseries\color{tinta}#1}\par\vspace{2pt}\small #2%
+    \end{minipage}}%
+  \end{minipage}\par\vspace{0.4em}}
+
+% ---------- Portada interior ----------
+\newcommand{\portada}[3]{%
+  \thispagestyle{empty}%
+  {\color{acento}\rule{\linewidth}{2pt}}\\[0.35cm]
+  {\footnotesize\sffamily\color{gris}CUADERNO DE APRENDIZAJE AUTOMÁTICO \,·\, VIVAMODA \,·\, DOCUMENTO #1}\\[1.0cm]
+  {\Huge\bfseries\color{tinta} #2}\\[0.9cm]
+  {\color{acento}\rule{\linewidth}{0.6pt}}\\[0.35cm]
+  {\small\color{gris} #3}\\[0.9cm]}
+
+% ---------- Código ----------
+\lstdefinestyle{codigo}{
+  basicstyle=\ttfamily\footnotesize,
+  backgroundcolor=\color{codigofondo},
+  frame=none,
+  breaklines=true,
+  columns=fullflexible,
+  keepspaces=true,
+  showstringspaces=false,
+  upquote=true,
+  aboveskip=9pt,
+  belowskip=9pt,
+  xleftmargin=10pt,
+  xrightmargin=8pt,
+  extendedchars=true,
+  inputencoding=utf8,
+  literate=%
+    {á}{{\'a}}1 {é}{{\'e}}1 {í}{{\'i}}1 {ó}{{\'o}}1 {ú}{{\'u}}1
+    {Á}{{\'A}}1 {É}{{\'E}}1 {Í}{{\'I}}1 {Ó}{{\'O}}1 {Ú}{{\'U}}1
+    {ñ}{{\~n}}1 {Ñ}{{\~N}}1 {ü}{{\"u}}1 {Ü}{{\"U}}1
+    {¿}{{\textquestiondown}}1 {¡}{{\textexclamdown}}1 {º}{{\textordmasculine}}1 {ª}{{\textordfeminine}}1
+}
+\lstset{style=codigo}
+
+% ---------- Atajos ----------
+\newcommand{\archivo}[1]{\texttt{\small #1}}
+\newcommand{\clave}[1]{\textbf{#1}}
+\newcommand{\ok}{\textcolor{verdeok}{\textbf{OK}}}

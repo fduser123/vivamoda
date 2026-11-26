@@ -278,13 +278,20 @@ window.VRStore = (function () {
   // prenda y no solo las 24 ya cargadas; si la API no responde, filtra el
   // catálogo cargado.
   let buscaCtrl = null;
+  function refrescarVitrinas() {
+    if (typeof S.rebuildRopa === 'function') S.rebuildRopa();
+    if (typeof S.rebuildExhibidor === 'function') S.rebuildExhibidor();
+  }
   S.buscar = async function (texto) {
     S.busqueda = String(texto == null ? '' : texto);
+    // Predicción inmediata: se filtra el catálogo local y se reconstruyen los
+    // rieles/vitrinas antes de esperar a la API. Así los modelos 3D cambian
+    // mientras se escribe, no solo al recibir la respuesta remota.
+    S.resultados = null;
+    refrescarVitrinas();
     const q = S.busqueda.trim();
     if (buscaCtrl) { buscaCtrl.abort(); buscaCtrl = null; }
     if (q.length < 2) {
-      S.resultados = null;
-      if (typeof S.rebuildRopa === 'function') S.rebuildRopa();
       return { total: S.vitrinaActual().length, remoto: false };
     }
     buscaCtrl = new AbortController();
@@ -305,7 +312,7 @@ window.VRStore = (function () {
       clearTimeout(timer);
       if (buscaCtrl === ctrl) buscaCtrl = null;
     }
-    if (typeof S.rebuildRopa === 'function') S.rebuildRopa();
+    refrescarVitrinas();
     return { total: S.resultados ? S.resultados.length : S.vitrinaActual().length, remoto: Boolean(S.resultados) };
   };
 

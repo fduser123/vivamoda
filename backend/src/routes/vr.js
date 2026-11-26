@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import QRCode from 'qrcode';
 import { pool } from '../db.js';
 import { requireAuth, publicUser } from '../middleware/auth.js';
+import { validar } from '../middleware/validate.js';
+import { medidasSchema } from '../schemas/vr.js';
 
 const router = Router();
 
@@ -126,6 +128,82 @@ router.get('/ar/:sku/qr.png', async (req, res) => {
   } catch (err) {
     console.error('[vr/ar/qr]', err);
     res.status(500).type('text').send('No se pudo generar el QR');
+  }
+});
+
+/* ============================================================
+   ESPEJO DE MEDIDAS  (fase 5 del plan)
+   ------------------------------------------------------------
+   - GET  /api/vr/medidas  → última medición del cliente (si hay sesión)
+   - POST /api/vr/medidas  → guarda una medición estimada con la cámara
+
+   El cálculo ocurre ENTERO en el navegador (pose + silueta + estatura):
+   por aquí sólo pasan números en centímetros. Sin sesión, el endpoint
+   responde `guardado: false` y el cliente conserva el dato en su
+   dispositivo: medirse no debe exigir registro.
+   ============================================================ */
+const medidaJSON = (m) => ({
+  height: Number(m.height_cm),
+  bust: m.bust_cm != null ? Number(m.bust_cm) : null,
+  waist: m.waist_cm != null ? Number(m.waist_cm) : null,
+  hips: m.hip_cm != null ? Number(m.hip_cm) : null,
+  shoulders: m.shoulder_cm != null ? Number(m.shoulder_cm) : null,
+  volume: m.torso_volume_l != null ? Number(m.torso_volume_l) : null,
+  confidence: m.confidence != null ? Number(m.confidence) : null,
+  calibrated: m.calibrated,
+  method: m.method,
+  createdAt: m.created_at,
+});
+
+router.get('/medidas', async (req, res) => {
+  if (!req.user) return res.json({ medicion: null, guardado: false, motivo: 'anonimo' });
+  try {
+    const { rows } = await pool.query(
+      `SELECT height_cm, bust_cm, waist_cm, hip_cm, shoulder_cm, torso_volume_l,
+              confidence, calibrated, method, created_at
+         FROM user_measurements
+        WHERE user_id = $1
+        ORDER BY created_at DESC
+        LIMIT 1`,
+      [req.user.id],
+    );
+    // Es un dato personal: nunca cacheable por intermediarios.
+    res.set('Cache-Control', 'private, no-store');
+    res.json({ medicion: rows[0] ? medidaJSON(rows[0]) : null, guardado: Boolean(rows[0]) });
+  } catch (err) {
+    console.error('[vr/medidas/get]', err);
+    res.status(500).json({ error: 'Error leyendo tus medidas' });
+  }
+});
+
+router.post('/medidas', validar(medidasSchema), async (req, res) => {
+  const m = req.body || {};
+  if (!req.user) {
+    // Anónimo: no se guarda nada en servidor, pero el cliente no se queda sin respuesta.
+    return res.status(200).json({
+      guardado: false,
+      motivo: 'anonimo',
+      medicion: { ...m, method: 'silueta-ar' },
+    });
+  }
+  try {
+    const { rows } = await pool.query(
+      `INSERT INTO user_measurements
+         (user_id, height_cm, bust_cm, waist_cm, hip_cm, shoulder_cm,
+          torso_volume_l, confidence, calibrated, method)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+       RETURNING height_cm, bust_cm, waist_cm, hip_cm, shoulder_cm, torso_volume_l,
+                 confidence, calibrated, method, created_at`,
+      [
+        req.user.id, m.height, m.bust ?? null, m.waist ?? null, m.hips ?? null,
+        m.shoulders ?? null, m.volume ?? null, m.confidence ?? null,
+        Boolean(m.calibrated), m.method || 'silueta-ar',
+      ],
+    );
+    res.status(201).json({ guardado: true, medicion: medidaJSON(rows[0]) });
+  } catch (err) {
+    console.error('[vr/medidas/post]', err);
+    res.status(500).json({ error: 'Error guardando tus medidas' });
   }
 });
 

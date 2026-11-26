@@ -8,7 +8,7 @@
 (function () {
   'use strict';
 
-  const api = window.VM.api, esc = window.VM.esc, fmtUSD = window.VM.fmtUSD;
+  const api = window.VM.api, esc = window.VM.esc, fmtMoney = window.VM.fmtMoney;
 
   // SKU real de la BD ↔ modelo .glb (assets con licencia CC)
   const HERO = [
@@ -54,8 +54,8 @@
                onerror="this.style.opacity='0.25'"/>
         </div>
         <div class="text-sm font-bold leading-tight line-clamp-2">${esc(p.name)}</div>
-        <div class="text-xs text-gray-500 mt-0.5">${esc(p.category)} · <b>${fmtUSD(p.price)}</b></div>
-        <div class="text-[10px] text-gray-400 mt-1">${it.emoji} modelo 3D${p.stockTotal > 0 ? ' · ✅ stock' : ''}</div>`;
+        <div class="text-xs text-gray-500 mt-0.5">${esc(p.category)} · <b>${fmtMoney(p.price)}</b></div>
+        <div class="text-[10px] text-gray-400 mt-1">${it.emoji} modelo 3D${p.stockTotal > 0 ? ' · ✓ stock' : ''}</div>`;
       el.addEventListener('click', () => select(it));
       grid.appendChild(el);
     }
@@ -90,9 +90,9 @@
              onerror="this.style.opacity='0.25'"/>
         <div class="min-w-0 flex-1">
           <div class="font-extrabold text-lg leading-tight">${esc(p.name)}</div>
-          <div class="text-sm text-gray-500">${esc(p.category)} · <b class="text-[#b60055]">${fmtUSD(p.price)}</b>
+          <div class="text-sm text-gray-500">${esc(p.category)} · <b class="text-[#b60055]">${fmtMoney(p.price)}</b>
             ${p.rating ? ` · ⭐ ${p.rating}` : ''}
-            ${p.stockTotal > 0 ? ' · ✅ disponible' : ' · ⚠️ sin stock (el AR sigue disponible)'}
+            ${p.stockTotal > 0 ? ' · ✓ disponible' : ' · ⚠ sin stock (el AR sigue disponible)'}
           </div>
         </div>
         <a href="/detalle-de-producto?sku=${encodeURIComponent(p.sku)}"
@@ -340,7 +340,7 @@
         { id: 'lavado', emoji: '🫧', label: 'Cómo lavarla', say: lavado, extra: care.map((c) => `🫧 ${esc(c)}`).join('<br>') || 'Revisa la etiqueta de la prenda.' },
         { id: 'calce', emoji: '📐', label: 'Calce y tallas', say: calce, extra: `📐 ${esc(d.fitNote || DEFAULTS.calce)}` },
         { id: 'envio', emoji: '🚚', label: 'Envíos y devoluciones', say: envio, extra: `🚚 ${esc(envio)}` },
-        { id: 'detalle', emoji: '✨', label: 'Detalles', say: detalle, extra: `✨ ${esc(p.description || '')}<br>⭐ ${p.rating || '—'} (${p.reviewCount || 0} reseñas) · ${p.stockTotal > 0 ? '✅ ' + p.stockTotal + ' uds disponibles' : '⚠️ sin stock'}` },
+        { id: 'detalle', emoji: '✨', label: 'Detalles', say: detalle, extra: `✨ ${esc(p.description || '')}<br>⭐ ${p.rating || '—'} (${p.reviewCount || 0} reseñas) · ${p.stockTotal > 0 ? '✓ ' + p.stockTotal + ' uds disponibles' : '⚠ sin stock'}` },
       ];
     }
 
@@ -367,7 +367,7 @@
       currentScripts = scriptsFor(p);
       renderChips();
       $('vm-ar-stylist-extra').innerHTML = '';
-      const intro = `¡Hola! Soy Viva, tu asesora de VivaModa 💜 Hoy te presento ${p.name}, a ${fmtUSD(p.price)}. Pregúntame por la tela, el lavado o el calce.`;
+      const intro = `¡Hola! Soy Viva, tu asesora de VivaModa 💜 Hoy te presento ${p.name}, a ${fmtMoney(p.price)}. Pregúntame por la tela, el lavado o el calce.`;
       bubble(intro);
       speak(intro);
       waveUntil = performance.now() + 1500; // saluda con el brazo

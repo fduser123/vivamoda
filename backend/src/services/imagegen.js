@@ -175,6 +175,36 @@ function buildTryOnPrompt(description, garment, photoDetails) {
   return prompt.slice(0, MAX_PROMPT);
 }
 
+const T2I_STYLES = {
+  estudio: 'professional studio photograph, softbox lighting, plain light gray background, e-commerce catalog quality',
+  editorial: 'high-fashion editorial photograph, dramatic lighting, urban backdrop, magazine quality',
+  calle: 'street-style photograph, natural daylight, city environment, candid fashion shot',
+  pasarela: 'runway photograph, bright catwalk lighting, dark background, motion and elegance',
+};
+
+/**
+ * Genera una imagen desde texto (Asesor IA).
+ * Reutiliza el motor FLUX.1-schnell del try-on.
+ */
+export async function generateTextToImage({ prompt, style }) {
+  const t0 = Date.now();
+  try {
+    if (!config.cloudflareAccountId || !config.cloudflareApiToken) {
+      return { ok: false, error: 'Generador no configurado: faltan CLOUDFLARE_ACCOUNT_ID / CLOUDFLARE_API_TOKEN' };
+    }
+    const clean = String(prompt || '').trim().slice(0, 500);
+    if (!clean) return { ok: false, error: 'Describe el look que quieres generar' };
+    const styleTxt = T2I_STYLES[String(style || 'estudio').toLowerCase()] || T2I_STYLES.estudio;
+    const full = ['Fashion photograph for VivaModa catalog, full body shot,', `${styleTxt},`, `garment and look: ${clean},`, 'modest and elegant styling, realistic fabric texture, natural skin, sharp focus, high detail'].join('\n').slice(0, MAX_PROMPT);
+    const b64 = await runFlux(full);
+    return { ok: true, image: `data:image/jpeg;base64,${b64}`, latencyMs: Date.now() - t0, engine: 'FLUX.1-schnell' };
+  } catch (err) {
+    const msg = /429|rate|quota|limit/i.test(err.message || '') ? 'Se alcanzó el límite diario del tier gratuito de Workers AI (reinicia a las 00:00 UTC)' : `No se pudo generar la imagen: ${err.message}`;
+    console.warn('[imagegen] error generando text-to-image:', msg);
+    return { ok: false, error: msg };
+  }
+}
+
 /**
  * Genera la vista previa del try-on.
  * @param {{photoDescription: string, garment: {name, category, description?}}} p

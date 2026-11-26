@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <meta name="theme-color" content="#fcf8fb"/>
+  <meta name="description" content="Genera una vista previa de cómo te queda cualquier prenda VivaModa con inteligencia artificial. Sube tu foto, elige la prenda y descárgala."/>
+  <title>Generador de imágenes IA · VivaModa</title>
+  <link href="https://fonts.googleapis.com" rel="preconnect"/>
+  <link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200" rel="stylesheet"/>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: { extend: {
+        colors: {
+          primary: '#b60055', 'on-primary': '#ffffff', secondary: '#4b41e1', 'on-secondary': '#ffffff',
+          surface: '#fcf8fb', 'on-surface': '#1c1b1d', 'on-surface-variant': '#5c3f45',
+          'surface-container-lowest': '#ffffff', 'surface-container-low': '#f6f2f5',
+          'surface-container': '#f0edf0', 'surface-container-high': '#eae7ea',
+          outline: '#906e75', 'outline-variant': '#e5bcc4',
+          'error-container': '#ffdad6', 'on-error-container': '#93000a',
+        },
+        fontFamily: { sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'] },
+      } },
+    };
+  </script>
+  <style>
+    html, body { margin: 0; }
+    ::-webkit-scrollbar { display: none; }
+    .material-symbols-outlined { font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24; }
+    .gen-scroll { scrollbar-width: thin; }
+    .gen-scroll::-webkit-scrollbar { display: block; width: 6px; }
+    .gen-scroll::-webkit-scrollbar-thumb { background: #e5bcc4; border-radius: 999px; }
+    @keyframes genRise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .gen-rise { animation: genRise .25s ease both; }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-sans min-h-screen antialiased">
+
+  <header class="sticky top-0 z-40 bg-surface border-b border-outline-variant">
+    <div class="max-w-[1200px] mx-auto px-4 h-16 flex items-center gap-3 sm:gap-6">
+      <a href="/catalogo-de-productos" class="flex items-center gap-2 shrink-0" aria-label="VivaModa · catálogo">
+        <span class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center font-extrabold text-sm">VM</span>
+        <span class="text-lg font-extrabold tracking-tight">VivaModa</span>
+      </a>
+
+      <nav class="hidden lg:flex items-center gap-5 text-sm font-semibold" aria-label="Secciones">
+        <a href="/catalogo-de-productos" class="hover:text-primary transition-colors">Catálogo</a>
+        <a href="/generador-de-imagenes" class="text-primary" aria-current="page">Generador IA</a>
+        <a href="/ver-en-tu-espacio" class="hover:text-primary transition-colors">Realidad aumentada</a>
+        <a href="/tienda-virtual-realidad" class="hover:text-primary transition-colors">Tienda VR</a>
+      </nav>
+
+      <div class="ml-auto flex items-center gap-1 sm:gap-2">
+        <a href="/ver-en-tu-espacio" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-colors" aria-label="Realidad aumentada" title="Realidad aumentada">
+          <span class="material-symbols-outlined" aria-hidden="true">view_in_ar</span>
+        </a>
+        <a href="/carrito-de-compras" data-path="carrito-de-compras" class="relative w-10 h-10 rounded-full flex items-center justify-center text-primary hover:bg-surface-container-low transition-colors" aria-label="Bolsa de compra">
+          <span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span>
+          <span id="cartCount" class="rounded-full absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-primary text-on-primary text-[10px] font-bold flex items-center justify-center">0</span>
+        </a>
+        <a href="/iniciar-sesion" data-path="perfil-de-usuario" class="hidden sm:flex items-center gap-2 rounded-full border border-outline-variant px-3 h-10 text-sm font-semibold hover:border-primary hover:text-primary transition-colors">
+          <span class="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">login</span>
+          <span class="font-label-md text-label-md">Iniciar Sesión</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-[1200px] mx-auto px-4 py-8">
+    <nav class="text-xs text-on-surface-variant flex items-center gap-1.5" aria-label="Ruta de navegación">
+      <a href="/catalogo-de-productos" class="hover:text-primary">Inicio</a>
+      <span aria-hidden="true">/</span>
+      <span class="font-semibold text-on-surface">Generador de imágenes IA</span>
+    </nav>
+
+    <div class="mt-3 flex items-end justify-between gap-4 flex-wrap">
+      <div>
+        <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Generador de imágenes <span class="text-primary">IA</span></h1>
+        <p class="text-sm text-on-surface-variant mt-1 max-w-2xl">Sube una foto tuya, elige una prenda real del catálogo y genera una vista previa de cómo te queda. La foto no se almacena.</p>
+      </div>
+      <a href="/ver-en-tu-espacio" class="inline-flex items-center gap-1.5 rounded-xl border border-outline-variant px-4 py-2.5 text-sm font-bold hover:border-primary hover:text-primary transition-colors">
+        <span class="material-symbols-outlined text-base" aria-hidden="true">view_in_ar</span>
+        Probar en AR
+      </a>
+    </div>
+
+    <div class="mt-4 flex flex-wrap gap-2 text-[11px] font-bold">
+      <span class="inline-flex items-center gap-1 rounded-full bg-primary/10 text-primary px-2.5 py-1"><span class="material-symbols-outlined text-sm" aria-hidden="true">auto_awesome</span> IDM-VTON</span>
+      <span class="inline-flex items-center gap-1 rounded-full bg-surface-container text-on-surface-variant px-2.5 py-1"><span class="material-symbols-outlined text-sm" aria-hidden="true">schedule</span> 20–40 s aprox.</span>
+      <span class="inline-flex items-center gap-1 rounded-full bg-surface-container text-on-surface-variant px-2.5 py-1"><span class="material-symbols-outlined text-sm" aria-hidden="true">lock</span> Tu foto no se guarda</span>
+    </div>
+
+    <div class="mt-6 grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-6 items-start">
+      <div class="flex flex-col gap-5">
+
+        <section class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-4 sm:p-5" aria-labelledby="genStep1">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-primary text-on-primary text-xs font-extrabold flex items-center justify-center">1</span>
+            <h2 id="genStep1" class="text-lg font-extrabold">Elige la prenda</h2>
+          </div>
+          <p class="mt-1 text-xs text-on-surface-variant">Busca por nombre, categoría o referencia. Solo se muestran prendas con stock.</p>
+
+          <label class="mt-3 flex items-center gap-2 rounded-xl border border-outline-variant bg-surface-container-low px-3 py-2">
+            <span class="material-symbols-outlined text-lg text-on-surface-variant" aria-hidden="true">search</span>
+            <input id="genSearch" type="search" placeholder="Ej. chaqueta, vestido, VM-DAM-FS17" class="w-full bg-transparent text-sm outline-none" aria-label="Buscar prenda"/>
+          </label>
+
+          <div id="genProducts" class="gen-scroll mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[330px] overflow-y-auto pr-1" aria-label="Prendas disponibles">
+            <p class="text-sm text-on-surface-variant p-2">Cargando catálogo…</p>
+          </div>
+
+          <p id="genSelected" class="mt-3 rounded-xl bg-primary/5 border border-primary/20 px-3 py-2 text-xs font-semibold" aria-live="polite"></p>
+        </section>
+
+        <section class="bg-surface-container-lowest rounded-2xl border border-outline-variant p-4 sm:p-5" aria-labelledby="genStep2">
+          <div class="flex items-center gap-2">
+            <span class="w-7 h-7 rounded-full bg-primary text-on-primary text-xs font-extrabold flex items-center justify-center">2</span>
+            <h2 id="genStep2" class="text-lg font-extrabold">Sube tu foto</h2>
+          </div>
+          <p class="mt-1 text-xs text-on-surface-variant">Mejor de medio cuerpo o cuerpo completo, con luz frontal y sin otras personas.</p>
+
+          <label id="genDrop" for="genFile" class="mt-3 flex flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-outline-variant bg-surface-container-low px-5 py-8 text-center cursor-pointer hover:border-primary transition-colors">
+            <span class="material-symbols-outlined text-primary" style="font-size:38px" aria-hidden="true">add_photo_alternate</span>
+            <span class="text-sm font-bold">Sube o arrastra una foto</span>
+            <span class="text-xs text-on-surface-variant">JPG, PNG o WebP · se comprime en tu navegador</span>
+            <input id="genFile" type="file" accept="image/*" class="hidden"/>
+          </label>
+
+          <div id="genPhotoWrap" class="hidden mt-3 flex items-center gap-3 rounded-2xl border border-outline-variant bg-surface-container-low p-3">
+            <img id="genPhotoPreview" alt="Tu foto" class="w-16 h-20 rounded-xl object-cover bg-surface-container"/>
+            <div class="min-w-0">
+              <p class="text-sm font-bold">Foto lista</p>
+              <p class="text-xs text-on-surface-variant">Se enviará solo para generar la vista previa.</p>
+            </div>
+            <button id="genChangePhoto" type="button" class="ml-auto shrink-0 rounded-xl border border-outline-variant px-3 py-2 text-xs font-bold hover:border-primary hover:text-primary transition-colors">Cambiar</button>
+          </div>
+        </section>
+
+        <button id="genGenerate" type="button" disabled class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-primary text-on-primary px-5 py-4 text-sm font-extrabold hover:bg-[#8f0041] transition-colors disabled:opacity-40 disabled:cursor-not-allowed">
+          <span class="material-symbols-outlined text-lg" aria-hidden="true">auto_awesome</span>
+          <span id="genGenerateLabel">Generar vista previa</span>
+        </button>
+
+        <p id="genStatus" class="text-xs text-on-surface-variant text-center" aria-live="polite"></p>
+        <p id="genError" class="hidden rounded-xl bg-error-container text-on-error-container px-3 py-2 text-xs font-semibold" role="alert"></p>
+      </div>
+
+      <aside aria-labelledby="genPreviewTitle">
+        <div class="lg:sticky lg:top-24 bg-surface-container-lowest rounded-2xl border border-outline-variant p-4 sm:p-5">
+          <div class="flex items-center justify-between gap-2">
+            <h2 id="genPreviewTitle" class="text-lg font-extrabold">Vista previa</h2>
+            <span class="text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">IA</span>
+          </div>
+
+          <div id="genEmpty" class="mt-3 aspect-[3/4] rounded-2xl bg-surface-container-low border border-outline-variant/60 flex flex-col items-center justify-center text-center px-6">
+            <span class="material-symbols-outlined text-primary" style="font-size:46px" aria-hidden="true">checkroom</span>
+            <p class="mt-2 text-sm font-bold">Tu look aparecerá aquí</p>
+            <p class="text-xs text-on-surface-variant mt-1">Elige una prenda y sube tu foto para empezar.</p>
+          </div>
+
+          <div id="genLoading" class="hidden mt-3 aspect-[3/4] rounded-2xl bg-surface-container-low border border-outline-variant/60 flex flex-col items-center justify-center gap-3 text-center px-6">
+            <span class="material-symbols-outlined animate-spin text-primary" style="font-size:36px" aria-hidden="true">progress_activity</span>
+            <p class="text-sm font-bold">Generando tu vista previa…</p>
+            <p class="text-xs text-on-surface-variant">Puede tardar hasta ~40 s en la cola gratuita.</p>
+          </div>
+
+          <div id="genResultWrap" class="hidden mt-3 gen-rise">
+            <img id="genResult" alt="Vista previa generada con IA" class="w-full rounded-2xl border border-outline-variant"/>
+            <div class="mt-3 grid grid-cols-2 gap-2">
+              <a id="genDownload" href="#" download class="inline-flex items-center justify-center gap-1.5 rounded-xl border border-outline-variant px-3 py-2.5 text-xs font-bold hover:border-primary hover:text-primary transition-colors">
+                <span class="material-symbols-outlined text-base" aria-hidden="true">download</span>Descargar
+              </a>
+              <a id="genBuyLink" href="/detalle-de-producto" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-primary text-on-primary px-3 py-2.5 text-xs font-bold hover:bg-[#8f0041] transition-colors">
+                <span class="material-symbols-outlined text-base" aria-hidden="true">shopping_bag</span>Comprar
+              </a>
+              <a id="genArLink" href="/ver-en-tu-espacio" class="col-span-2 inline-flex items-center justify-center gap-1.5 rounded-xl border border-secondary/40 text-secondary px-3 py-2.5 text-xs font-bold hover:bg-secondary hover:text-on-secondary transition-colors">
+                <span class="material-symbols-outlined text-base" aria-hidden="true">view_in_ar</span>Ver esta prenda en realidad aumentada
+              </a>
+            </div>
+          </div>
+
+          <p class="mt-3 text-[11px] leading-relaxed text-on-surface-variant">
+            El resultado es orientativo y depende de la foto, la pose y la prenda. La imagen se genera con <b>IDM-VTON</b> y no se guarda en VivaModa.
+          </p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="border-t border-outline-variant">
+    <div class="max-w-[1200px] mx-auto px-4 py-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-on-surface-variant">
+      <p class="flex items-center gap-2">
+        <span class="w-6 h-6 rounded-full bg-primary text-on-primary flex items-center justify-center font-extrabold text-[9px]">VM</span>
+        © 2026 VivaModa · Moda premium con asesoría IA
+      </p>
+      <div class="flex items-center gap-4">
+        <a href="/catalogo-de-productos" class="hover:text-primary">Catálogo</a>
+        <a href="/ver-en-tu-espacio" class="hover:text-primary">Realidad aumentada</a>
+        <a href="/tienda-virtual-realidad" class="hover:text-primary">Tienda VR</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

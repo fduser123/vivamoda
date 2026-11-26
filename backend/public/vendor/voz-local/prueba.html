@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Prueba de voz local · VivaModa</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "onnxruntime-web/webgpu": "/vendor/voz-local/ort/ort.webgpu.bundle.min.mjs",
+          "onnxruntime-common": "/vendor/voz-local/ort-common/index.js"
+        }
+      }
+    </script>
+    <style>
+      body { font: 14px/1.5 ui-sans-serif, system-ui, sans-serif; margin: 32px; max-width: 680px; }
+      h1 { font-size: 17px; }
+      button { font: inherit; padding: 8px 14px; cursor: pointer; }
+      pre { background: #0b0f14; color: #b9f6ca; padding: 12px; border-radius: 8px; min-height: 110px; }
+      #estado { font-weight: 700; }
+    </style>
+  </head>
+  <body>
+    <h1>Voz local del chatbot (MMS-TTS español, sin servidores)</h1>
+    <p>Estado: <span id="estado">inactivo</span></p>
+    <button id="btn">Decir frase de Aria</button>
+    <pre id="out"></pre>
+    <script src="/js/voz-local.js"></script>
+    <script>
+      const out = document.getElementById('out');
+      const log = (m) => { out.textContent += m + '\n'; };
+      window.VM_VOZ.on((s) => { document.getElementById('estado').textContent = s; log('estado: ' + s); });
+      document.getElementById('btn').addEventListener('click', async () => {
+        const t0 = performance.now();
+        try {
+          await window.VM_VOZ.hablar('Hola, soy Aria, tu estilista virtual de VivaModa. Te ayudo a elegir tu look.');
+          window.__res = { ok: true, ms: Math.round(performance.now() - t0), ...window.VM_VOZ.ultimo() };
+          log('OK ' + JSON.stringify(window.__res));
+        } catch (err) {
+          window.__res = { ok: false, e: String(err) };
+          log('ERR ' + err);
+        }
+      });
+      log('listo para probar');
+    </script>
+  </body>
+</html>

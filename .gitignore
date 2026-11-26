@@ -18,6 +18,11 @@ backend/ai/artifacts/
 *.onnx
 *.pkl
 
+# Checkpoints de fine-tuning de FashionCLIP (se regeneran con
+# npm run ai:finetune). El JSON con métricas y protocolo sí se versiona.
+backend/ai/models/*.pt
+backend/ai/models/*.pth
+
 # Archivos temporales de LibreOffice
 .~lock.*#
 
@@ -74,3 +79,42 @@ Thumbs.db
 !backend/public/models/gafas-sol.glb
 !backend/public/models/sneaker-realista.glb
 !backend/public/models/zapatos.glb
+
+# Datasets descargados (imágenes de terceros con licencia; no se versionan)
+datasets/
+
+# ============================================================
+# Datos y artefactos pesados: nunca al repositorio
+# ============================================================
+# 16 GB de pares RGB-profundidad descargados en streaming
+# (backend/ai/descargar_profundidad.py). Se regeneran descargándolos.
+backend/ai/datos/
+
+# Checkpoints intermedios de fine-tune. Los .json con métricas sí se versionan.
+backend/ai/models/*.pt
+backend/ai/models/*.safetensors
+
+# Grabaciones propias (~176 MB): no son fuente de verdad.
+/*.mp4
+
+# ============================================================
+# Excepción: el ONNX INT8 de la lente SÍ se versiona (27 MB)
+#
+# El fp32 (95 MB) se queda fuera porque se regenera con
+# backend/ai/exportar_dav2_onnx.py. Al re-incluir la carpeta hay que
+# volver a excluir el fp32 a mano: `!carpeta/` deshace el `*.onnx`
+# global para todo lo que contenga, no solo para lo que queramos.
+# ============================================================
+!ar-lens/modelos/
+ar-lens/modelos/depth-dav2-192.onnx
+!ar-lens/modelos/depth-dav2-192-int8.onnx
+# Modelos de oclusión usados por la lente: profundidad ligera y parsing LIP-20.
+!ar-lens/modelos/depth-oclusion-int8.onnx
+!ar-lens/modelos/parsing-lip20-int8.onnx
+
+# Kit de entrenamiento de Aria (artefactos generados)
+backend/ai/models/aria-lora/
+backend/ai/models/aria-fusion/
+backend/ai/aria/llama.cpp/
+backend/ai/aria/*.gguf
+backend/ai/models/reconocedor-imagen/

@@ -1,9 +1,9 @@
 /**
  * depth-worker · inferencia de profundidad fuera del hilo principal.
  *
- * Carga Depth Anything V2 Small (ONNX exportado a 256×256) con el backend WASM
- * de onnxruntime-web. El hilo principal no se bloquea: MediaPipe y el dibujo
- * siguen a 30 fps mientras este worker tarda lo suyo.
+ * Carga Depth Anything V2 Small (ONNX int8, entrada 192×192) con el backend
+ * WASM de onnxruntime-web. El hilo principal no se bloquea: MediaPipe y el
+ * dibujo siguen a 30 fps mientras este worker tarda lo suyo.
  */
 
 import * as ort from 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.wasm.min.mjs';

@@ -18,6 +18,87 @@
     });
   }
   const fmtCOP = fmtUSD; // alias retrocompatible
+
+  // ---------- moneda de visualización ----------
+  // Los precios se guardan y se cobran en USD. Estas tasas solo convierten la
+  // presentación en tienda (referencia 08/11/2026): 1 USD = 3.44 PEN / 0.898 EUR.
+  const CURRENCY_KEY = 'vm_currency';
+  const CURRENCIES = {
+    USD: { code: 'USD', symbol: '$', label: 'Dólar', rate: 1 },
+    PEN: { code: 'PEN', symbol: 'S/ ', label: 'Sol peruano', rate: 3.44 },
+    EUR: { code: 'EUR', symbol: '€', label: 'Euro', rate: 0.898 },
+  };
+
+  /** Región → moneda: Perú usa soles, la eurozona euros y el resto dólares. */
+  function detectCurrency(languages, timeZone) {
+    const list = languages || (navigator.languages && navigator.languages.length
+      ? navigator.languages
+      : [navigator.language]);
+    const langs = (list || []).map((l) => String(l || '').toLowerCase());
+    const tz = timeZone || (Intl.DateTimeFormat().resolvedOptions().timeZone || '');
+    if (langs.some((l) => l === 'es-pe' || l.endsWith('-pe')) || tz === 'America/Lima') return 'PEN';
+    if (/^Europe\//.test(tz) || langs.some((l) => /^(es-es|ca|fr|de|it|pt-pt|nl|el|fi|et|lv|lt|sk|sl|mt|ga|hr)(-|$)/.test(l))) return 'EUR';
+    return 'USD';
+  }
+
+  function savedCurrency() {
+    try {
+      const code = localStorage.getItem(CURRENCY_KEY);
+      return CURRENCIES[code] ? code : null;
+    } catch { return null; }
+  }
+
+  let activeCurrency = savedCurrency() || detectCurrency();
+  const currencyInfo = () => CURRENCIES[activeCurrency];
+
+  function setCurrency(code) {
+    if (!CURRENCIES[code]) return false;
+    activeCurrency = code;
+    try { localStorage.setItem(CURRENCY_KEY, code); } catch { /* modo privado */ }
+    return true;
+  }
+
+  /** Convierte un importe base USD y lo formatea en la moneda activa. */
+  function fmtMoney(usd, decimals) {
+    const info = currencyInfo();
+    const v = Number(usd || 0) * info.rate;
+    const useDecimals = decimals === undefined ? !Number.isInteger(v) : Boolean(decimals);
+    return info.symbol + v.toLocaleString('en-US', {
+      minimumFractionDigits: useDecimals ? 2 : 0,
+      maximumFractionDigits: useDecimals ? 2 : 0,
+    });
+  }
+
+  // Las apps internas (almacén, POS, hub) muestran importes de gestión en USD.
+  const INTERNAL_PATHS = [/^\/panel-de-almacen-y-ventas/, /^\/pedidos-y-pos/, /^\/hub-agente-ia/, /^\/iniciar-sesion/, /^\/registro/, /^\/tienda-virtual-realidad/];
+
+  function mountCurrencyPicker() {
+    if (!document.body || document.querySelector('[data-currency-picker]')) return;
+    if (INTERNAL_PATHS.some((re) => re.test(location.pathname))) return;
+    const wrap = document.createElement('label');
+    wrap.className = 'vm-currency';
+    wrap.setAttribute('data-currency-picker', '');
+    wrap.title = 'Moneda de visualización (tipo de cambio referencial)';
+    wrap.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">payments</span>
+      <select aria-label="Moneda de visualización">${Object.values(CURRENCIES).map((c) => `<option value="${c.code}"${c.code === activeCurrency ? ' selected' : ''}>${c.code} · ${c.symbol.trim()}</option>`).join('')}</select>`;
+    wrap.querySelector('select').addEventListener('change', (e) => {
+      if (setCurrency(e.target.value)) location.reload();
+    });
+    document.body.appendChild(wrap);
+  }
+
+  /** Sustituye el umbral de envío gratis ($49.99) por su equivalente local. */
+  function localizeThresholds() {
+    if (activeCurrency === 'USD') return;
+    const local = fmtMoney(49.99);
+    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const hits = [];
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      if (/\$49\.(?:99|900)/.test(node.nodeValue || '')) hits.push(node);
+    }
+    hits.forEach((node) => { node.nodeValue = node.nodeValue.replace(/\$49\.(?:99|900)/g, local); });
+  }
   function fmtQty(n) { return Number(n || 0).toLocaleString('es-CO'); }
   function esc(s) {
     return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -112,9 +193,42 @@
   const guestCart = {
     get() { try { return JSON.parse(localStorage.getItem(CART_KEY) || '[]'); } catch { return []; } },
     add(item) { const c = this.get(); c.push(item); localStorage.setItem(CART_KEY, JSON.stringify(c)); this.bump(); },
+    set(items) { localStorage.setItem(CART_KEY, JSON.stringify(Array.isArray(items) ? items : [])); this.bump(); },
     clear() { localStorage.removeItem(CART_KEY); this.bump(); },
     count() { return this.get().length; },
     bump() { window.dispatchEvent(new CustomEvent('vm:cart')); },
+  };
+
+  // ---------- lista de deseos (persistente en el navegador) ----------
+  // Se guardan los SKU: el catálogo y la ficha de producto solo marcan el
+  // corazón, y `/lista-de-deseos` resuelve nombre, precio y stock contra
+  // /api/products, así que un cambio de precio se ve al momento.
+  const WISH_KEY = 'vm_wishlist';
+  const wishlist = {
+    get() {
+      try {
+        const v = JSON.parse(localStorage.getItem(WISH_KEY) || '[]');
+        return Array.isArray(v) ? v.filter((s) => typeof s === 'string' && s) : [];
+      } catch { return []; }
+    },
+    has(sku) { return this.get().includes(String(sku || '')); },
+    add(sku) {
+      const s = String(sku || '');
+      if (!s || this.has(s)) return;
+      localStorage.setItem(WISH_KEY, JSON.stringify([...this.get(), s]));
+      this.bump();
+    },
+    remove(sku) {
+      localStorage.setItem(WISH_KEY, JSON.stringify(this.get().filter((x) => x !== String(sku || ''))));
+      this.bump();
+    },
+    toggle(sku) {
+      const had = this.has(sku);
+      if (had) this.remove(sku); else this.add(sku);
+      return !had;
+    },
+    count() { return this.get().length; },
+    bump() { window.dispatchEvent(new CustomEvent('vm:wishlist')); },
   };
 
   function updateCartBadge(force = 0) {
@@ -225,7 +339,8 @@
     if (!model || model === LOCAL_AI_LABEL) return 'Motor local';
     const tail = String(model).split('/').pop();
     const friendly =
-      /gemini/i.test(tail) ? 'Gemini'
+      /vivamoda|\baria\b/i.test(tail) ? 'Aria'
+        : /gemini/i.test(tail) ? 'Gemini'
         : /llama/i.test(tail) ? 'Llama'
           : /gpt|o\d|openai/i.test(tail) ? 'GPT'
             : /claude/i.test(tail) ? 'Claude'
@@ -444,6 +559,34 @@
     applyTheme(activeTheme() === 'dark' ? 'light' : 'dark');
   }
 
+  // Accesos rápidos a las experiencias IA en la cabecera de la tienda.
+  // Se inyectan antes del icono de la bolsa para que el generador y la RA
+  // queden a un clic desde catálogo, detalle, guía, carrito, etc.
+  const EXPERIENCE_LINKS = [
+    { href: '/generador-de-imagenes', icon: 'auto_awesome', label: 'Generador de imágenes IA' },
+    { href: '/lente-ar/', icon: 'photo_camera', label: 'Lente AR · pruébate accesorios' },
+    { href: '/ver-en-tu-espacio', icon: 'view_in_ar', label: 'Realidad aumentada' },
+    { href: '/ambientes-tienda', icon: 'grid_view', label: 'Tienda por cubículos' },
+  ];
+  const EXPERIENCE_HIDE = /^\/(iniciar-sesion|registro|pedidos-y-pos|panel-de-almacen-y-ventas|hub-agente-ia|tienda-virtual-realidad|ambientes-tienda|generador-de-imagenes|ver-en-tu-espacio|lente-ar)(\/|$)/;
+
+  function mountExperienceLinks() {
+    if (!document.body || EXPERIENCE_HIDE.test(location.pathname)) return;
+    if (document.querySelector('[data-vm-exp-link]')) return;
+    const cart = document.querySelector('header a[data-path="carrito-de-compras"], header a[href="/carrito-de-compras"]');
+    if (!cart || !cart.parentElement) return;
+    EXPERIENCE_LINKS.forEach((item) => {
+      const a = document.createElement('a');
+      a.href = item.href;
+      a.className = 'vm-head-action';
+      a.dataset.vmExpLink = '1';
+      a.title = item.label;
+      a.setAttribute('aria-label', item.label);
+      a.innerHTML = `<span class="material-symbols-outlined" aria-hidden="true">${item.icon}</span>`;
+      cart.parentElement.insertBefore(a, cart);
+    });
+  }
+
   function mountThemeToggle() {
     if (!document.body || document.querySelector('[data-theme-toggle]')) return;
     // La tienda VR es una experiencia inmersiva con su propia barra inferior:
@@ -473,8 +616,12 @@
     || (html.getAttribute('data-theme') ? activeTheme() : (prefersDark && prefersDark.matches ? 'dark' : 'light'));
   applyTheme(initialTheme, false);
   mountThemeToggle();
+  mountCurrencyPicker();
+  mountExperienceLinks();
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', mountThemeToggle, { once: true });
+    document.addEventListener('DOMContentLoaded', mountCurrencyPicker, { once: true });
+    document.addEventListener('DOMContentLoaded', mountExperienceLinks, { once: true });
   }
 
   // Si el usuario no ha elegido, seguir al sistema; sincronizar entre pestañas.
@@ -489,12 +636,39 @@
     else applyTheme(prefersDark && prefersDark.matches ? 'dark' : 'light', false);
   });
 
+  // Otra pestaña cambió la moneda: recargar para reformatear los importes.
+  window.addEventListener('storage', (e) => {
+    if (e.key === CURRENCY_KEY) location.reload();
+  });
+
   // Acceso directo para botones con onclick="toggleTheme()"
   window.toggleTheme = toggleTheme;
 
+  // Piezas que existen como modelo 3D en la vitrina AR (/ar-vitrina.html).
+  // El botón «Ver en AR» solo aparece en las prendas cuyo SKU está aquí: el
+  // resto del catálogo no tiene malla y no debe prometer esa experiencia.
+  const AR_PIEZAS = {
+    'VM-CAB-8850': { id: 'camiseta', nombre: 'Camiseta' },
+    'VM-DAM-SH39598728': { id: 'zapatos', nombre: 'Zapatos' },
+    'VM-DAM-SH36041801': { id: 'gafas', nombre: 'Gafas de sol' },
+    'VM-DAM-SH41122801': { id: 'bolso', nombre: 'Bolso' },
+    'VM-CAB-SH39952822': { id: 'sudadera', nombre: 'Sudadera' },
+  };
+  const arDeSku = (sku) => AR_PIEZAS[String(sku || '').toUpperCase()] || null;
+
   window.VM = {
+    arDeSku, AR_PIEZAS,
     api, refreshMe, getUser, getToken, setSession, clearSession, requireRole, homeForRole, ROUTES, fixLinks,
-    fmtUSD, fmtCOP, fmtQty, esc, initials, timeAgo, qs, toast, addToCart, updateCartBadge, refreshCartBadge,
+    fmtUSD, fmtCOP, fmtMoney, fmtQty, esc, initials, timeAgo, qs, toast, addToCart, updateCartBadge, refreshCartBadge, wishlist,
+    currency: {
+      currencies: CURRENCIES,
+      detect: detectCurrency,
+      current: () => activeCurrency,
+      info: currencyInfo,
+      set: setCurrency,
+      convert: (usd) => Number(usd || 0) * currencyInfo().rate,
+      format: fmtMoney,
+    },
     modelShortName, modelChipHtml,
     aiChat, aiSessionKey, aiSessionReset, aiFeedback, aiExtrasHtml, aiTypingHtml,
     paintUserChip, guestCart, elFromText, closestByTag, plural,
@@ -511,6 +685,7 @@
         el.textContent = el.textContent.replace(/\$49\.900/g, '$49.99');
       }
     });
+    localizeThresholds();
     updateCartBadge();
   });
 })();

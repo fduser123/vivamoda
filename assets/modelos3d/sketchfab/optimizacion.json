@@ -1,0 +1,309 @@
+[
+  {
+    "slug": "vestido-blanco",
+    "nombre": "White Evening Gown Dress",
+    "autor": "Style3D CG",
+    "archivo": "/models/exhibidores/sketchfab/vestido-blanco.glb",
+    "bytes": 1565876,
+    "triangulosAntes": 185902,
+    "triangulosDespues": 15990,
+    "dimensionesNormalizadas": [
+      0.2928,
+      0.2288,
+      1.0
+    ],
+    "texturas": [
+      {
+        "nombre": "uniform_1001_baseColor.png",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "uniform_1001_baseColor.png",
+        "empaquetada": true
+      },
+      {
+        "nombre": "uniform_1001_emissive.png",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "uniform_1001_emissive.png",
+        "empaquetada": true
+      },
+      {
+        "nombre": "uniform_1001_metallicRoughness.png",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "uniform_1001_metallicRoughness.png",
+        "empaquetada": true
+      },
+      {
+        "nombre": "uniform_1001_normal.png",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "uniform_1001_normal.png",
+        "empaquetada": true
+      }
+    ]
+  },
+  {
+    "slug": "bolso-simple",
+    "nombre": "Simple Handbag (Mockup Asset) GameReady",
+    "autor": "kane_sk06",
+    "archivo": "/models/exhibidores/sketchfab/bolso-simple.glb",
+    "bytes": 1707488,
+    "triangulosAntes": 36660,
+    "triangulosDespues": 9000,
+    "dimensionesNormalizadas": [
+      0.9196,
+      0.2863,
+      1.0
+    ],
+    "texturas": [
+      {
+        "nombre": "Material.001_baseColor.png",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "Material.001_baseColor.png",
+        "empaquetada": true
+      },
+      {
+        "nombre": "Material.001_metallicRoughness.png",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "Material.001_metallicRoughness.png",
+        "empaquetada": true
+      },
+      {
+        "nombre": "Material.001_normal.png",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "Material.001_normal.png",
+        "empaquetada": true
+      }
+    ]
+  },
+  {
+    "slug": "collar-oro",
+    "nombre": "Gold necklace / chain",
+    "autor": "Mckai",
+    "archivo": "/models/exhibidores/sketchfab/collar-oro.glb",
+    "bytes": 651396,
+    "triangulosAntes": 26304,
+    "triangulosDespues": 6999,
+    "dimensionesNormalizadas": [
+      0.7283,
+      1.0,
+      0.8934
+    ],
+    "texturas": []
+  },
+  {
+    "slug": "pantalon",
+    "nombre": "pants",
+    "autor": "MalahovaVladislava",
+    "archivo": "/models/exhibidores/sketchfab/pantalon.glb",
+    "bytes": 2976592,
+    "triangulosAntes": 76048,
+    "triangulosDespues": 11999,
+    "dimensionesNormalizadas": [
+      0.4144,
+      0.266,
+      1.0
+    ],
+    "texturas": [
+      {
+        "nombre": "Material_baseColor.png",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "Material_baseColor.png",
+        "empaquetada": true
+      },
+      {
+        "nombre": "Material_normal.png",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "Material_normal.png",
+        "empaquetada": true
+      }
+    ]
+  },
+  {
+    "slug": "camisa-formal",
+    "nombre": "Realistic Dress Shirt",
+    "autor": "MotionStudioArts",
+    "archivo": "/models/exhibidores/sketchfab/camisa-formal.glb",
+    "bytes": 706540,
+    "triangulosAntes": 139418,
+    "triangulosDespues": 14473,
+    "dimensionesNormalizadas": [
+      1.0,
+      0.2724,
+      0.6776
+    ],
+    "texturas": [
+      {
+        "nombre": "Back_diffuse.jpeg",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "Back_diffuse.jpeg",
+        "empaquetada": true
+      },
+      {
+        "nombre": "Back_normal.png",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "Back_normal.png",
+        "empaquetada": true
+      },
+      {
+        "nombre": "Cuffs_Boundry_diffuse.jpeg",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "Cuffs_Boundry_diffuse.jpeg",
+        "empaquetada": true
+      },
+      {
+        "nombre": "Cuffs_Boundry_normal.png",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "Cuffs_Boundry_normal.png",
+        "empaquetada": true
+      },
+      {
+        "nombre": "Front_diffuse.jpeg",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "Front_diffuse.jpeg",
+        "empaquetada": true
+      },
+      {
+        "nombre": "Front_normal.png",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "Front_normal.png",
+        "empaquetada": true
+      },
+      {
+        "nombre": "Sleeve_Left_diffuse.jpeg",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "Sleeve_Left_diffuse.jpeg",
+        "empaquetada": true
+      },
+      {
+        "nombre": "Sleeve_Left_normal.png",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "Sleeve_Left_normal.png",
+        "empaquetada": true
+      },
+      {
+        "nombre": "Sleeve_Right_diffuse.jpeg",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "Sleeve_Right_diffuse.jpeg",
+        "empaquetada": true
+      },
+      {
+        "nombre": "Sleeve_Right_normal.png",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "Sleeve_Right_normal.png",
+        "empaquetada": true
+      }
+    ]
+  },
+  {
+    "slug": "chaqueta-denim",
+    "nombre": "Modern Denim Jacket",
+    "autor": "OsvaldoOrtega",
+    "archivo": "/models/exhibidores/sketchfab/chaqueta-denim.glb",
+    "bytes": 4091844,
+    "triangulosAntes": 13933,
+    "triangulosDespues": 10158,
+    "dimensionesNormalizadas": [
+      1.0,
+      0.257,
+      0.5347
+    ],
+    "texturas": [
+      {
+        "nombre": "Jacket_baseColor.jpeg",
+        "ancho": 2048,
+        "alto": 2048,
+        "archivo": "Jacket_baseColor.jpeg",
+        "empaquetada": true
+      },
+      {
+        "nombre": "Jacket_metallicRoughness.png",
+        "ancho": 2048,
+        "alto": 2048,
+        "archivo": "Jacket_metallicRoughness.png",
+        "empaquetada": true
+      },
+      {
+        "nombre": "Jacket_normal.png",
+        "ancho": 2048,
+        "alto": 2048,
+        "archivo": "Jacket_normal.png",
+        "empaquetada": true
+      }
+    ]
+  },
+  {
+    "slug": "zapatillas-beige",
+    "nombre": "beige cute Sneakers",
+    "autor": "biea5930",
+    "archivo": "/models/exhibidores/sketchfab/zapatillas-beige.glb",
+    "bytes": 1769320,
+    "triangulosAntes": 210690,
+    "triangulosDespues": 13992,
+    "dimensionesNormalizadas": [
+      1.0,
+      0.7635,
+      0.6565
+    ],
+    "texturas": [
+      {
+        "nombre": "shoe_rubberBottom_baseColor.jpeg",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "shoe_rubberBottom_baseColor.jpeg",
+        "empaquetada": true
+      },
+      {
+        "nombre": "shoe_rubberBottom_metallicRoughness.png",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "shoe_rubberBottom_metallicRoughness.png",
+        "empaquetada": true
+      },
+      {
+        "nombre": "shoe_rubberBottom_normal.jpeg",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "shoe_rubberBottom_normal.jpeg",
+        "empaquetada": true
+      },
+      {
+        "nombre": "shoeMAIN_baseColor.jpeg",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "shoeMAIN_baseColor.jpeg",
+        "empaquetada": true
+      },
+      {
+        "nombre": "shoeMAIN_metallicRoughness.png",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "shoeMAIN_metallicRoughness.png",
+        "empaquetada": true
+      },
+      {
+        "nombre": "shoeMAIN_normal.jpeg",
+        "ancho": 4096,
+        "alto": 4096,
+        "archivo": "shoeMAIN_normal.jpeg",
+        "empaquetada": true
+      }
+    ]
+  }
+]

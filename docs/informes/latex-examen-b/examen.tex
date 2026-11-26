@@ -1,0 +1,371 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[spanish,es-noshorthands,es-tabla]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2.2cm,top=2.4cm,bottom=2.4cm]{geometry}
+\usepackage{microtype}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{colortbl}
+\usepackage{enumitem}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{textcomp}
+\usepackage[hidelinks]{hyperref}
+\setlength{\emergencystretch}{3em}
+% Modelo RGB y no HTML: xcolor guarda los colores HTML como texto con «#» y,
+% al usarlos dentro de una definición (titlesec), el «#» se duplica y falla.
+\definecolor{verde}{RGB}{46,125,50}
+\definecolor{ambar}{RGB}{249,168,37}
+\definecolor{rojo}{RGB}{198,40,40}
+\definecolor{gris}{RGB}{117,117,117}
+\definecolor{azul}{RGB}{21,101,192}
+\titleformat{\section}{\normalfont\Large\bfseries\color{azul}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing{\section}{0pt}{1.1\baselineskip}{0.5\baselineskip}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small VivaModa · Examen de simulación B}
+\fancyhead[R]{\small\thepage}
+\renewcommand{\headrulewidth}{0.3pt}
+
+\begin{document}
+\begin{titlepage}\centering
+\vspace*{2.2cm}
+{\Huge\bfseries\color{azul} VivaModa\par}
+\vspace{0.4cm}
+{\LARGE Examen de simulación B\par}
+\vspace{0.3cm}
+{\large 10 preguntas generales + 10 sobre el proyecto\par}
+\vspace{1.6cm}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.32\textwidth}>{\raggedright\arraybackslash}p{0.56\textwidth}@{}}
+\toprule
+\textbf{\textbf{Asignatura}} & Inteligencia Artificial --- II (Mitad de ciclo) \\
+\textbf{\textbf{Modalidad}} & Simulación B: teoría general + defensa del proyecto \\
+\textbf{\textbf{Tiempo sugerido}} & Parte A: 15 minutos \textperiodcentered{} Parte B: 45 minutos de exposición \\
+\textbf{\textbf{Puntaje}} & Parte A: 10 $\times$ 1 punto \textperiodcentered{} Parte B: 10 $\times$ 3 puntos \textperiodcentered{} Total 40 \\
+\textbf{\textbf{Diferencia con el simulacro A}} & La parte A no menciona el proyecto: es teoría del balotario. La parte B es íntegramente sobre VivaModa. \\
+
+\bottomrule
+\end{tabular}
+\vfill
+{\small Generado desde \texttt{docs/informes/EXAMEN-SIMULACION-VIVAMODA-B.md}\par}
+\end{titlepage}
+\tableofcontents
+\clearpage
+
+
+
+\textbf{Instrucciones.} En la parte A marca \textbf{una sola} opción por pregunta; las incorrectas no restan, pero dos marcas anulan la pregunta. En la parte B cada respuesta debe apoyarse en un archivo, una ruta o una cifra del proyecto. Al final están la clave comentada y la rúbrica.
+
+
+\section{PARTE A \textperiodcentered{} 10 preguntas generales para marcar}
+
+\textbf{A1.} ¿Cuál es la diferencia fundamental entre un pipeline ETL y uno ELT?
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A)} ETL se escribe en Python y ELT se escribe en SQL.
+\item \textbf{B)} ETL transforma antes de cargar; ELT carga primero y transforma dentro del destino.
+\item \textbf{C)} ETL solo sirve para datos no estructurados.
+\item \textbf{D)} ELT no permite aplicar transformaciones.
+\end{itemize}
+
+\textbf{A2.} La métrica definida como VP / (VP + FP) se denomina:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A)} Precisión.
+\item \textbf{B)} Recall.
+\item \textbf{C)} F1-score.
+\item \textbf{D)} Exactitud (accuracy).
+\end{itemize}
+
+\textbf{A3.} Para una clasificación multiclase con clases mutuamente excluyentes, la activación de salida adecuada es:
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A)} ReLU.
+\item \textbf{B)} Sigmoide.
+\item \textbf{C)} Lineal.
+\item \textbf{D)} Softmax.
+\end{itemize}
+
+\textbf{A4.} ¿Qué técnica de regularización apaga aleatoriamente una fracción de neuronas en cada paso del entrenamiento?
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A)} Batch normalization.
+\item \textbf{B)} Weight decay.
+\item \textbf{C)} Dropout.
+\item \textbf{D)} Early stopping.
+\end{itemize}
+
+\textbf{A5.} ¿Qué índice de vecinos más cercanos aproximados (ANN) se usa habitualmente por su equilibrio entre velocidad y precisión?
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A)} B-tree.
+\item \textbf{B)} HNSW.
+\item \textbf{C)} Hash plano.
+\item \textbf{D)} GiST.
+\end{itemize}
+
+\textbf{A6.} ¿Qué cabecera HTTP debe configurar el backend para permitir peticiones desde otro origen?
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A)} \texttt{Content-Type}.
+\item \textbf{B)} \texttt{Authorization}.
+\item \textbf{C)} \texttt{X-Frame-Options}.
+\item \textbf{D)} \texttt{Access-Control-Allow-Origin}.
+\end{itemize}
+
+\textbf{A7.} En una arquitectura RAG, ¿cuál es la función de la base de datos vectorial?
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A)} Recuperar los fragmentos más similares a la consulta para acotar el contexto.
+\item \textbf{B)} Entrenar el modelo de lenguaje.
+\item \textbf{C)} Comprimir el prompt antes de enviarlo.
+\item \textbf{D)} Guardar las claves de API del proveedor.
+\end{itemize}
+
+\textbf{A8.} Con un 99 \% de casos negativos, ¿qué métrica resulta engañosa?
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A)} ROC-AUC.
+\item \textbf{B)} F1-score.
+\item \textbf{C)} Accuracy (exactitud).
+\item \textbf{D)} Recall.
+\end{itemize}
+
+\textbf{A9.} ¿Qué ventaja ofrece ONNX frente al framework de entrenamiento al servir un modelo en producción?
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A)} Permite entrenar más rápido.
+\item \textbf{B)} Es un runtime de solo inferencia, portable y más ligero.
+\item \textbf{C)} Sustituye a la base de datos.
+\item \textbf{D)} Evita tener que validar la entrada.
+\end{itemize}
+
+\textbf{A10.} ¿Qué protocolo es el estándar para audio y vídeo bidireccional de ultrabaja latencia?
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A)} WebRTC.
+\item \textbf{B)} Server-Sent Events.
+\item \textbf{C)} HTTP polling.
+\item \textbf{D)} FTP.
+\end{itemize}
+
+
+
+
+
+\section{PARTE B \textperiodcentered{} 10 preguntas para exhibir sobre VivaModa}
+
+\begin{quote}Cada pregunta se responde en 4-6 minutos. Debajo está lo que el jurado espera oír, la evidencia en el repositorio y el error típico que conviene evitar.\end{quote}
+
+\medskip\noindent\textbf{\textcolor{azul}{B1. Describa el esquema de datos de la IA: qué guarda cada tabla y por qué vive en PostgreSQL.}}\par\nopagebreak
+
+\emph{Debe cubrir:} \texttt{ai\_\allowbreak sessions} (hilo de conversación), \texttt{ai\_\allowbreak memory} (hechos con confianza y fuente), \texttt{ai\_\allowbreak events} (señales de interés), \texttt{ai\_\allowbreak usage} (tokens, costo, latencia), \texttt{product\_\allowbreak embeddings} (512-d con HNSW), \texttt{ai\_\allowbreak jobs} (cola), \texttt{model\_\allowbreak runs} y \texttt{drift\_\allowbreak metrics}; ventaja de tener negocio y vectores en el mismo motor.
+
+\emph{Evidencia:} \texttt{backend/\allowbreak src/\allowbreak schema.sql}, \texttt{db/\allowbreak migrations/\allowbreak 001\_\allowbreak ai\_\allowbreak core.sql}, \texttt{003\_\allowbreak ai\_\allowbreak jobs.sql}.
+
+\emph{Error típico:} enumerar tablas sin explicar qué decisión habilita cada una.
+
+
+\medskip\noindent\textbf{\textcolor{azul}{B2. Explique los guardrails en capas y qué ataque detiene cada una.}}\par\nopagebreak
+
+\emph{Debe cubrir:} moderación determinista (inyección de prompt, jailbreak, exfiltración de secretos, tokens especiales), rate limit por usuario/IP con 429 y \texttt{Retry-After}, presupuesto diario en USD, SQL en transacción \texttt{READ ONLY} y telemetría \texttt{ai\_\allowbreak usage}.
+
+\emph{Evidencia:} \texttt{services/\allowbreak moderation.js}, \texttt{middleware/\allowbreak ai-guard.js}, \texttt{routes/\allowbreak admin-ia.js}.
+
+\emph{Error típico:} decir \guillemotleft{}el prompt lo prohíbe\guillemotright{}: el prompt no es un control de seguridad.
+
+
+\medskip\noindent\textbf{\textcolor{azul}{B3. ¿Cómo se mide la calidad del RAG y qué haría si el resultado bajara?}}\par\nopagebreak
+
+\emph{Debe cubrir:} gold set de 200 consultas, Recall@10 (90,8 \% medido), MRR, \emph{grounding} 100 \% (10/10), p95 de 2.890 ms; si baja: cross-encoder, búsqueda híbrida, revisar chunking y filtros, ampliar el gold set.
+
+\emph{Evidencia:} \texttt{ai/\allowbreak eval/\allowbreak generar\_\allowbreak gold\_\allowbreak set.mjs}, \texttt{ai/\allowbreak evaluar\_\allowbreak rag.mjs}, \texttt{ai/\allowbreak validar\_\allowbreak fase1.mjs}, \texttt{ai/\allowbreak informe-validacion.json}.
+
+\emph{Error típico:} responder \guillemotleft{}se prueba a mano\guillemotright{}; hay un conjunto y métricas reproducibles.
+
+
+\medskip\noindent\textbf{\textcolor{azul}{B4. Explique la cola \texttt{ai\_\allowbreak jobs}: estados, reintentos y qué pasa si un trabajo queda colgado.}}\par\nopagebreak
+
+\emph{Debe cubrir:} \texttt{FOR UPDATE SKIP LOCKED} para que dos workers no tomen el mismo trabajo, \texttt{max\_\allowbreak attempts}, \emph{backoff}, recuperación de trabajos a los 30 minutos, idempotencia por \texttt{--force}/\texttt{ON CONFLICT}, y por qué la API no espera al trabajo.
+
+\emph{Evidencia:} \texttt{db/\allowbreak migrations/\allowbreak 003\_\allowbreak ai\_\allowbreak jobs.sql}, \texttt{src/\allowbreak jobs/\allowbreak worker.js}, \texttt{src/\allowbreak routes/\allowbreak admin-ia.js}.
+
+\emph{Error típico:} describirlo como un cron; es una cola con estado y reintentos.
+
+
+\medskip\noindent\textbf{\textcolor{azul}{B5. ¿Cómo entrena y sirve el recomendador de dos torres?}}\par\nopagebreak
+
+\emph{Debe cubrir:} entrena en Python (\texttt{train\_\allowbreak two\_\allowbreak tower.py}) y deja tres artefactos (vectores de ítem 128-d, pesos de la torre de usuario, métricas); Node infiere con producto escalar sobre 353 ítems, sin GPU ni proceso Python por petición; pesos por evento (vista 1,0 \textperiodcentered{} clic 1,5 \textperiodcentered{} carrito 2,5 \textperiodcentered{} compra 3,0); si faltan los artefactos, degrada a popularidad.
+
+\emph{Evidencia:} \texttt{ai/\allowbreak train\_\allowbreak two\_\allowbreak tower.py}, \texttt{services/\allowbreak recommender.js}, \texttt{ai/\allowbreak models/\allowbreak two\_\allowbreak tower.json}.
+
+\emph{Error típico:} decir que el modelo \guillemotleft{}se ejecuta en Python\guillemotright{} en cada recomendación.
+
+
+\medskip\noindent\textbf{\textcolor{azul}{B6. Explique la migración de moneda y por qué importa para los modelos.}}\par\nopagebreak
+
+\emph{Debe cubrir:} productos externos en USD, migración de los datos demo desde COP con tasa fija (1 USD = 3.950 COP), \texttt{compare\_\allowbreak at} para el precio tachado, \texttt{fmtUSD} en el frontend; sin una unidad consistente, las series de ventas y los precios que alimentan la demanda no son comparables.
+
+\emph{Evidencia:} \texttt{services/\allowbreak currency.js}, \texttt{src/\allowbreak seed-external.js}, \texttt{public/\allowbreak js/\allowbreak common.js}.
+
+\emph{Error típico:} tratarlo como un detalle de formato y no como un problema de calidad de datos.
+
+
+\medskip\noindent\textbf{\textcolor{azul}{B7. ¿Cómo se evita que el text-to-SQL dañe la base o filtre datos?}}\par\nopagebreak
+
+\emph{Debe cubrir:} transacción \texttt{READ ONLY}, validación de la consulta, límites de filas y tiempo, ejecución con un rol restringido, y por qué el prompt por sí solo no basta.
+
+\emph{Evidencia:} \texttt{routes/\allowbreak admin-ia.js}, \texttt{services/\allowbreak ai-admin.js}, \texttt{middleware/\allowbreak validate.js}.
+
+\emph{Error típico:} confiar en que el modelo \guillemotleft{}no va a escribir un DELETE\guillemotright{}.
+
+
+\medskip\noindent\textbf{\textcolor{azul}{B8. ¿Qué ocurre cuando el proveedor de LLM falla o no hay clave?}}\par\nopagebreak
+
+\emph{Debe cubrir:} \texttt{llm-provider.js} resuelve por prioridad (API compatible $\rightarrow$ proveedor forzado $\rightarrow$ Gemini $\rightarrow$ DeepSeek $\rightarrow$ OpenRouter); sin proveedor responde el motor local de reglas; la respuesta incluye \texttt{llmError}; \texttt{ai\_\allowbreak usage} registra el fallo; el cost guard falla abierto para no dejar la tienda sin asistente.
+
+\emph{Evidencia:} \texttt{services/\allowbreak llm-provider.js}, \texttt{services/\allowbreak stylist.js}, \texttt{middleware/\allowbreak ai-guard.js}.
+
+\emph{Error típico:} decir que \guillemotleft{}la IA se cae\guillemotright{}: hay degradación explícita y medida.
+
+
+\medskip\noindent\textbf{\textcolor{azul}{B9. La lente AR funciona sin backend. Explique cómo y qué implica para la privacidad.}}\par\nopagebreak
+
+\emph{Debe cubrir:} \texttt{ar-lens/\allowbreak servidor.js} sirve la página por su cuenta; MediaPipe (cara, pose, manos) corre en el navegador con WASM/GPU; el vídeo de la cámara no sale del dispositivo; el backend solo monta la carpeta en \texttt{/\allowbreak lente-ar/\allowbreak } con los MIME de los modelos.
+
+\emph{Evidencia:} \texttt{ar-lens/\allowbreak servidor.js}, \texttt{ar-lens/\allowbreak lente.js}, \texttt{src/\allowbreak server.js} (montaje \texttt{/\allowbreak lente-ar}).
+
+\emph{Error típico:} suponer que el vídeo se procesa en el servidor.
+
+
+\medskip\noindent\textbf{\textcolor{azul}{B10. ¿Qué demuestra que el sistema se puede levantar desde cero y qué falta para producción?}}\par\nopagebreak
+
+\emph{Debe cubrir:} \texttt{docker compose} con PostgreSQL 16 + pgvector, migraciones 001-005 idempotentes, \texttt{seed} automático, \texttt{npm run test:smoke} en CI; falta CI/CD de despliegue, \emph{staging}, A/B testing, registro formal de modelos y visemas.
+
+\emph{Evidencia:} \texttt{backend/\allowbreak docker-compose.yml}, \texttt{db/\allowbreak migrations/\allowbreak }, \texttt{test/\allowbreak smoke.mjs}, \texttt{.github/\allowbreak }, \texttt{deploy/\allowbreak DESPLIEGUE.md}.
+
+\emph{Error típico:} confundir \guillemotleft{}funciona en mi máquina\guillemotright{} con reproducibilidad.
+
+
+\section{Rúbrica de evaluación}
+
+\begingroup\footnotesize\sloppy
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.3233\textwidth}>{\raggedright\arraybackslash}p{0.3233\textwidth}>{\raggedright\arraybackslash}p{0.3233\textwidth}@{}}
+\toprule
+\textbf{Criterio} & \textbf{Puntos} & \textbf{Qué se mira} \\
+\midrule
+\endhead
+Parte A & 10 & Una opción correcta por pregunta (1 punto cada una). \\
+Precisión técnica & 10 & Vocabulario correcto, sin inventar métricas ni rutas. \\
+Evidencia en el proyecto & 10 & Cada respuesta nombra archivo, ruta o cifra real. \\
+Honestidad sobre límites & 5 & Reconoce brechas sin excusas. \\
+Claridad expositiva & 5 & Respuesta ordenada, con cierre que responde la pregunta. \\
+\textbf{Total} & \textbf{40} & -- \\
+\bottomrule
+\end{longtable}
+\endgroup\par\medskip
+
+\textbf{Reparto sugerido del tiempo en la parte B:} 1 minuto para la tesis, 3 minutos de desarrollo con evidencia, 1 minuto de límites y cierre.
+
+
+\section{Cómo usar este simulacro}
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+\item Resuelve la parte A sin mirar la clave: es teoría pura, sin pistas del proyecto.
+\item En la parte B, escribe tres palabras por pregunta (tesis, evidencia, límite) y expón cronometrando.
+\item Si una respuesta de la parte B no cita un archivo, considérala incompleta.
+\end{enumerate}
+
+\clearpage
+\section*{Hoja de respuestas}
+\addcontentsline{toc}{section}{Hoja de respuestas}
+\noindent\begin{tabular}{@{}p{0.52\textwidth}p{0.40\textwidth}@{}}
+Apellidos y nombres: \hrulefill & Fecha: \hrulefill \\
+\end{tabular}
+\vspace{0.8cm}
+\noindent\textbf{PARTE A · marcar una sola opción por pregunta}\par\smallskip
+\noindent{\footnotesize Una marca por fila; dos marcas anulan la pregunta. Las incorrectas no restan.}\par\medskip
+\begin{center}\renewcommand{\arraystretch}{1.20}
+\begin{tabular}{|c|c|c|c|c|}
+\hline
+\textbf{N.\textsuperscript{o}} & \textbf{A} & \textbf{B} & \textbf{C} & \textbf{D} \\
+\hline
+1 & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ \\ \hline
+2 & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ \\ \hline
+3 & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ \\ \hline
+4 & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ \\ \hline
+5 & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ \\ \hline
+6 & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ \\ \hline
+7 & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ \\ \hline
+8 & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ \\ \hline
+9 & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ \\ \hline
+10 & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ & $\bigcirc$ \\ \hline
+\end{tabular}
+\end{center}
+\vspace{0.5cm}
+\noindent Parte A: \framebox[1.7cm]{\rule{0pt}{1.0ex}} / 10 \hfill Parte B (docente): \framebox[1.7cm]{\rule{0pt}{1.0ex}} / 30 \hfill Total: \framebox[1.7cm]{\rule{0pt}{1.0ex}} / 40\par
+\vspace{0.6cm}
+\noindent\textbf{PARTE B · una línea por respuesta: tesis, evidencia y límite}\par\medskip
+\begin{enumerate}[leftmargin=1.9em,itemsep=0.5em,topsep=2pt]
+\item \hrulefill
+\item \hrulefill
+\item \hrulefill
+\item \hrulefill
+\item \hrulefill
+\item \hrulefill
+\item \hrulefill
+\item \hrulefill
+\item \hrulefill
+\item \hrulefill
+\end{enumerate}
+\section{Clave comentada (parte A)}
+
+\begingroup\footnotesize\sloppy
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.3233\textwidth}>{\raggedright\arraybackslash}p{0.3233\textwidth}>{\raggedright\arraybackslash}p{0.3233\textwidth}@{}}
+\toprule
+\textbf{\#} & \textbf{Respuesta} & \textbf{Por qué} \\
+\midrule
+\endhead
+A1 & \textbf{B} & ETL transforma antes de cargar; ELT aprovecha el cómputo del destino y transforma después. \\
+A2 & \textbf{A} & VP/(VP+FP) es precisión: de lo que marqué positivo, cuánto lo era. \\
+A3 & \textbf{D} & Softmax convierte las salidas en una distribución que suma 1. \\
+A4 & \textbf{C} & Dropout desactiva neuronas al azar solo durante el entrenamiento. \\
+A5 & \textbf{B} & HNSW es el índice ANN de referencia por su recall y velocidad. \\
+A6 & \textbf{D} & \texttt{Access-Control-Allow-Origin} habilita el origen; el preflight añade métodos y cabeceras. \\
+A7 & \textbf{A} & La base vectorial recupera contexto; no entrena ni comprime nada. \\
+A8 & \textbf{C} & Predecir siempre la clase mayoritaria da 99 \% de exactitud y cero utilidad. \\
+A9 & \textbf{B} & ONNX separa el modelo del framework: inferencia portable y sin dependencias de entrenamiento. \\
+A10 & \textbf{A} & WebRTC transporta audio y vídeo en tiempo real; SSE solo va del servidor al cliente. \\
+\bottomrule
+\end{longtable}
+\endgroup\par\medskip
+
+
+
+\clearpage
+\section*{Clave y puntaje · recortar antes de aplicar}
+\addcontentsline{toc}{section}{Clave y puntaje}
+\noindent\textbf{Parte A · 1 punto por acierto}\par\medskip
+\begin{center}\renewcommand{\arraystretch}{1.4}
+\begin{tabular}{|c|c|c|c|c|c|c|c|c|c|}
+\hline
+\textbf{A1} & \textbf{A2} & \textbf{A3} & \textbf{A4} & \textbf{A5} & \textbf{A6} & \textbf{A7} & \textbf{A8} & \textbf{A9} & \textbf{A10} \\
+\hline
+\textbf{B} & \textbf{A} & \textbf{D} & \textbf{C} & \textbf{B} & \textbf{D} & \textbf{A} & \textbf{C} & \textbf{B} & \textbf{A} \\
+\hline
+\end{tabular}
+\end{center}
+\medskip
+\noindent\textbf{Parte B · 3 puntos por pregunta}\par\smallskip
+\noindent 1 punto por la tesis correcta, 1 por la evidencia en un archivo del proyecto y 1 por reconocer el límite o la decisión tomada. Una respuesta sin archivo citado no pasa de 1 punto.
+\vspace{1.2cm}
+\noindent\begin{tabular}{@{}p{0.45\textwidth}p{0.45\textwidth}@{}}
+Docente: \hrulefill & Fecha: \hrulefill \\
+\end{tabular}
+\end{document}

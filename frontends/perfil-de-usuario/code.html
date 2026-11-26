@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Mi cuenta · VivaModa</title>
+<meta name="description" content="Tus datos, preferencias de estilo y accesos rápidos a pedidos, deseos y bolsa en VivaModa."/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="/css/tienda-pages.css"/>
+</head>
+<body class="vm-body">
+<a class="vm-skip" href="#contenido">Saltar al contenido</a>
+
+<header class="vm-head">
+  <div class="vm-container vm-head__row">
+    <a class="vm-brand" href="/catalogo-de-productos" aria-label="VivaModa, ir al catálogo">
+      <span class="vm-brand__mark" aria-hidden="true">VM</span>
+      <span class="vm-brand__name">VivaModa</span>
+    </a>
+    <nav class="vm-nav" aria-label="Categorías">
+      <a href="/catalogo-de-productos">Damas</a>
+      <a href="/catalogo-caballeros">Caballeros</a>
+      <a href="/catalogo-ninos">Niños</a>
+      <a href="/novedades">Novedades</a>
+      <a href="/ofertas-flash">Ofertas</a>
+      <a href="/tienda-virtual-realidad">Tienda VR</a>
+    </nav>
+    <div class="vm-actions">
+      <a class="vm-iconbtn" href="/lista-de-deseos" data-path="lista-de-deseos" aria-label="Lista de deseos">
+        <span class="material-symbols-outlined">favorite</span>
+      </a>
+      <a class="vm-iconbtn" href="/carrito-de-compras" data-path="carrito-de-compras" aria-label="Bolsa de compra">
+        <span class="material-symbols-outlined">shopping_bag</span>
+        <span class="vm-badge rounded-full">0</span>
+      </a>
+      <a class="vm-account" href="/perfil-de-usuario" data-path="perfil-de-usuario" aria-current="page">
+        <span class="material-symbols-outlined">person</span>
+        <span class="vm-account__label">Mi cuenta</span>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main class="vm-container vm-page" id="contenido">
+  <header class="vm-masthead">
+    <div>
+      <h1 class="vm-title">Mi cuenta</h1>
+      <p class="vm-lede">Tus datos de contacto, tus preferencias de estilo y el acceso a lo que tienes pendiente.</p>
+    </div>
+    <p class="vm-masthead__aside" id="profileMeta"><b>—</b>sesión</p>
+  </header>
+
+  <div class="vm-split vm-section">
+    <section class="vm-stack" aria-labelledby="datosTitle">
+      <div class="vm-panel" id="profileGate" aria-live="polite">
+        <div class="vm-empty">
+          <span class="material-symbols-outlined">progress_activity</span>
+          <p>Comprobando tu sesión…</p>
+        </div>
+      </div>
+
+      <form class="vm-panel vm-stack" id="profileForm" hidden aria-labelledby="datosTitle">
+        <div>
+          <h2 class="vm-h2" id="datosTitle">Datos de contacto</h2>
+          <p class="vm-lede">Los usamos para avisarte del estado de tus pedidos. El correo no se puede cambiar aquí.</p>
+        </div>
+        <div class="vm-formgrid">
+          <div class="vm-field">
+            <label for="pfName">Nombre completo</label>
+            <input class="vm-input" id="pfName" name="fullName" type="text" autocomplete="name" required/>
+          </div>
+          <div class="vm-field">
+            <label for="pfPhone">Teléfono</label>
+            <input class="vm-input" id="pfPhone" name="phone" type="tel" autocomplete="tel" placeholder="+57 300 000 0000"/>
+          </div>
+        </div>
+        <div class="vm-field">
+          <label for="pfEmail">Correo electrónico</label>
+          <input class="vm-input" id="pfEmail" type="email" readonly aria-describedby="pfEmailHint"/>
+          <span class="vm-hint" id="pfEmailHint">Escribe a atención al cliente si necesitas cambiar el correo de la cuenta.</span>
+        </div>
+        <div class="vm-field">
+          <span style="font-size:12.5px;font-weight:600;color:var(--text-muted)">Qué te interesa ver primero</span>
+          <div class="vm-checks" id="pfInterests">
+            <label><input type="checkbox" value="damas"/> Damas</label>
+            <label><input type="checkbox" value="caballeros"/> Caballeros</label>
+            <label><input type="checkbox" value="ninos"/> Niños</label>
+            <label><input type="checkbox" value="calzado"/> Calzado</label>
+            <label><input type="checkbox" value="accesorios"/> Accesorios</label>
+          </div>
+        </div>
+        <div class="vm-btnrow">
+          <button class="vm-btn" type="submit" id="pfSave">Guardar cambios</button>
+          <button class="vm-btn vm-btn--ghost" type="button" id="pfReload">Descartar</button>
+        </div>
+        <p class="vm-note" id="pfStatus" role="status" aria-live="polite"></p>
+      </form>
+
+      <section class="vm-panel" aria-labelledby="prefTitle">
+        <h2 class="vm-h2" id="prefTitle">Talla y medidas</h2>
+        <p class="vm-lede">Guarda tu talla habitual para que la ficha de cada prenda la marque como disponible.</p>
+        <div class="vm-formgrid" style="margin-top:16px">
+          <div class="vm-field">
+            <label for="pfSize">Talla habitual (parte superior)</label>
+            <select class="vm-select" id="pfSize">
+              <option value="">Sin definir</option>
+              <option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option><option>XXL</option>
+            </select>
+          </div>
+          <div class="vm-field">
+            <label for="pfBottom">Talla habitual (parte inferior)</label>
+            <select class="vm-select" id="pfBottom">
+              <option value="">Sin definir</option>
+              <option>30</option><option>32</option><option>34</option><option>36</option><option>38</option><option>40</option>
+            </select>
+          </div>
+        </div>
+        <p class="vm-note">Si dudas, la <a href="/guia-de-tallas">guía de tallas</a> cruza contorno de pecho, cintura y cadera.</p>
+      </section>
+    </section>
+
+    <aside class="vm-stack">
+      <div class="vm-panel" id="identityPanel">
+        <p class="vm-note" style="margin:0">Sesión no iniciada.</p>
+      </div>
+      <nav class="vm-panel" aria-labelledby="shortcutsTitle">
+        <h2 class="vm-h2" id="shortcutsTitle">Accesos</h2>
+        <div class="vm-stack" style="gap:10px;margin-top:12px">
+          <a class="vm-btn vm-btn--ghost" href="/seguimiento-de-pedidos" style="justify-content:flex-start"><span class="material-symbols-outlined">local_shipping</span> Mis pedidos</a>
+          <a class="vm-btn vm-btn--ghost" href="/lista-de-deseos" style="justify-content:flex-start"><span class="material-symbols-outlined">favorite</span> Lista de deseos</a>
+          <a class="vm-btn vm-btn--ghost" href="/carrito-de-compras" style="justify-content:flex-start"><span class="material-symbols-outlined">shopping_bag</span> Mi bolsa</a>
+          <a class="vm-btn vm-btn--ghost" href="/politica-de-devoluciones" style="justify-content:flex-start"><span class="material-symbols-outlined">assignment_return</span> Devoluciones</a>
+        </div>
+        <button class="vm-btn vm-btn--quiet" type="button" id="pfLogout" style="margin-top:14px;justify-content:flex-start" hidden>
+          <span class="material-symbols-outlined">logout</span> Cerrar sesión
+        </button>
+      </nav>
+    </aside>
+  </div>
+</main>
+
+<footer class="vm-foot">
+  <div class="vm-container">
+    <div class="vm-foot__cols">
+      <div>
+        <span class="vm-brand__name">VivaModa</span>
+        <p>Moda multicanal para Damas, Caballeros y Niños. Inventario en tiempo real y asesoría de estilo.</p>
+      </div>
+      <nav aria-label="Comprar">
+        <h3>Comprar</h3>
+        <a href="/catalogo-de-productos">Catálogo</a>
+        <a href="/novedades">Novedades</a>
+        <a href="/ofertas-flash">Ofertas flash</a>
+        <a href="/carrito-de-compras">Bolsa</a>
+      </nav>
+      <nav aria-label="Ayuda">
+        <h3>Ayuda</h3>
+        <a href="/guia-de-tallas">Guía de tallas</a>
+        <a href="/seguimiento-de-pedidos">Seguimiento de pedidos</a>
+        <a href="/politica-de-devoluciones">Devoluciones</a>
+        <a href="/sucursales-y-tiendas">Sucursales</a>
+      </nav>
+      <nav aria-label="Tu cuenta">
+        <h3>Tu cuenta</h3>
+        <a href="/perfil-de-usuario">Perfil</a>
+        <a href="/lista-de-deseos">Lista de deseos</a>
+        <a href="/iniciar-sesion">Iniciar sesión</a>
+      </nav>
+    </div>
+    <p class="vm-foot__legal">© 2026 VivaModa. Los precios se muestran en la moneda que elijas y el cobro se hace en dólares.</p>
+  </div>
+</footer>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Banco de pruebas · MindAR</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+  <main class="portada">
+    <header>
+      <p class="etiqueta">mind-ar 1.2.5 · three 0.160 · sin bundler</p>
+      <h1>Tres pruebas sueltas para ver cómo rastrea</h1>
+      <p class="entrada">
+        MindAR lee el vídeo de la cámara, encuentra una cara o una imagen conocida y coloca encima objetos de three.js.
+        Estas dos páginas viven fuera de la tienda para poder romperlas, medirlas y descartarlas sin tocar la lente AR del proyecto.
+      </p>
+    </header>
+
+    <nav class="pruebas" aria-label="Pruebas disponibles">
+      <a class="prueba" href="rostro/">
+        <span class="prueba-titulo">Rostro</span>
+        <span class="prueba-desc">
+          No necesita archivo de objetivos: usa el modelo facial que MindAR trae dentro.
+          Sirve para juzgar el temblor de la pose, el retardo y la oclusión con el pelo.
+        </span>
+        <span class="prueba-pie">abrir prueba de rostro</span>
+      </a>
+      <a class="prueba" href="imagen/">
+        <span class="prueba-titulo">Imagen</span>
+        <span class="prueba-desc">
+          Rastrea una tarjeta impresa o en pantalla. Viene cargada con la tarjeta de ejemplo de MindAR
+          y acepta tu propio archivo <code>.mind</code> compilado.
+        </span>
+        <span class="prueba-pie">abrir prueba de imagen</span>
+      </a>
+      <a class="prueba" href="cuerpo/">
+        <span class="prueba-titulo">Cuerpo</span>
+        <span class="prueba-desc">
+          Camiseta con textura UV, varias anclas a la vez, malla de huesos y un oclusor de brazos.
+          No es MindAR: usa MediaPipe Pose, que es el único de los dos que rastrea el cuerpo entero.
+        </span>
+        <span class="prueba-pie">abrir prueba de cuerpo</span>
+      </a>
+    </nav>
+
+    <aside class="lateral">
+      <section>
+        <h2>Antes de abrir</h2>
+        <ul>
+          <li><b>Servidor local</b> Abre <code>http://localhost:3300</code>, no el archivo directamente: la cámara exige contexto seguro.</li>
+          <li><b>Cámara</b> La primera vez el navegador pedirá permiso. Si lo negaste antes, restáuralo en el candado de la barra de direcciones.</li>
+          <li><b>Red</b> La primera carga baja unos 5 MB entre mind-ar, three y el modelo facial; después queda en caché.</li>
+          <li><b>Móvil</b> Desde el teléfono <code>localhost</code> no apunta a tu equipo: prueba con un túnel HTTPS o desde el propio portátil.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Qué conviene medir</h2>
+        <ul>
+          <li><b>Temblor</b> Con la cara quieta, ¿el objeto vibra o se queda clavado?</li>
+          <li><b>Retardo</b> Gira la cabeza despacio: ¿el objeto llega tarde o acompaña?</li>
+          <li><b>Pérdida</b> Perfil, mano delante, poca luz: ¿cuánto tarda en recuperar?</li>
+          <li><b>Consumo</b> Mira los fps del HUD en un portátil y en un móvil; por debajo de 25 se nota.</li>
+          <li><b>Oclusión</b> En la prueba de cuerpo, pasa el brazo por delante: si la medalla desaparece, el oclusor está bien puesto.</li>
+        </ul>
+      </section>
+    </aside>
+
+    <p class="nota-final">
+      Arranque: <code>cd "proyecto 1/mindar-pruebas" &amp;&amp; node servidor.js</code> · el puerto se cambia con <code>PORT=3400</code>.
+    </p>
+  </main>
+</body>
+</html>

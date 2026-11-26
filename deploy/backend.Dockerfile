@@ -27,6 +27,9 @@ WORKDIR /app/backend
 COPY --from=deps --chown=node:node /app/backend/node_modules ./node_modules
 COPY --chown=node:node backend/package.json ./
 COPY --chown=node:node backend/src ./src
+# Migraciones versionadas: sin esta carpeta el arranque las omite en silencio
+# y una base nueva se queda sin las tablas de IA.
+COPY --chown=node:node backend/db ./db
 # 312 MB: catálogo, modelos 3D y el resto de estáticos que sirve Express.
 COPY --chown=node:node backend/public ./public
 COPY --chown=node:node frontends /app/frontends
