@@ -1,0 +1,110 @@
+VivaModa · paquete para probar en Windows
+=========================================
+
+Contenido de los comprimidos
+----------------------------
+1) vivamoda-1-lente-ar.zip
+   La lente AR completa (carpeta ar-lens/): filtros de cara, probador de ropa
+   2D/3D y probador de calzado 3D con orientación según la cámara y oclusión
+   por profundidad. Incluye los modelos .glb y los .onnx que usa.
+   No necesita instalar nada: sólo Node.js e internet (three.js y MediaPipe se
+   descargan de un CDN la primera vez).
+
+2) vivamoda-2-sitio-web.zip
+   El backend de la tienda (Node + Express + PostgreSQL) y las maquetas de
+   frontends/ (HTML estático). El backend sirve la tienda, el catálogo y las
+   páginas AR de la tienda en backend/public/.
+
+3) vivamoda-3-material.zip
+   assets/ (imágenes, modelos 3D de sketchfab) y docs/ (informes, capturas,
+   diagramas). Material de consulta: no hace falta para ejecutar.
+
+Requisitos
+----------
+- Node.js 20 o superior (probado con 24).   https://nodejs.org
+- Docker Desktop (sólo para el backend, porque levanta PostgreSQL).
+- Descomprime cada zip manteniendo la estructura de carpetas. Evita rutas con
+  acentos o espacios raros; si algo falla, prueba en C:\vivamoda.
+
+1. Probador AR (lo más rápido)
+------------------------------
+En PowerShell:
+
+    cd C:\vivamoda\ar-lens
+    node servidor.js
+
+Abre http://localhost:3200  (localhost es contexto seguro: la cámara funciona).
+
+- Cara:      http://localhost:3200/?modo=cara
+- Ropa:      http://localhost:3200/?modo=ropa
+- Calzado:   http://localhost:3200/?modo=calzado
+              o directo a un zapato:
+              http://localhost:3200/?modo=calzado&zapato=cal-sneaker-realista
+
+Consejos del modo calzado:
+- Encuadra los dos pies CON las piernas: el zapato necesita ver rodilla y
+  tobillo. Un primer plano de pies no se puede anclar (el detector inventa el
+  cuerpo y la lente no pinta nada, a propósito).
+- El zapato gira en 3D con el ángulo de la cámara: de lado enseña el perfil y
+  su textura, desde arriba la pala.
+- Al cruzar las piernas, el zapato del pie de atrás se recorta con el mapa de
+  profundidad; una mano delante del pie también lo tapa.
+- El deslizador de ajuste multiplica el tamaño si tu zapato sale grande o
+  pequeño.
+
+Prueba sin cámara, con los clips que vienen incluidos:
+
+    http://localhost:3200/?modo=calzado&zapato=cal-sneaker-realista&video=/test/videos/pies-caminando-ccby.webm
+
+Otros clips: /test/videos/pedestrian-area-cc0.webm y los 2026-11-26-*.webm
+(estos últimos son de ropa). Los vídeos del usuario NO van en el zip.
+
+Comprobaciones rápidas (sin navegador):
+
+    cd C:\vivamoda\ar-lens
+    node test\test-oclusion.mjs
+    node test\test-oclusion-calzado.mjs
+
+2. Backend + tienda
+-------------------
+En PowerShell:
+
+    cd C:\vivamoda\backend
+    copy .env.example .env
+    npm install
+    npm run db:up          # levanta PostgreSQL con Docker (docker compose)
+    npm run seed:external  # datos de ejemplo del catálogo
+    npm run dev
+
+Queda en http://localhost:3000 (la tienda y las páginas AR de la tienda).
+Si Docker no está disponible, el backend arranca igual pero las rutas que usan
+la base de datos fallarán; la lente AR del punto 1 no depende de esto.
+
+El archivo .env no se distribuye (tiene secretos): se crea desde .env.example.
+Cambia JWT_SECRET y DATABASE_URL si usas otra base.
+
+3. Frontends y material
+-----------------------
+frontends/<pantalla>/code.html son maquetas estáticas: ábrelas con doble clic.
+docs/ tiene los informes en Markdown/PDF; assets/ las imágenes y modelos 3D
+que usan esas maquetas.
+
+Problemas típicos
+-----------------
+- La cámara no enciende: usa http://localhost:3200 (no file://) y concede el
+  permiso en el candado de la barra de direcciones. Algunos navegadores
+  embebidos lo deniegan sin preguntar: abre Chrome o Edge normales.
+- La lente tarda en arrancar: la primera vez descarga MediaPipe (~5,5 MB) y
+  three.js (~700 KB); luego quedan en caché.
+- El zapato no aparece: falta una pierna en cuadro, o hay muy poca luz.
+- El puerto 3200 está ocupado: cambia PORT antes de arrancar:
+      $env:PORT=3210; node servidor.js
+
+Licencias
+---------
+Los modelos 3D de Sketchfab son CC BY 4.0 (créditos en ar-lens/README.md); las
+prendas del repositorio Softwear no declaran licencia, así que son sólo para
+pruebas. Los clips CC0/CC BY de Wikimedia están acreditados en el README.
+
+Todo el código está en el repositorio: rama feat/ia-multimodal-paginacion-v2
+(commit a233d0e).

@@ -118,3 +118,6 @@ backend/ai/models/aria-fusion/
 backend/ai/aria/llama.cpp/
 backend/ai/aria/*.gguf
 backend/ai/models/reconocedor-imagen/
+
+# Paquetes de entrega para Windows (1,1 GB: no van al repositorio)
+entrega-windows/*.zip
