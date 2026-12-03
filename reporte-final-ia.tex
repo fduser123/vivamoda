@@ -1,0 +1,601 @@
+% !TeX encoding = UTF-8
+\documentclass[11pt,a4paper]{report}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish]{babel}
+\usepackage{geometry}
+\geometry{margin=2.2cm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{pgfplots}
+\pgfplotsset{compat=1.18}
+\usepackage{tikz}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{amsmath}
+
+\definecolor{primario}{HTML}{B60055}
+\definecolor{secundario}{HTML}{4B41E1}
+\definecolor{gris}{HTML}{6B6B6B}
+
+\titleformat{\chapter}{\normalfont\huge\bfseries\color{primario}}{}{0pt}{}
+\titleformat{\section}{\normalfont\Large\bfseries\color{secundario}}{}{0pt}{}
+\titleformat{\subsection}{\normalfont\large\bfseries}{}{0pt}{}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small VivaModa · Reporte final de IA y deep learning}
+\fancyfoot[C]{\thepage}
+
+\title{\textbf{Reporte final del proyecto VivaModa}\\[4pt]
+\large Inteligencia Artificial y Aprendizaje Profundo: implementación y resultados}
+\author{Generado a partir del código, los artefactos y los informes del repositorio}
+\date{3 de diciembre de 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+% ============================================================
+\chapter{Resumen ejecutivo}
+% ============================================================
+
+VivaModa es una plataforma de comercio de moda con un subsistema de
+inteligencia artificial que cubre recuperación semántica, recomendación
+personalizada, pronóstico de demanda, visión por computadora en el navegador
+y asistencia conversacional. Este reporte final se centra en \textbf{cómo se
+implementó la IA en el proyecto} y, de forma específica, en el
+\textbf{aprendizaje profundo}: qué modelos se usan, cuáles se entrenaron en
+el proyecto, con qué datos, qué métricas obtuvieron y qué margen de mejora
+tuvieron frente a las líneas base.
+
+\begin{table}[h!]
+\centering
+\small
+\caption{Modelos del proyecto y su métrica principal}
+\begin{tabular}{@{}p{4.6cm} p{3.2cm} p{4.0cm} r@{}}
+\toprule
+\textbf{Modelo} & \textbf{Tipo} & \textbf{Métrica principal} & \textbf{Valor} \\
+\midrule
+Asesor RAG (DeepSeek + FashionCLIP) & LLM + retrieval & Precisión (sin invenciones) & 100\% \\
+Búsqueda visual (FashionCLIP) & Embeddings & Top-3 correcto & 95,5\% \\
+Reconocedor de imagen & Clasificador lineal & Top-1 tipo de prenda & 80,3\% \\
+Two-tower (recomendación) & Red neuronal & nDCG@10 (validación) & 0,198 \\
+Reranker BGE (fine-tune) & Cross-encoder & nDCG@10 & 0,9967 \\
+Pronóstico de demanda & XGBoost two-stage & AUC (ocurrencia) & 0,951 \\
+Productos nuevos & XGBoost multimodal & WAPE & 72,97\% \\
+Inventario (reconciliación) & Reglas + forecast & Faltantes & 0,035\% \\
+Oclusión AR (Depth Anything V2) & Visión & Tests pasados & 8/8 \\
+Aria (chat de catálogo) & LLM (Ollama) & Modelo base & llama3.2:3b \\
+TTS (MMS español) & VITS ONNX & Idioma & es \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Idea central:} la mayoría de los modelos no se entrenaron desde cero;
+se \emph{especializaron} sobre el catálogo real de VivaModa (353 SKUs
+activos) a partir de modelos preentrenados (FashionCLIP, MediaPipe, DeepSeek,
+MMS-TTS). El margen de aprendizaje más claro se ve en el two-tower, que
+mejoró el nDCG@10 de $0{,}023$ (popularidad) a $0{,}198$ (modelo
+entrenado).
+
+% ============================================================
+\chapter{Arquitectura de IA en VivaModa}
+% ============================================================
+
+El sistema se organiza en diez capas. Las capas 1 a 8 sostienen la aplicación
+web, la seguridad, los datos y la operación; las capas 9 y 10 son las que
+contienen el aprendizaje profundo y los datos que lo alimentan.
+
+\begin{table}[h!]
+\centering
+\small
+\caption{Capas de aprendizaje profundo (9 y 10)}
+\begin{tabular}{@{}p{3.0cm} p{6.5cm} p{5.5cm}@{}}
+\toprule
+\textbf{Capa} & \textbf{Tecnologías} & \textbf{Tipo de aprendizaje} \\
+\midrule
+9. Deep Learning & CLIP/FashionCLIP (ViT-B/32, 512-d), LLM Transformer, difusión (FLUX), PyTorch & Autosupervisado, generativo, transfer learning \\
+10. Datos y recuperación & pgvector, embeddings 512-d, Parquet, SHAP, PSI, RAG & No supervisado, búsqueda semántica, supervisado para features \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Decisión de diseño:} se usan modelos preentrenados con ajuste acotado;
+no se entrena un LLM propio. El único ajuste propio es la torre de texto de
+FashionCLIP, que es \emph{opt-in} y no superó el umbral de adopción. Los
+LLM son de terceros (Gemini, DeepSeek, OpenRouter) y la demanda se resuelve
+con XGBoost.
+
+% ============================================================
+\chapter{Modelos de aprendizaje profundo implementados}
+% ============================================================
+
+\section{FashionCLIP (embeddings multimodales)}
+
+\textbf{Qué es:} modelo de visión-lenguaje preentrenado (\texttt{Marqo/marqo-fashionCLIP})
+que produce vectores de 512 dimensiones para imagen y texto en un mismo
+espacio. Se ejecuta en un sidecar Python (\texttt{ai/embed\_server.py}) y se
+consume desde Node.
+
+\textbf{Cómo se implementó:} cada prenda tiene 3 vectores (imagen, texto y
+fusión) normalizados L2. El texto enriquecido se limita a 260 caracteres por
+el contexto de 77 tokens de CLIP. La medición decidió el peso de fusión
+(imagen 0,7 · texto 0,3).
+
+\textbf{Uso en el proyecto:} búsqueda visual, asesor RAG, reconocedor de
+imagen y recomendación two-tower.
+
+\section{Two-tower (recomendación personalizada)}
+
+\textbf{Qué es:} red neuronal de dos torres entrenada con PyTorch sobre el
+catálogo real y los eventos de interacción (InfoNCE).
+
+\textbf{Arquitectura:}
+\begin{itemize}
+  \item Torre de ítem: FashionCLIP congelado (512d) $\to$ 256 (ReLU, dropout 0,25) $\to$ 128 $\to$ L2.
+  \item Torre de usuario: media ponderada del historial (128d) $\to$ 128 $\to$ L2.
+  \item Pérdida: InfoNCE con negativos del propio lote, temperatura 0,07.
+  \item Señal: vista 1,0 · clic 1,5 · carrito 2,5 · compra 3,0.
+\end{itemize}
+
+\textbf{Implementación:} \texttt{ai/train\_two\_tower.py} (CPU) y
+\texttt{src/services/recommender.js} (servicio y endpoint
+\texttt{GET /api/ai/recommendations}). No requiere Python por petición.
+
+\section{Fine-tuning de la torre de texto}
+
+\textbf{Qué es:} ajuste de la torre de texto de FashionCLIP con la torre
+visual congelada, usando 298 productos y validación separada.
+
+\textbf{Resultado:} mejoró el MRR de 0,944 a 1,000 sin subir el recall; en el
+espacio mixto de producción el recall baja de 90,4\% a 87,0\%. Es un
+intercambio, no una mejora gratuita: el checkpoint es \emph{opt-in}
+(\texttt{EMBED\_TEXT\_WEIGHTS}).
+
+\section{Pronóstico two-stage (XGBoost)}
+
+\textbf{Qué es:} clasificador de ocurrencia + regresor de magnitud sobre
+138\,944 filas de ventas, 26 features y 1\,336 series SKU$\times$tienda.
+
+\textbf{Cómo se implementó:} \texttt{ai/train\_two\_stage.py}, con validación
+rodante, SHAP, reconciliación MinT y política de inventario (s,S). Los datos
+son sintéticos y están marcados como tales.
+
+\section{Productos nuevos (multimodal)}
+
+Para SKUs sin historial se usa un modelo multimodal (embeddings de imagen +
+metadatos) con Ridge/XGBoost sobre los embeddings de FashionCLIP, por la
+limitación de GPU (RTX 3050 de 4 GB).
+
+\section{Visión por computadora en el navegador (AR)}
+
+\begin{itemize}
+  \item \textbf{MediaPipe FaceLandmarker} (478 puntos + blendshapes) — filtros de cara.
+  \item \textbf{MediaPipe PoseLandmarker} (33 puntos) — probador de ropa.
+  \item \textbf{Depth Anything V2} (int8 ONNX, 68 MB) — mapa de profundidad para oclusión.
+  \item \textbf{Parsing LIP} (int8 ONNX, 68 MB) — segmentación de la persona.
+  \item \textbf{three.js} — renderizado 3D de prendas y zapatos.
+\end{itemize}
+
+\textbf{Oclusión del calzado:} margen de profundidad 0,12, base ortonormal de
+\texttt{worldLandmarks} con slerp de 90 ms. 8/8 tests verdes. La regla de
+seguridad exige una pierna real en cuadro (visibilidad $>$ 0,4).
+
+\section{Aria y RAG (LLM)}
+
+\textbf{Aria:} chat de catálogo servido por Ollama (\texttt{vivamoda-aria},
+base \texttt{llama3.2:3b}) con persona y reglas inyectadas, y datos reales del
+catálogo en el prompt. Existe un kit para entrenar un LoRA (Qwen2.5-3B o
+Llama-3.2-3B) con QLoRA, pero no está desplegado.
+
+\textbf{RAG:} asesor de estilismo conversacional con planner híbrido,
+retrieval (pgvector, top-20), re-ranker (top-5), generador (DeepSeek) y
+verificación de grounding.
+
+\section{Síntesis de voz (MMS-TTS español)}
+
+Meta MMS-TTS en español (\texttt{mms-tts-spa}, modelo VITS) ejecutado con
+ONNX Runtime Web (WASM) en el navegador, sin servidor ni API externa.
+
+% ============================================================
+\chapter{Datos y entrenamiento}
+% ============================================================
+
+\begin{table}[h!]
+\centering
+\caption{Volumen de datos usados por el sistema}
+\begin{tabular}{@{}l r l@{}}
+\toprule
+\textbf{Dato} & \textbf{Cantidad} & \textbf{Uso} \\
+\midrule
+SKUs activos & 353 & Catálogo completo \\
+Con vector (embedding) & 353 & 100\% de cobertura \\
+Con imagen & 334 & Búsqueda visual y reconocedor \\
+Con metadatos (R3) & 334 & Re-ranker y planner \\
+Pares de entrenamiento (two-tower) & 2250 & Recomendación \\
+Usuarios (two-tower) & 430 & Historial de interacción \\
+Casos de validación & 209 & Selección de época \\
+Casos de test & 303 & Evaluación final \\
+Filas de ventas (fase 4) & 138\,944 & Pronóstico de demanda \\
+Series SKU$\times$tienda & 1\,336 & Forecast por serie \\
+Features registradas & 26 & Modelo XGBoost \\
+Recomendaciones de inventario & 4\,008 & Reconciliación \\
+Eventos sintéticos (usuarios) & 29 + 400 anónimos & Entrenamiento two-tower \\
+Consultas RAG evaluadas & 10 & Validación de grounding \\
+Casos búsqueda visual & 30 (22 evaluables) & Validación top-3 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Nota honesta:} los eventos de interacción (clics, carritos, compras)
+son \emph{sintéticos} con una preferencia latente por categoría. Las métricas
+del two-tower validan que el \emph{pipeline} funciona, no que el modelo vaya
+a rendir igual con clientes reales. La base de ventas es sintética
+(\texttt{is\_synthetic=TRUE}).
+
+% ============================================================
+\chapter{Métricas y margen de aprendizaje}
+% ============================================================
+
+\section{Asesor RAG}
+
+\begin{table}[h!]
+\centering
+\caption{Métricas del asesor RAG}
+\begin{tabular}{@{}l r r@{}}
+\toprule
+\textbf{Métrica} & \textbf{Objetivo} & \textbf{Medido} \\
+\midrule
+Precisión (citados existen) & 100\% & 100\% (10/10) \\
+Latencia p50 & $<$ 3 s & 1\,946 ms \\
+Latencia p95 & $<$ 3 s & 2\,890 ms \\
+Latencia media & --- & 2\,102 ms \\
+Invenciones (grounding) & 0 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[
+  ybar,
+  bar width=18pt,
+  width=9cm, height=6cm,
+  ylabel={Milisegundos},
+  symbolic x coords={p50, media, p95, objetivo},
+  xtick=data,
+  ymin=0, ymax=3200,
+  nodes near coords,
+  title={Latencia del asesor RAG}
+]
+\addplot[fill=primario] coordinates {(p50,1946) (media,2102) (p95,2890) (objetivo,3000)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\textbf{Margen de aprendizaje:} el planner híbrido redujo la latencia de 1,6 s
+(LLM puro) a $\sim$4 ms (heurística) en los casos habituales, cumpliendo el
+objetivo de 3 s con margen.
+
+\section{Búsqueda visual}
+
+\begin{table}[h!]
+\centering
+\caption{Métricas de búsqueda visual}
+\begin{tabular}{@{}l r r@{}}
+\toprule
+\textbf{Métrica} & \textbf{Objetivo} & \textbf{Medido} \\
+\midrule
+Precisión top-3 & $\ge$ 80\% & 95,5\% (22 casos evaluables) \\
+Latencia p95 & $<$ 5 s & 215 ms \\
+Cobertura de embeddings & $\ge$ 95\% & 100\% (353/353) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reconocedor de imagen}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=14pt,
+  width=12cm, height=7cm,
+  ylabel={Precisión},
+  symbolic x coords={Tipo, Color, Género},
+  xtick=data,
+  ymin=0, ymax=1.05,
+  legend style={at={(0.5,-0.15)}, anchor=north, legend columns=2},
+  nodes near coords={\pgfmathprintnumber[fixed,precision=3]{\pgfplotspointmeta}},
+  title={Reconocedor de imagen: Top-1 y Top-3}
+]
+\addplot[fill=primario] coordinates {(Tipo,0.803) (Color,0.591) (Género,0.894)};
+\addplot[fill=secundario] coordinates {(Tipo,0.970) (Color,0.818) (Género,0.985)};
+\legend{Top-1, Top-3}
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\textbf{Margen de aprendizaje:} el tipo de prenda se reconoce con 80,3\% de
+aciertos en el primer intento y 97,0\% en los tres primeros. El color es el
+atributo más difícil (59,1\% top-1, 81,8\% top-3) por la variabilidad de
+iluminación y fondo. El género es el más fácil (89,4\% / 98,5\%).
+
+\section{Recomendación personalizada (two-tower)}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=16pt,
+  width=12cm, height=7cm,
+  ylabel={nDCG@10},
+  symbolic x coords={Modelo, Coseno, Popularidad},
+  xtick=data,
+  ymin=0, ymax=0.22,
+  nodes near coords={\pgfmathprintnumber[fixed,precision=3]{\pgfplotspointmeta}},
+  title={nDCG@10 en validación (two-tower)}
+]
+\addplot[fill=primario] coordinates {(Modelo,0.198) (Coseno,0.148) (Popularidad,0.023)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\begin{table}[h!]
+\centering
+\caption{Two-tower: margen frente a las líneas base}
+\begin{tabular}{@{}l r r r@{}}
+\toprule
+\textbf{Métrica} & \textbf{Modelo} & \textbf{Línea base} & \textbf{Mejora} \\
+\midrule
+nDCG@10 (val) & 0,198 & 0,148 (coseno) & +33,8\% \\
+nDCG@10 (val) & 0,198 & 0,023 (popularidad) & +761\% \\
+Recall@10 (val) & 0,340 & 0,057 (popularidad) & +496\% \\
+nDCG@10 (test) & 0,158 & 0,089 (coseno) & +77,5\% \\
+Recall@10 (test) & 0,254 & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Lectura honesta:} los eventos son sintéticos (preferencia latente por
+categoría). La mejora demuestra que el pipeline (datos, pérdida, early
+stopping, artefactos y servicio) funciona; no garantiza el rendimiento con
+clientes reales.
+
+\section{Reranker BGE (fine-tune)}
+
+\begin{table}[h!]
+\centering
+\caption{Reranker: antes y después del fine-tune}
+\begin{tabular}{@{}l r r@{}}
+\toprule
+\textbf{Métrica} & \textbf{Antes} & \textbf{Después} \\
+\midrule
+nDCG@10 (val) & 0,9964 & 0,9967 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La mejora es marginal (+0,0003): el modelo base ya estaba muy cerca del techo
+en este dominio. El re-ranker \emph{determinista} por atributos (el que se
+usa en producción por limitaciones de disco) obtiene resultados comparables
+sin el coste de 2 GB del cross-encoder.
+
+\section{Pronóstico de demanda (XGBoost)}
+
+\begin{table}[h!]
+\centering
+\caption{Métricas del pronóstico de demanda}
+\begin{tabular}{@{}l r@{}}
+\toprule
+\textbf{Métrica} & \textbf{Valor} \\
+\midrule
+AUC (ocurrencia) & 0,951 \\
+MAE & 1,99 unidades \\
+MAPE & 54,49\% \\
+WRMSSE & 0,669 \\
+Series con forecast & 1\,336 \\
+Predicciones futuras & 16\,032 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[
+  xbar, bar width=10pt,
+  width=13cm, height=8cm,
+  xlabel={Importancia},
+  ytick=data,
+  yticklabels={roll\_8\_mean, p\_ocurrencia, descuento, roll\_4\_mean, semana\_iso, roll\_12\_std, tipo\_prenda, lag\_1, tienda, color},
+  title={Top-10 features · magnitud de demanda}
+]
+\addplot[fill=primario] coordinates {
+  (3.815,0) (0.767,1) (1.153,2) (0.776,3) (0.457,4)
+  (0.440,5) (0.278,6) (0.228,7) (0.205,8) (0.228,9)
+};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+\textbf{Lectura:} la media móvil de 8 semanas (\texttt{roll\_8\_mean}) domina
+la magnitud (3,82), seguida de la probabilidad de ocurrencia (0,77). La
+tienda y el color tienen peso menor. Esto es coherente con un negocio
+estacional.
+
+\section{Productos nuevos (multimodal)}
+
+\begin{table}[h!]
+\centering
+\caption{Productos nuevos: mejora frente a las bases}
+\begin{tabular}{@{}l r r r@{}}
+\toprule
+\textbf{Modelo} & \textbf{WAPE} & \textbf{Base} & \textbf{Mejora} \\
+\midrule
+Multimodal & 72,97\% & 78,31\% (KNN) & $-$6,82\% \\
+Multimodal & 72,97\% & 74,58\% (categoría) & $-$2,16\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{Reconciliación de inventario}
+
+\begin{center}
+\begin{tikzpicture}
+\begin{axis}[
+  ybar, bar width=22pt,
+  width=9cm, height=6cm,
+  ylabel={Porcentaje de faltantes},
+  symbolic x coords={Antes, Después},
+  xtick=data,
+  ymin=0, ymax=0.5,
+  nodes near coords={\pgfmathprintnumber[fixed,precision=3]{\pgfplotspointmeta}\%},
+  title={Faltantes de inventario}
+]
+\addplot[fill=primario] coordinates {(Antes,0.439) (Después,0.035)};
+\end{axis}
+\end{tikzpicture}
+\end{center}
+
+Reducción del 92\% en faltantes (de 0,439\% a 0,035\%) con coherencia entre
+mínimos y stock del 99,998\%.
+
+\section{Drift y futuro}
+
+De los 22 features monitorizados, \textbf{7 presentan drift} significativo:
+\texttt{mes} (8,32), \texttt{semana\_iso} (7,73),
+\texttt{antiguedad\_semanas} (12,27), \texttt{trimestre} (4,03),
+\texttt{descuento} (1,41), \texttt{promo\_depth} (1,41) y
+\texttt{tendencia\_categoria} (1,31). El resto se mantiene estable (PSI $<$
+0,02). Se generaron 16\,032 predicciones para el horizonte 2026-10-05 $\to$
+2026-12-21.
+
+\section{Oclusión AR}
+
+\begin{table}[h!]
+\centering
+\caption{Métricas de oclusión del calzado}
+\begin{tabular}{@{}l r@{}}
+\toprule
+\textbf{Medida} & \textbf{Valor} \\
+\midrule
+Margen de profundidad calibrado & 0,12 \\
+Distancia entre pies (mediana) & 0,008 \\
+Distancia entre pies (máximo) & 0,028 \\
+Manos por detrás del pie & 0,18 -- 0,21 \\
+Tests de oclusión (calzado) & 8/8 verdes \\
+Detección en clip del usuario & 12/53 frames (23\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================================================
+\chapter{Respuestas que produce el sistema}
+% ============================================================
+
+\begin{longtable}{@{}p{4.2cm} p{9.5cm}@{}}
+\toprule
+\textbf{Capacidad} & \textbf{Ejemplo de salida} \\
+\midrule
+Asesor RAG & ``Para una boda en la playa te propongo: Vestido Satinado Fuchsia Night (\$12,49), Kaftán Estampado con Aberturas (\$23,99), Sandalias de Plataforma con Cuña (\$39,99) y Clips Decorativos para Tacones (\$2,99). Combinación: kaftán + sandalias doradas + clips.'' \\
+Recomendación & Lista de 5-8 productos personalizados por historial, con \texttt{score}, excluyendo los ya vistos y sin stock. \\
+Búsqueda visual & Top-5 prendas más parecidas a una foto subida, en 215 ms. \\
+Pronóstico & Demanda semanal por SKU$\times$tienda con intervalo y probabilidad de ocurrencia. \\
+Inventario & Lista de 4\,008 recomendaciones de reposición con faltantes $<$0,04\%. \\
+AR (cara) & Filtros y accesorios 3D sobre el rostro en tiempo real. \\
+AR (ropa) & Prenda 3D ajustada a la pose, con oclusión por profundidad. \\
+AR (calzado) & Zapato 3D girando con el ángulo de la cámara, recortado por profundidad. \\
+Aria & Precio, talla, color, stock, envío, devoluciones del catálogo. \\
+Voz & Audio en español generado en el navegador. \\
+\bottomrule
+\end{longtable}
+
+% ============================================================
+\chapter{Palabras con escritura similar pero significado distinto}
+% ============================================================
+
+En el contexto de este proyecto aparecen varios términos que se escriben igual
+(o casi) en distintos dominios pero significan cosas distintas. El más
+relevante para VivaModa es \textbf{``modelo''}:
+
+\begin{itemize}
+  \item \textbf{Modelo (ML):} la función matemática entrenada (FashionCLIP,
+    two-tower, XGBoost).
+  \item \textbf{Modelo (moda):} la persona que viste la prenda, o la prenda
+    prototipo (``modelo de zapato''). En VivaModa conviven ambos sentidos.
+\end{itemize}
+
+Otros casos de polisemia en el contexto del proyecto:
+
+\begin{table}[h!]
+\centering
+\caption{Homónimos y polisemia en el contexto de ML/moda}
+\begin{tabular}{@{}l p{5.5cm} p{5.5cm}@{}}
+\toprule
+\textbf{Término} & \textbf{Significado en ML} & \textbf{Otro significado} \\
+\midrule
+Weight / peso & Parámetro aprendido de una red & Peso físico de una prenda \\
+Bias / sesgo & Término independiente del modelo & Sesgo cognitivo / prejuicio \\
+Loss / pérdida & Función de error a minimizar & Pérdida económica \\
+Epoch / época & Una pasada completa por los datos & Periodo histórico \\
+Token & Unidad de texto para el LLM & Ficha, moneda, vale \\
+Feature & Variable de entrada del modelo & Funcionalidad de software \\
+Label / etiqueta & Clase objetivo del entrenamiento & Etiqueta física de una prenda \\
+Batch / lote & Subconjunto de datos de entrenamiento & Lote de producción \\
+Kernel & Función núcleo (SVM) / convolución & Núcleo del SO \\
+Dropout & Regularización (apagar neuronas) & Abandono escolar \\
+Pooling & Agregación de características & Piscina \\
+Layer / capa & Capa de una red neuronal & Capa de ropa \\
+Gradient / gradiente & Derivada de la pérdida & Pendiente física \\
+Inference / inferencia & Aplicar el modelo entrenado & Inferencia lógica \\
+Training / entrenamiento & Ajuste de parámetros & Entrenamiento deportivo \\
+Attention & Mecanismo de atención (Transformer) & Atención humana \\
+Embedding & Vector denso de representación & Incrustación (textil) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Conclusión:} la palabra con escritura idéntica y significado más
+distinto en este proyecto es \textbf{``modelo''}, porque en una tienda de moda
+designa a la vez un artefacto matemático y a la persona/prenda que se exhibe.
+
+% ============================================================
+\chapter{Limitaciones declaradas}
+% ============================================================
+
+\begin{itemize}
+  \item Los eventos de interacción son sintéticos; las métricas del two-tower
+    validan el pipeline, no la producción.
+  \item La base de datos de ventas es sintética (\texttt{is\_synthetic=TRUE});
+    las métricas de demanda validan el pipeline, no la capacidad predictiva real.
+  \item Aria no tiene LoRA desplegado; usa el modelo base con ejemplos.
+  \item El reranker BGE se reemplazó por uno determinista por limitaciones de
+    disco (2 GB).
+  \item La oclusión AR se calibró con un único clip real; no hay cámara real en
+    el panel de pruebas.
+  \item FashionCLIP sigue congelado (no se entrena el codificador visual).
+  \item No hay GPU en el entorno; el entrenamiento es en CPU.
+\end{itemize}
+
+% ============================================================
+\chapter{Conclusiones}
+% ============================================================
+
+\begin{enumerate}
+  \item El sistema cubre el ciclo completo: visión (AR), recuperación (RAG),
+    recomendación, pronóstico y voz.
+  \item Los modelos preentrenados se \emph{especializaron} sobre el catálogo
+    real con un margen medible y honesto (two-tower +761\% vs popularidad en
+    nDCG@10; RAG 100\% de grounding; búsqueda visual 95,5\% top-3).
+  \item Los datos sintéticos son una limitación explícita y documentada; la
+    arquitectura queda lista para reentrenar con datos reales.
+  \item La palabra ``modelo'' es el homónimo más relevante del proyecto al
+    convivir el sentido matemático y el de moda.
+\end{enumerate}
+
+\end{document}
